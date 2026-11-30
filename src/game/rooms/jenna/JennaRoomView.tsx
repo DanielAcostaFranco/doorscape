@@ -7,6 +7,8 @@ import { useEffect, useState, type KeyboardEvent } from 'react';
 import type { JennaRoom } from '@/content/themes/jenna-theme/rooms';
 import styles from '@/game/rooms/room-101/room101.module.css';
 import roomStyles from './jennaRoom.module.css';
+import { RoomPuzzleView } from '@/game/puzzles/RoomPuzzleView';
+import { snowWhitePuzzle } from '@/content/themes/jenna-theme/rooms/snow-white/puzzle';
 
 const WallScene = dynamic(() => import('@/game/rooms/room-101/WallScene'), { ssr: false });
 const directions = ['North', 'East', 'South', 'West'] as const;
@@ -26,6 +28,7 @@ function CompassIcon() {
 export function JennaRoomView({ room }: { room: JennaRoom }) {
   const [turn, setTurn] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [stageElement, setStageElement] = useState<HTMLDivElement | null>(null);
   const wallIndex = wrap(turn);
   const wall = room.walls[wallIndex];
 
@@ -64,7 +67,7 @@ export function JennaRoomView({ room }: { room: JennaRoom }) {
       </section>
 
       <section className={styles.roomFrame} aria-label={`Explore ${room.name}`} tabIndex={0} aria-describedby="room-controls">
-        <div className={`${styles.stage} ${roomStyles.stage}`}>
+        <div ref={setStageElement} className={`${styles.stage} ${roomStyles.stage}`}>
           <Image src={wall.image} alt={wall.alt} fill priority sizes="(max-width: 1400px) 100vw, 1280px" className={styles.artwork} />
           <div className={styles.canvas} aria-hidden="true"><WallScene turn={turn} reducedMotion={reducedMotion} walls={room.walls} aspectRatio={16 / 9} /></div>
           <div className={styles.wallMarker}><span className={styles.markerDot} />{directions[wallIndex]} wall <span className={styles.markerDivider}>/</span> {String(wallIndex + 1).padStart(2, '0')} — 04</div>
@@ -84,6 +87,7 @@ export function JennaRoomView({ room }: { room: JennaRoom }) {
         <div><p className={styles.detailEyebrow}>{directions[wallIndex]} wall</p><h2>{wall.name}</h2></div>
         <p>Turn left or right to see the other walls of {room.name}.</p>
       </section>
+      {room.id === snowWhitePuzzle.roomId && <RoomPuzzleView puzzle={snowWhitePuzzle} activeWallId={wall.id as 'north' | 'east' | 'south' | 'west'} hotspotHost={stageElement} />}
       <footer className={styles.footer}><span>FOUR WALLS. ONE STORYBOOK ROOM.</span><span id="room-controls">Click the arrows or a wall below to turn.</span><span>{room.name.toUpperCase()}</span></footer>
     </div>
   </main>;

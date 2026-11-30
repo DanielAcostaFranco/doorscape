@@ -18,6 +18,9 @@ button { cursor: pointer; }
 .theme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
 .theme-card { display: block; padding: 1.25rem; background: var(--surface); border: 1px solid #2b3747; border-radius: 12px; transition: border-color .2s, transform .2s; }
 .theme-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.theme-card[data-completed=true] { border-color: #86bb8d; }
+.theme-card-status { display: inline-block; margin-bottom: .6rem; padding: .3rem .55rem; border: 1px solid #596476; border-radius: 999px; color: var(--muted); font-size: .72rem; }
+.theme-card-status.is-complete { border-color: #86bb8d; color: #a7e2ae; }
 .room-shell { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; }
 .room-header { display: flex; justify-content: space-between; gap: 1rem; align-items: center; padding: 1rem 1.5rem; background: #111822; }
 .canvas-wrap { min-height: 600px; }

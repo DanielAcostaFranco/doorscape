@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { themes } from '@/content/themes';
-import { jennaRooms } from '@/content/themes/jenna-theme/rooms';
+import { JennaRoomList } from '../JennaRoomList';
 
 export function generateStaticParams() {
   return themes.map((theme) => ({ themeId: theme.id }));
@@ -21,12 +21,7 @@ export default async function ThemePage({ params }: { params: Promise<{ themeId:
       <p>{theme.roomCount} rooms are planned for this theme.</p>
       {themeId === 'jenna-theme' && <section aria-labelledby="jenna-rooms-title">
         <h2 id="jenna-rooms-title">Explore Jenna’s rooms</h2>
-        <div className="theme-grid">
-          {jennaRooms.map((room) => <Link className="theme-card" href={`/themes/jenna-theme/rooms/${room.id}`} key={room.id}>
-            <h3>{room.name}</h3>
-            <p>{room.subtitle}</p>
-          </Link>)}
-        </div>
+        <JennaRoomList />
       </section>}
       <Link href="/">← Back to DoorScape</Link>
     </main>
