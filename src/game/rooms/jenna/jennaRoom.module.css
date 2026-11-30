@@ -1,0 +1,7 @@
+.stage { aspect-ratio: 16 / 9; }
+.wallNav { flex-wrap: wrap; justify-content: center; }
+
+@media (max-width: 600px) {
+  .wallNav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .wallNav button { min-width: 0; }
+}
