@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "test": "node --experimental-strip-types src/game/puzzles/RoomPuzzle.test.mjs",
     "start": "next start",
     "lint": "eslint ."
   },
