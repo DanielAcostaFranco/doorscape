@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { themes } from '@/content/themes';
 import { JennaRoomList } from '../JennaRoomList';
 import { BrynleeRoomList } from '../BrynleeRoomList';
+import { danielDoors } from '@/content/themes/daniel-theme/doors';
+import { DoorList } from '@/components/DoorList';
 
 export function generateStaticParams() {
   return themes.map((theme) => ({ themeId: theme.id }));
@@ -20,6 +22,7 @@ export default async function ThemePage({ params }: { params: Promise<{ themeId:
       <p className="muted">Owner: {theme.owner}</p>
       <p>{theme.description}</p>
       <p>{theme.roomCount} rooms are planned for this theme.</p>
+      {themeId === 'daniel-theme' && <DoorList doors={danielDoors} />}
       {themeId === 'jenna-theme' && <section aria-labelledby="jenna-rooms-title">
         <h2 id="jenna-rooms-title">Explore Jenna’s rooms</h2>
         <JennaRoomList />
