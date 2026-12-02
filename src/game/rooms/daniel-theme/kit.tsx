@@ -1,0 +1,355 @@
+'use client';
+
+import { RoundedBox } from '@react-three/drei';
+import { useFrame } from '@react-three/fiber';
+import { useMemo, useRef, type ReactNode } from 'react';
+import { DoubleSide, FrontSide, type AmbientLight, type DirectionalLight, type Group, type HemisphereLight, type PointLight } from 'three';
+import { useCanvasTexture, type Draw } from './canvasTexture';
+import { useGameContext } from './engine/game';
+import { Mat, type Surface } from './engine/materials';
+import { artStyle } from './engine/store';
+import { ROOM_HEIGHT, ROOM_SIZE, wallPoses, type WallDirection } from './types';
+
+export type Vec3 = [number, number, number];
+
+/* ---------- Room shell ---------- */
+
+export interface Palette {
+  wall: string;
+  line: string;
+  band: string;
+  stripe: string;
+  floor: string;
+  ceiling: string;
+  pattern?: 'blocks' | 'panels' | 'plain';
+  wallSurface?: Surface;
+  bandSurface?: Surface;
+  floorSurface?: Surface;
+}
+
+function Wall({ dir, palette }: { dir: WallDirection; palette: Palette }) {
+  const pose = wallPoses[dir];
+  const surface: Surface = palette.wallSurface ?? (palette.pattern === 'blocks' ? 'brick' : 'plaster');
+  const band: Surface = palette.bandSurface ?? (palette.pattern === 'panels' ? 'wood' : 'tile');
+  return (
+    <group position={pose.position} rotation={pose.rotation}>
+      <mesh position={[0, ROOM_HEIGHT / 2, 0]} receiveShadow userData={{ noShadow: false }}>
+        <planeGeometry args={[ROOM_SIZE, ROOM_HEIGHT]} />
+        <Mat surface={surface} color={palette.wall} repeat={surface === 'brick' ? [4, 2] : [3, 1.5]} />
+      </mesh>
+      <mesh position={[0, 0.6, 0.012]} receiveShadow>
+        <planeGeometry args={[ROOM_SIZE, 1.2]} />
+        <Mat surface={band} color={palette.band} repeat={band === 'tile' ? [8, 1.2] : [4, 0.6]} />
+      </mesh>
+      <mesh position={[0, 1.22, 0.03]}>
+        <boxGeometry args={[ROOM_SIZE, 0.05, 0.05]} />
+        <meshStandardMaterial color={palette.stripe} roughness={0.4} metalness={0.2} />
+      </mesh>
+      <mesh position={[0, 0.06, 0.025]}>
+        <boxGeometry args={[ROOM_SIZE, 0.12, 0.04]} />
+        <meshStandardMaterial color={palette.band} roughness={0.6} />
+      </mesh>
+      <mesh position={[0, ROOM_HEIGHT - 0.06, 0.04]}>
+        <boxGeometry args={[ROOM_SIZE, 0.12, 0.08]} />
+        <meshStandardMaterial color={palette.ceiling} roughness={0.8} />
+      </mesh>
+    </group>
+  );
+}
+
+export function RoomShell({ palette, floorDecor }: { palette: Palette; floorDecor?: ReactNode }) {
+  const game = useGameContext();
+  const on = game?.lightsOn !== false;
+  return (
+    <group>
+      {(['North', 'East', 'South', 'West'] as WallDirection[]).map((dir) => <Wall key={dir} dir={dir} palette={palette} />)}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[ROOM_SIZE, ROOM_SIZE]} />
+        <Mat surface={palette.floorSurface ?? 'floorboards'} color={palette.floor} repeat={[2, 2]} />
+      </mesh>
+      {floorDecor}
+      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, ROOM_HEIGHT, 0]}>
+        <planeGeometry args={[ROOM_SIZE, ROOM_SIZE]} />
+        <Mat surface="plaster" color={palette.ceiling} repeat={[2, 2]} />
+      </mesh>
+      {[-1.6, 1.6].map((x) => (
+        <group key={x} position={[x, ROOM_HEIGHT - 0.04, 0]}>
+          <mesh><boxGeometry args={[0.55, 0.06, 2.7]} /><meshStandardMaterial color="#d9dde2" metalness={0.5} roughness={0.4} /></mesh>
+          <mesh position={[0, -0.035, 0]} rotation={[Math.PI / 2, 0, 0]} userData={{ noShadow: true }}>
+            <planeGeometry args={[0.45, 2.6]} />
+            <meshStandardMaterial color="#fff8e6" emissive="#fff4d6" emissiveIntensity={on ? 1.4 : 0} toneMapped={false} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/** Room lighting that reacts to the light switch and the UV flashlight. Includes a shadow-casting key light. */
+export function RoomLights({ color = '#fff8ee', intensity = 18 }: { color?: string; intensity?: number }) {
+  const game = useGameContext();
+  const ambient = useRef<AmbientLight>(null);
+  const hemi = useRef<HemisphereLight>(null);
+  const point = useRef<PointLight>(null);
+  const key = useRef<DirectionalLight>(null);
+  useFrame((_, delta) => {
+    const dark = game?.lightsOn === false;
+    const uv = game?.tool === 'uv';
+    const f = dark ? 0.04 : uv ? 0.35 : 1;
+    const k = Math.min(delta * 4, 1);
+    // Storybook art is lit evenly: lots of soft fill, a weak ceiling bulb (no hot spots to band).
+    const sb = artStyle.get() === 'storybook';
+    if (ambient.current) ambient.current.intensity += ((sb ? 1.5 : 0.55) * f - ambient.current.intensity) * k;
+    if (hemi.current) hemi.current.intensity += ((sb ? 1.1 : 0.75) * f - hemi.current.intensity) * k;
+    if (point.current) point.current.intensity += (intensity * (sb ? 0.12 : 1) * f - point.current.intensity) * k;
+    if (key.current) key.current.intensity += ((sb ? 1.3 : 1.1) * f - key.current.intensity) * k;
+  });
+  return (
+    <>
+      <ambientLight ref={ambient} intensity={0.55} />
+      <hemisphereLight ref={hemi} args={[color, '#4a3a2a', 0.75]} />
+      <pointLight ref={point} position={[0, 3.6, 0]} intensity={intensity} distance={14} decay={1.6} color={color} />
+      <directionalLight
+        ref={key}
+        position={[1.5, 3.9, 1]}
+        intensity={1.6}
+        color={color}
+        castShadow
+        shadow-mapSize={[1024, 1024]}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.02}
+        shadow-camera-left={-4.5}
+        shadow-camera-right={4.5}
+        shadow-camera-top={4.5}
+        shadow-camera-bottom={-4.5}
+        shadow-camera-near={0.1}
+        shadow-camera-far={10}
+      />
+    </>
+  );
+}
+
+/** Children use wall-local coordinates: x runs left→right as the player sees the wall, y is up, z points into the room. */
+export function OnWall({ dir, children }: { dir: WallDirection; children: ReactNode }) {
+  const pose = wallPoses[dir];
+  return <group position={pose.position} rotation={pose.rotation}>{children}</group>;
+}
+
+/* ---------- Simple meshes ---------- */
+
+export function Box({ size, position, color, rotation, metal = 0.1, rough = 0.7, emissive, surface, radius }: { size: Vec3; position: Vec3; color: string; rotation?: Vec3; metal?: number; rough?: number; emissive?: string; surface?: Surface; radius?: number }) {
+  const material = surface
+    ? <Mat surface={surface} color={color} metalness={metal > 0.4 ? metal : undefined} emissive={emissive} />
+    : <meshStandardMaterial color={color} metalness={metal} roughness={rough} emissive={emissive ?? '#000000'} />;
+  if (radius) {
+    return <RoundedBox args={size} radius={Math.min(radius, Math.min(...size) / 2 - 0.001)} smoothness={3} position={position} rotation={rotation}>{material}</RoundedBox>;
+  }
+  return (
+    <mesh position={position} rotation={rotation}>
+      <boxGeometry args={size} />
+      {material}
+    </mesh>
+  );
+}
+
+/** A flat picture. `draw` must be stable (module level or memoized). */
+export function Picture({ draw, position, width, height, rotation, transparent, basic, resolution = 256 }: { draw: Draw; position: Vec3; width: number; height: number; rotation?: Vec3; transparent?: boolean; basic?: boolean; resolution?: number }) {
+  const texture = useCanvasTexture(draw, Math.round(width * resolution), Math.round(height * resolution));
+  return (
+    <mesh position={position} rotation={rotation}>
+      <planeGeometry args={[width, height]} />
+      {basic
+        ? <meshBasicMaterial map={texture} transparent={transparent} alphaTest={transparent ? 0.1 : 0} toneMapped={false} side={DoubleSide} />
+        : <meshStandardMaterial map={texture} transparent={transparent} alphaTest={transparent ? 0.1 : 0} roughness={0.75} side={transparent ? DoubleSide : FrontSide} />}
+    </mesh>
+  );
+}
+
+export interface SignProps {
+  lines: string[];
+  position: Vec3;
+  width: number;
+  height: number;
+  bg?: string;
+  fg?: string;
+  font?: string;
+  rotation?: Vec3;
+  basic?: boolean;
+  align?: CanvasTextAlign;
+}
+
+/** A poster or sign with one or more lines of text, with a faint paper texture. */
+export function Sign({ lines, position, width, height, bg = '#f7f3e8', fg = '#1a2533', font = 'Arial', rotation, basic, align = 'center' }: SignProps) {
+  const key = lines.join('\n');
+  const draw = useMemo<Draw>(() => (ctx, w, h) => {
+    const rows = key.split('\n');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = 0.05;
+    for (let i = 0; i < 400; i += 1) { ctx.fillStyle = i % 2 ? '#000' : '#fff'; ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = fg;
+    let size = (h / (rows.length + 0.6)) * 0.72;
+    ctx.font = `bold ${size}px ${font}`;
+    // Shrink until the widest row fits with a margin.
+    while (size > 6 && Math.max(...rows.map((r) => ctx.measureText(r).width)) > w * 0.88) { size *= 0.94; ctx.font = `bold ${size}px ${font}`; }
+    ctx.textAlign = align;
+    ctx.textBaseline = 'middle';
+    const x = align === 'left' ? w * 0.06 : w / 2;
+    rows.forEach((row, i) => ctx.fillText(row, x, (h / rows.length) * (i + 0.5)));
+  }, [key, bg, fg, font, align]);
+  return <Picture draw={draw} position={position} width={width} height={height} rotation={rotation} basic={basic} />;
+}
+
+/** A sign inside a thin frame. */
+export function Framed({ children, position, width, height, color = '#3b2a1d', rotation }: { children: ReactNode; position: Vec3; width: number; height: number; color?: string; rotation?: Vec3 }) {
+  return (
+    <group position={position} rotation={rotation}>
+      <Box size={[width + 0.1, height + 0.1, 0.04]} position={[0, 0, -0.03]} color={color} surface="wood" radius={0.01} />
+      <group position={[0, 0, 0.006]}>{children}</group>
+    </group>
+  );
+}
+
+/* ---------- Exit door ---------- */
+
+const drawExit: Draw = (ctx, w, h) => {
+  ctx.fillStyle = '#1d7a43';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `bold ${h * 0.62}px Arial`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('EXIT', w / 2, h / 2 + 4, w * 0.92);
+};
+
+/**
+ * Exit door centered on the North wall. It swings open when `solved`.
+ * `lock` is drawn on the door near the handle (door-local origin at the handle) and disappears once solved.
+ */
+export function ExitDoor({ solved, color = '#5d7086', frame = '#39434f', lock, x = 0, bar = true }: { solved: boolean; color?: string; frame?: string; lock?: ReactNode; x?: number; bar?: boolean }) {
+  const door = useRef<Group>(null);
+  const game = useGameContext();
+  useFrame((_, delta) => {
+    if (!door.current) return;
+    const target = solved ? -1.35 : 0;
+    door.current.rotation.y += (target - door.current.rotation.y) * Math.min(delta * 2, 1);
+  });
+
+  return (
+    <OnWall dir="North">
+      <group position={[x, 0, 0]}>
+        {/* The doorway: once open, clicking it brings back the "next door / menu" choice. */}
+        <mesh
+          position={[0, 1.25, 0.004]}
+          userData={{ noShadow: true }}
+          onClick={(e) => { if (!solved) return; e.stopPropagation(); game?.setShowComplete(true); }}
+          onPointerOver={() => { if (solved) document.body.style.cursor = 'pointer'; }}
+          onPointerOut={() => { document.body.style.cursor = ''; }}
+        >
+          <planeGeometry args={[1.3, 2.5]} />
+          <meshStandardMaterial color="#fff1cf" emissive="#fff1cf" emissiveIntensity={solved ? 3 : 0.6} toneMapped={false} />
+        </mesh>
+        {([[-0.72, 1.3, 0.14, 2.62], [0.72, 1.3, 0.14, 2.62], [0, 2.58, 1.58, 0.14]] as const).map(([fx, fy, w, h], i) => (
+          <Box key={i} size={[w, h, 0.14]} position={[fx, fy, 0.05]} color={frame} metal={0.5} rough={0.4} radius={0.015} />
+        ))}
+        <group ref={door} position={[-0.65, 0, 0.05]}>
+          <Box size={[1.3, 2.5, 0.07]} position={[0.65, 1.25, 0]} color={color} surface="brushed" metal={0.5} radius={0.01} />
+          {[0.6, 1.9].map((y) => <Box key={y} size={[1.0, 0.7, 0.012]} position={[0.65, y - 0.1, 0.04]} color={color} metal={0.4} rough={0.5} radius={0.005} />)}
+          <mesh position={[0.65, 1.95, 0.045]}>
+            <planeGeometry args={[0.46, 0.32]} />
+            <meshPhysicalMaterial color="#bfe4ff" roughness={0.05} metalness={0} transmission={0.6} thickness={0.02} emissive="#fff1cf" emissiveIntensity={0.4} />
+          </mesh>
+          {bar && <Box size={[0.9, 0.07, 0.07]} position={[0.65, 1.1, 0.09]} color="#c9ced6" metal={0.9} rough={0.2} radius={0.03} />}
+          {bar && [0.25, 1.05].map((bx) => <Box key={bx} size={[0.05, 0.05, 0.06]} position={[bx, 1.1, 0.06]} color="#9aa1aa" metal={0.9} rough={0.3} />)}
+          {!solved && lock && <group position={[1.12, 0.92, 0.12]}>{lock}</group>}
+        </group>
+        <group position={[0, 2.92, 0.06]}>
+          <Box size={[0.86, 0.34, 0.08]} position={[0, 0, -0.03]} color="#222" radius={0.02} />
+          <Picture draw={drawExit} position={[0, 0, 0.012]} width={0.8} height={0.28} basic />
+        </group>
+        <mesh position={[0, 0.005, 0.45]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[1.6, 0.8]} />
+          <Mat surface="rubber" color="#2b2b2b" />
+        </mesh>
+      </group>
+    </OnWall>
+  );
+}
+
+export function PadlockMesh() {
+  return (
+    <group>
+      <Box size={[0.2, 0.2, 0.08]} position={[0, 0, 0]} color="#d1a32a" metal={0.85} rough={0.25} radius={0.02} />
+      <mesh position={[0, 0.1, 0]}>
+        <torusGeometry args={[0.065, 0.017, 12, 28, Math.PI]} />
+        <meshStandardMaterial color="#d4d8dd" metalness={0.95} roughness={0.15} />
+      </mesh>
+    </group>
+  );
+}
+
+/** A small keypad / panel mounted next to a door. */
+export function PanelMesh({ color = '#20262e', screen = '#3ad27a' }: { color?: string; screen?: string }) {
+  return (
+    <group>
+      <Box size={[0.3, 0.42, 0.05]} position={[0, 0, 0]} color={color} metal={0.6} rough={0.35} radius={0.015} />
+      <mesh position={[0, 0.13, 0.027]}>
+        <planeGeometry args={[0.22, 0.08]} />
+        <meshStandardMaterial color={screen} emissive={screen} emissiveIntensity={1.5} toneMapped={false} />
+      </mesh>
+      {[0, 1, 2].map((r) => [0, 1, 2].map((c) => (
+        <Box key={`${r}${c}`} size={[0.05, 0.04, 0.015]} position={[-0.07 + c * 0.07, 0.02 - r * 0.07, 0.03]} color="#c7ccd3" radius={0.006} />
+      )))}
+    </group>
+  );
+}
+
+export function Ball({ position, color = '#d9692b', radius = 0.12, kind = 'plain' }: { position: Vec3; color?: string; radius?: number; kind?: 'plain' | 'basket' | 'soccer' | 'tennis' }) {
+  return (
+    <group position={position}>
+      <mesh>
+        <sphereGeometry args={[radius, 32, 24]} />
+        {kind === 'basket' ? <Mat surface="leather" color={color} /> : <meshStandardMaterial color={color} roughness={kind === 'tennis' ? 0.95 : 0.45} />}
+      </mesh>
+      {kind === 'basket' && [0, Math.PI / 2].map((r) => (
+        <mesh key={r} rotation={[0, r, 0]}><torusGeometry args={[radius * 1.003, radius * 0.025, 6, 48]} /><meshStandardMaterial color="#1b1b1b" /></mesh>
+      ))}
+      {kind === 'basket' && <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[radius * 1.003, radius * 0.025, 6, 48]} /><meshStandardMaterial color="#1b1b1b" /></mesh>}
+      {kind === 'soccer' && [[0, 1, 0], [0.9, 0.3, 0.3], [-0.9, 0.3, 0.3], [0.5, -0.8, 0.3], [-0.5, -0.8, 0.3], [0, 0.2, 1], [0, -0.3, -1]].map(([x, y, z], i) => (
+        <mesh key={i} position={[x * radius * 0.92, y * radius * 0.92, z * radius * 0.92]}>
+          <sphereGeometry args={[radius * 0.28, 10, 8]} />
+          <meshStandardMaterial color="#111" roughness={0.5} />
+        </mesh>
+      ))}
+      {kind === 'tennis' && <mesh rotation={[0.6, 0, 0]}><torusGeometry args={[radius * 1.002, radius * 0.04, 6, 48]} /><meshStandardMaterial color="#f7f7f0" /></mesh>}
+    </group>
+  );
+}
+
+export function Table({ position, size = [2.2, 0.9], color = '#7b5232', height = 0.8, surface = 'wood' }: { position: Vec3; size?: [number, number]; color?: string; height?: number; surface?: Surface }) {
+  const [w, d] = size;
+  return (
+    <group position={position}>
+      <Box size={[w, 0.07, d]} position={[0, height, 0]} color={color} surface={surface} radius={0.02} />
+      {[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz], i) => (
+        <Box key={i} size={[0.07, height, 0.07]} position={[sx * (w / 2 - 0.08), height / 2, sz * (d / 2 - 0.08)]} color="#2b2f36" metal={0.6} rough={0.4} radius={0.01} />
+      ))}
+    </group>
+  );
+}
+
+/** A gold token that spins slowly. */
+export function Coin({ position }: { position: Vec3 }) {
+  const ref = useRef<Group>(null);
+  useFrame((_, delta) => { if (ref.current) ref.current.rotation.y += delta * 1.5; });
+  return (
+    <group ref={ref} position={position}>
+      <mesh rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.09, 0.09, 0.02, 32]} />
+        <meshStandardMaterial color="#f2c230" metalness={0.95} roughness={0.2} emissive="#5a4100" emissiveIntensity={0.4} />
+      </mesh>
+      <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.085, 0.008, 8, 32]} /><meshStandardMaterial color="#c99a10" metalness={1} roughness={0.25} /></mesh>
+    </group>
+  );
+}

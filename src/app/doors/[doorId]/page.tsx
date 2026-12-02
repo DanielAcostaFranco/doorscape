@@ -1,0 +1,25 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { danielDoors } from '@/content/themes/daniel-theme/doors';
+import { danielRooms } from '@/game/rooms/daniel-theme/registry';
+
+/** Playable rooms by door ID. Each theme adds its registry here. */
+const rooms = { ...danielRooms };
+const doors = [...danielDoors];
+
+export function generateStaticParams() {
+  return Object.keys(rooms).map((doorId) => ({ doorId }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ doorId: string }> }): Promise<Metadata> {
+  const { doorId } = await params;
+  const door = doors.find((item) => item.id === doorId);
+  return { title: door ? `Door ${String(door.number).padStart(2, '0')} · ${door.name} | DoorScape` : 'DoorScape' };
+}
+
+export default async function DoorPage({ params }: { params: Promise<{ doorId: string }> }) {
+  const { doorId } = await params;
+  const Room = rooms[doorId];
+  if (!Room) notFound();
+  return <Room />;
+}
