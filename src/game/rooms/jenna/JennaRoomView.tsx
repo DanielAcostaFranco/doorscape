@@ -25,7 +25,7 @@ function CompassIcon() {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m16 8-2.5 5.5L8 16l2.5-5.5ZM12 1v2M12 21v2M1 12h2M21 12h2" /></svg>;
 }
 
-export function JennaRoomView({ room }: { room: JennaRoom }) {
+export function JennaRoomView({ room, themeId = 'jenna-theme', headerLabel = 'JENNA’S STORYBOOK ROOMS' }: { room: JennaRoom; themeId?: string; headerLabel?: string }) {
   const [turn, setTurn] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [stageElement, setStageElement] = useState<HTMLDivElement | null>(null);
@@ -56,8 +56,8 @@ export function JennaRoomView({ room }: { room: JennaRoom }) {
   return <main className={styles.room} onKeyDown={onKeyDown}>
     <header className={styles.header}>
       <Link className={styles.brand} href="/" aria-label="DoorScape home"><span>Door<span>Scape</span></span></Link>
-      <div className={styles.headerMiddle}>JENNA’S STORYBOOK ROOMS</div>
-      <Link className={styles.leave} href="/themes/jenna-theme"><ArrowIcon /> Leave room</Link>
+      <div className={styles.headerMiddle}>{headerLabel}</div>
+      <Link className={styles.leave} href={`/themes/${themeId}`}><ArrowIcon /> Leave room</Link>
     </header>
     <div className={styles.content}>
       <section className={styles.intro} aria-labelledby="room-title">

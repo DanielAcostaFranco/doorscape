@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { themes } from '@/content/themes';
 import { JennaRoomList } from '../JennaRoomList';
+import { BrynleeRoomList } from '../BrynleeRoomList';
 
 export function generateStaticParams() {
   return themes.map((theme) => ({ themeId: theme.id }));
@@ -22,6 +23,10 @@ export default async function ThemePage({ params }: { params: Promise<{ themeId:
       {themeId === 'jenna-theme' && <section aria-labelledby="jenna-rooms-title">
         <h2 id="jenna-rooms-title">Explore Jenna’s rooms</h2>
         <JennaRoomList />
+      </section>}
+      {themeId === 'brynlee-theme' && <section aria-labelledby="brynlee-rooms-title">
+        <h2 id="brynlee-rooms-title">Explore Brynlee’s rooms</h2>
+        <BrynleeRoomList />
       </section>}
       <Link href="/">← Back to DoorScape</Link>
     </main>
