@@ -32,8 +32,11 @@ test('the three object clues spell the answer and the mirror gives ordering only
   assert.equal(`${letterByWall.east}${letterByWall.south}${letterByWall.north}`, 'SNOW');
   assert.match(mirrorClue.clue, /east.*south.*north/i);
   assert.equal(/^[A-Z]{1,2}$/i.test(mirrorClue.clue), false);
-  assert.deepEqual(snowWhitePuzzle.steps.find((step) => step.wallId === 'north').hotspot, { x: 14, y: 62 });
-  assert.match(snowWhitePuzzle.steps.find((step) => step.wallId === 'north').objectName, /songbird/i);
+  const northStep = snowWhitePuzzle.steps.find((step) => step.wallId === 'north');
+  assert.deepEqual({ x: northStep.hotspot.x, y: northStep.hotspot.y, width: northStep.hotspot.width, height: northStep.hotspot.height }, { x: 10.2, y: 55.8, width: 7.7, height: 11.8 });
+  assert.match(northStep.objectName, /songbird/i);
+  assert.equal('outlinePath' in northStep.hotspot, false);
+  assert.equal('outlinePath' in snowWhitePuzzle.finalInteraction.hotspot, false);
   assert.deepEqual(snowWhitePuzzle.finalInteraction.wallId, 'north');
   assert.match(snowWhitePuzzle.finalInteraction.objectName, /door lock/i);
   assert.equal(snowWhitePuzzle.completionHref, '/themes/jenna-theme');

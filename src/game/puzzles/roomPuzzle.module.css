@@ -4,14 +4,11 @@
 .puzzleHeader p:last-child, .dialog > p:not(.eyebrow) { margin: 0; color: #b3c1b2; font-size: 13px; line-height: 1.7; }
 .eyebrow { color: #cbb578; font-size: 9px; letter-spacing: 1.7px; margin: 0 0 9px; }
 .progress { flex: 0 0 auto; padding: 8px 11px; border: 1px solid #cbb57844; border-radius: 20px; color: #dfcb98; font-size: 11px; }
-.hotspot { position: absolute; z-index: 2; transform: translate(-50%,-50%); display: grid; place-items: center; width: clamp(27px, 3vw, 38px); height: clamp(27px, 3vw, 38px); padding: 0; border: 1px solid #fff1b3; border-radius: 50%; background: #1c3a2ddd; color: #fff1b3; font-size: 18px; box-shadow: 0 0 0 5px #e0c68025, 0 0 20px #ffe7a377; cursor: pointer; }
-.hotspot:hover, .hotspot:focus-visible { background: #a07b36; transform: translate(-50%,-50%) scale(1.08); }
-.doorHotspot { position: absolute; z-index: 3; transform: translate(-50%,-50%); display: grid; place-items: center; width: clamp(31px, 3.4vw, 43px); height: clamp(31px, 3.4vw, 43px); padding: 7px; border: 2px solid #fff0b2; border-radius: 50%; background: #805d24e8; color: #fff0b2; box-shadow: 0 0 0 5px #e0c68035, 0 0 22px #ffe7a388; cursor: pointer; }
-.doorHotspot:hover, .doorHotspot[aria-expanded=true] { background: #c29b4a; color: #14261f; }
-.doorHotspot svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.hotspot:focus-visible, .puzzle button:focus-visible, .puzzle input:focus-visible { outline: 3px solid #ffe7a3; outline-offset: 3px; }
-.doorHotspot:focus-visible { outline: 3px solid #ffe7a3; outline-offset: 4px; }
-.found { background: #466448e8; }
+.hotspot, .doorHotspot { position: absolute; z-index: 2; display: block; padding: 0; border: 1px solid transparent; border-radius: 10%; background: transparent; box-shadow: none; cursor: pointer; transition: filter .16s ease, background .16s ease; }
+.doorHotspot { z-index: 3; border-radius: 8%; }
+.hotspot:hover, .hotspot:focus-visible, .doorHotspot:hover, .doorHotspot:focus-visible { border-color: #ffe28b; background: #ffe28b12; box-shadow: 0 0 8px #ffe28b, 0 0 20px #ffe28bcc, inset 0 0 12px #ffe28b40; }
+button.hotspot:focus-visible, button.doorHotspot:focus-visible { outline: none !important; }
+.puzzle button:focus-visible, .puzzle input:focus-visible { outline: 2px solid #ffe7a3; outline-offset: 2px; }
 .clueList { list-style: none; margin: 20px 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .clueList li { min-width: 0; display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 8px; padding: 10px; border: 1px solid #d8c68b20; border-radius: 5px; color: #aebcaf; font-size: 11px; }
 .clueList li[data-found=true] { border-color: #cbb57863; color: #eadcb8; background: #cbb5780b; }

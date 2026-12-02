@@ -4,7 +4,7 @@ export type RoomPuzzleStep = {
   id: string;
   wallId: RoomWallId;
   objectName: string;
-  hotspot: { x: number; y: number };
+  hotspot: { x: number; y: number; width: number; height: number };
   label: string;
   title: string;
   clue: string;
@@ -22,7 +22,7 @@ export type RoomPuzzle = {
   finalInteraction: {
     wallId: RoomWallId;
     objectName: string;
-    hotspot: { x: number; y: number };
+    hotspot: { x: number; y: number; width: number; height: number };
     label: string;
   };
   acceptedAnswers: readonly string[];
