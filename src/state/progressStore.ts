@@ -55,7 +55,7 @@ export function saveProgress(progress: ProgressState) {
 export function markDoorCompleted(doorId: string) {
   const progress = loadProgress();
   if (progress.completedDoorIds.includes(doorId)) return progress;
-  const next = { ...progress, completedDoorIds: [...progress.completedDoorIds, doorId] };
+  const next: ProgressState = { ...progress, completedDoorIds: [...progress.completedDoorIds, doorId] };
   saveProgress(next);
   progressListeners.forEach((listener) => listener());
   return next;

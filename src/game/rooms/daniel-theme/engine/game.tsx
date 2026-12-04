@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { danielDoors } from '@/content/themes/daniel-theme/doors';
+import { danielDoors, type DanielDoor } from '@/content/themes/daniel-theme/doors';
 import { markDoorCompleted } from '@/state/progressStore';
 import { medalFor, recordResult, starsFor, type DoorResult } from '@/state/danielStats';
 import { sfx, startAmbient, stopAmbient, type AmbientTheme, type Sfx } from './audio';
@@ -24,14 +24,16 @@ export interface GameOptions {
   lightsOn?: boolean;
   /** Items the player starts with. */
   startItems?: string[];
+  /** A door outside the numbered list (e.g. the final door 101). */
+  door?: DanielDoor;
 }
 
 const LOCKOUT_AFTER = 3;
 const LOCKOUT_SECONDS = 8;
 
 /** Everything a room needs at runtime. Shared with the 3D scene through context. */
-export function useGame({ doorNumber, items = {}, recipes = [], theme, par = [120, 300], startTools = ['hand'], lightsOn: lightsStart = true, startItems = [] }: GameOptions) {
-  const door = danielDoors[doorNumber - 1];
+export function useGame({ doorNumber, items = {}, recipes = [], theme, par = [120, 300], startTools = ['hand'], lightsOn: lightsStart = true, startItems = [], door: doorOverride }: GameOptions) {
+  const door = doorOverride ?? danielDoors[doorNumber - 1];
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [examineId, setExamineId] = useState<string | null>(null);
   const [solved, setSolved] = useState(false);

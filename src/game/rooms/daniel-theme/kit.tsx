@@ -3,11 +3,11 @@
 import { RoundedBox } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef, type ReactNode } from 'react';
-import { DoubleSide, FrontSide, type AmbientLight, type DirectionalLight, type Group, type HemisphereLight, type PointLight } from 'three';
+import { Color, DoubleSide, FrontSide, type AmbientLight, type DirectionalLight, type Group, type HemisphereLight, type PointLight } from 'three';
 import { useCanvasTexture, type Draw } from './canvasTexture';
 import { useGameContext } from './engine/game';
 import { Mat, type Surface } from './engine/materials';
-import { artStyle } from './engine/store';
+import { artStyle, useStore } from './engine/store';
 import { ROOM_HEIGHT, ROOM_SIZE, wallPoses, type WallDirection } from './types';
 
 export type Vec3 = [number, number, number];
@@ -57,9 +57,38 @@ function Wall({ dir, palette }: { dir: WallDirection; palette: Palette }) {
   );
 }
 
-export function RoomShell({ palette, floorDecor }: { palette: Palette; floorDecor?: ReactNode }) {
+/** Lift dark colours so a flat-lit cartoon room never looks muddy; keeps the hue. */
+function lift(hex: string, minL: number, sat = 0.75) {
+  const c = new Color(hex);
+  const hsl = { h: 0, s: 0, l: 0 };
+  c.getHSL(hsl);
+  // Painted look: a bit lighter if too dark, and calmer saturation so walls never shout.
+  c.setHSL(hsl.h, Math.min(0.55, hsl.s * sat), Math.max(hsl.l, minL));
+  return `#${c.getHexString()}`;
+}
+
+/** Storybook look: flat painted walls and trim, brighter versions of dark colours. */
+function storybookPalette(p: Palette): Palette {
+  const keepFloor = p.floorSurface === 'grass' || p.floorSurface === 'court';
+  return {
+    ...p,
+    wall: lift(p.wall, 0.34),
+    line: lift(p.line, 0.31),
+    band: lift(p.band, 0.22),
+    floor: lift(p.floor, 0.2, keepFloor ? 0.75 : 0.55),
+    ceiling: lift(p.ceiling, 0.28),
+    pattern: 'plain',
+    wallSurface: 'plaster',
+    bandSurface: 'plaster',
+    floorSurface: keepFloor ? p.floorSurface : 'plaster',
+  };
+}
+
+export function RoomShell({ palette: base, floorDecor }: { palette: Palette; floorDecor?: ReactNode }) {
   const game = useGameContext();
   const on = game?.lightsOn !== false;
+  const storybook = useStore(artStyle) === 'storybook';
+  const palette = useMemo(() => (storybook ? storybookPalette(base) : base), [storybook, base]);
   return (
     <group>
       {(['North', 'East', 'South', 'West'] as WallDirection[]).map((dir) => <Wall key={dir} dir={dir} palette={palette} />)}
@@ -77,7 +106,7 @@ export function RoomShell({ palette, floorDecor }: { palette: Palette; floorDeco
           <mesh><boxGeometry args={[0.55, 0.06, 2.7]} /><meshStandardMaterial color="#d9dde2" metalness={0.5} roughness={0.4} /></mesh>
           <mesh position={[0, -0.035, 0]} rotation={[Math.PI / 2, 0, 0]} userData={{ noShadow: true }}>
             <planeGeometry args={[0.45, 2.6]} />
-            <meshStandardMaterial color="#fff8e6" emissive="#fff4d6" emissiveIntensity={on ? 1.4 : 0} toneMapped={false} />
+            <meshStandardMaterial color="#fff8e6" emissive="#fff4d6" emissiveIntensity={on ? (storybook ? 0.5 : 1.4) : 0} toneMapped={false} />
           </mesh>
         </group>
       ))}

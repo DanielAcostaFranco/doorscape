@@ -5,7 +5,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer, N8AO, Outline, Selection, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import { Component, Suspense, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
-import { Color, Euler, InstancedMesh, MathUtils, Matrix4, Mesh, Object3D, PerspectiveCamera, Quaternion, SpotLight, Vector3 } from 'three';
+import { Color, Euler, InstancedMesh, type MeshStandardMaterial, MathUtils, Matrix4, Mesh, Object3D, PerspectiveCamera, Quaternion, SpotLight, Vector3 } from 'three';
 import { GameContext, type Game } from './game';
 import { artStyle, confetti, createStore, focusStore, shake, useStore } from './store';
 import { ToonEffect } from './toon';
@@ -98,7 +98,15 @@ function ShadowSwitch({ off }: { off: boolean }) {
     if (gl.shadowMap.enabled) gl.shadowMap.enabled = false;
     scene.traverse((o) => {
       const m = o as Mesh;
-      if (m.isMesh && (m.castShadow || m.receiveShadow)) { m.castShadow = false; m.receiveShadow = false; }
+      if (!m.isMesh) return;
+      if (m.castShadow || m.receiveShadow) { m.castShadow = false; m.receiveShadow = false; }
+      // Cartoon metal: painted, not mirror-like (mirrors look black without strong reflections).
+      const mat = m.material as MeshStandardMaterial;
+      if (mat && 'metalness' in mat && !mat.userData.toonMetal && mat.metalness > 0.4) {
+        mat.userData.toonMetal = true;
+        mat.metalness = 0.25;
+        mat.roughness = Math.max(mat.roughness, 0.45);
+      }
     });
   });
   return null;

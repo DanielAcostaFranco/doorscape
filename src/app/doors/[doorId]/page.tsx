@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { danielDoors } from '@/content/themes/daniel-theme/doors';
+import { finalDoor } from '@/content/themes/daniel-theme/rooms/door-101/house';
 import { danielRooms } from '@/game/rooms/daniel-theme/registry';
 
 /** Playable rooms by door ID. Each theme adds its registry here. */
 const rooms = { ...danielRooms };
-const doors = [...danielDoors];
+const doors = [...danielDoors, finalDoor];
 
 export function generateStaticParams() {
   return Object.keys(rooms).map((doorId) => ({ doorId }));

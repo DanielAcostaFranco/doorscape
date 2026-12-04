@@ -32,8 +32,7 @@ const plan: Array<[name: string, kind: DoorKind, difficulty: DanielDoor['difficu
   ['The Grand Arena', 'games', 5],
 ];
 
-/** Doors shipped so far. The other 19 are in progress on daniel/sports-games. */
-const PLAYABLE = new Set([1]);
+const PLAYABLE = new Set(plan.map((_, i) => i + 1));
 
 export function danielDoorId(number: number) {
   return `daniel-${String(number).padStart(2, '0')}`;

@@ -45,3 +45,8 @@ export const focusStore = createStore<Focus | null>(null);
 /** Art direction for the current room: 'realistic' PBR, or 'storybook' (ink lines, cel shading, flat paint). */
 export type ArtStyle = 'realistic' | 'storybook';
 export const artStyle = createStore<ArtStyle>('realistic');
+
+/** Where the player looks: which wall (turn), up/down (pitch) and zoom. A store so a multi-room door can turn the player on entry. */
+export interface ViewState { turn: number; pitch: number; zoom: number }
+export const INITIAL_VIEW: ViewState = { turn: 0, pitch: 0, zoom: 1 };
+export const viewStore = createStore<ViewState>(INITIAL_VIEW);

@@ -22,7 +22,7 @@
 .srObjects button { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; padding: 8px 12px; border-radius: 6px; border: 1px solid #f08a3c; background: #0d1520e6; color: #f3ede3; font-size: 13px; }
 .srObjects button:focus-visible { position: static; width: auto; height: auto; clip-path: none; }
 
-.inspector { position: absolute; right: 72px; bottom: 16px; z-index: 3; width: min(380px, calc(100% - 144px)); max-height: calc(100% - 32px); overflow: auto; border-radius: 8px; box-shadow: 0 12px 40px #000c; }
+.inspector { position: absolute; right: 72px; bottom: 100px; z-index: 5; width: min(380px, calc(100% - 144px)); max-height: calc(100% - 120px); overflow: auto; border-radius: 8px; box-shadow: 0 12px 40px #000c; }
 
 .backdrop { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 16px; background: #05080dcc; }
 .menu { width: 100%; max-width: 440px; max-height: calc(100% - 32px); overflow: auto; padding: 26px; border-radius: 12px; border: 1px solid #f08a3c66; background: #17202d; box-shadow: 0 30px 80px #000a; }
@@ -38,7 +38,7 @@
 @media (max-width: 700px) {
   .turn { width: 36px; height: 50px; font-size: 26px; }
   .turnLeft { left: 6px; } .turnRight { right: 6px; }
-  .inspector { left: 48px; right: 48px; bottom: 8px; width: auto; max-height: calc(100% - 70px); }
+  .inspector { left: 48px; right: 48px; bottom: 92px; width: auto; max-height: calc(100% - 160px); }
 }
 @media (prefers-reduced-motion: reduce) { .room *, .room *::before, .room *::after { transition: none !important; animation: none !important; } }
 

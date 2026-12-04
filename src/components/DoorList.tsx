@@ -5,6 +5,7 @@ import type { DanielDoor } from '@/content/themes/daniel-theme/doors';
 import { ACHIEVEMENTS, useDanielStats } from '@/state/danielStats';
 import { useCompletedDoorIds } from '@/state/useProgress';
 import { LOCKS_ENABLED } from '@/game/rooms/daniel-theme/PuzzleRoom';
+import { finalDoor } from '@/content/themes/daniel-theme/rooms/door-101/house';
 
 type DoorState = 'completed' | 'unlocked' | 'locked' | 'soon';
 
@@ -50,6 +51,18 @@ export function DoorList({ doors }: { doors: DanielDoor[] }) {
             </li>
           );
         })}
+      </ol>
+      <h2>The final door</h2>
+      <ol className="door-grid">
+        <li>
+          <Link className="door-card" href={`/doors/${finalDoor.id}`}>
+            <span className="door-number">101</span>
+            <strong>{finalDoor.name}</strong>
+            <span className="muted">Every theme · {'★'.repeat(5)}</span>
+            {stats[finalDoor.id] && <span className="door-result">{'⭐'.repeat(stats[finalDoor.id].stars)}{'☆'.repeat(3 - stats[finalDoor.id].stars)} {MEDAL[stats[finalDoor.id].medal]} {time(stats[finalDoor.id].bestSeconds)}</span>}
+            <span className={`door-state door-${completed.includes(finalDoor.id) ? 'completed' : 'unlocked'}`}>{completed.includes(finalDoor.id) ? 'Completed' : 'Open'}</span>
+          </Link>
+        </li>
       </ol>
       <h2>Achievements</h2>
       <ul className="achievements">

@@ -183,3 +183,19 @@ Code layout:
 | 91–98 | Material sounds, music, door animation, shake/confetti, coach, journal, achievements, stars | ✅ all |
 | 99 | Corridor transition | ◐ title card + white fade |
 | 100 | Photo mode | ✅ completion dialog |
+
+## Door 101 · The House at the End (final door)
+
+Route: `/doors/door-101`. One exit, six rooms, every theme. Code: `src/game/rooms/daniel-theme/door-101/` and
+`rooms/door-101/house.ts` (all answers live there).
+
+| Room | Theme | Puzzle | Needs | Gives |
+| --- | --- | --- | --- | --- |
+| Hall | — | Exit lock with five sockets; grandfather clock stuck at 8:25; dollhouse shows a ladder to the attic; ceiling hatch (look up) | Attic key, then all five pieces | The way out |
+| Nursery | Storybook | Put the four Humpty Dumpty cards in rhyme order: wall → fall → horses → broken | — | Sheet music, crown piece |
+| Music room | Music | Put the sheet on the stand and play its colours: Mi, Fa, Do, Sol, Sol, Si | Sheet music | UV torch, note piece |
+| Game room | Sports & games | UV ink: "Add the darts". Darts hit 19 + 7 + 11 = 37 → locker wheels 3, 7 | UV torch | Compass, ball piece |
+| Conservatory | Nature & adventure | Compass on the map shows map-north is to the **left**. From the monkey idol: 2 N, 3 E, 1 S → middle column, second row from the wall. Hold to dig | Compass | Attic key, leaf piece |
+| Attic | Mystery & spooky | Mirror (read backwards): "The trunk keeps the clock's time" → 8 2 5. UV numerals under the portraits give the exit order | Attic key (hatch), UV torch | Ghost piece, the final order |
+
+Final order (portrait numerals I–V): ⚽ ball → 👑 crown → 👻 ghost → 🎵 note → 🍃 leaf. A wrong order returns all five pieces.

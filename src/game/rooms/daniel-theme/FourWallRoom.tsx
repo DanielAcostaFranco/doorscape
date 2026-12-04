@@ -6,8 +6,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { isMuted, setMuted } from './engine/audio';
 import type { Game } from './engine/game';
 import { CoachBubble, HoldMeter, InventoryBar, Timer, TitleCard, ToolBar } from './engine/hud';
-import { setQuality, useQuality, type View } from './engine/stage';
-import { focusStore, useStore } from './engine/store';
+import { setQuality, useQuality } from './engine/stage';
+import { focusStore, INITIAL_VIEW, useStore, viewStore } from './engine/store';
 import type { RoomObject, RoomWall } from './types';
 import styles from './fourWallRoom.module.css';
 
@@ -35,7 +35,9 @@ function wrap(index: number, length: number) {
 
 /** Full-screen game view: the room, turn and look arrows, a small menu button, and the in-game HUD. */
 export function FourWallRoom({ game, walls, objects, scene, onSelectObject, inspector, onCloseInspector, menuContent, overlay, exitHref, par, dust }: FourWallRoomProps) {
-  const [view, setView] = useState<View>({ turn: 0, pitch: 0, zoom: 1 });
+  const view = useStore(viewStore);
+  const { set: setView } = viewStore;
+  useEffect(() => { viewStore.set(INITIAL_VIEW); return () => viewStore.set(INITIAL_VIEW); }, []);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [sound, setSound] = useState(() => typeof window === 'undefined' || !isMuted());
@@ -88,7 +90,7 @@ export function FourWallRoom({ game, walls, objects, scene, onSelectObject, insp
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [menuOpen, overlay, onCloseInspector, game]);
+  }, [menuOpen, overlay, onCloseInspector, game, setView]);
 
   const turnBy = (step: number) => { onCloseInspector?.(); focusStore.set(null); setView((v) => ({ ...v, turn: v.turn + step, pitch: 0 })); };
   const lookBy = (step: number) => setView((v) => ({ ...v, pitch: Math.max(-1, Math.min(1, v.pitch + step)) }));

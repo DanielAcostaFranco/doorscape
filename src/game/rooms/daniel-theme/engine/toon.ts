@@ -4,7 +4,6 @@ import { Uniform, Vector3 } from 'three';
 /**
  * Storybook look as a single screen pass:
  * - thick dark ink lines around silhouettes (where depth jumps), never around printed text,
- * - cel shading: light is snapped to a few bands while hue is kept,
  * - a little extra saturation, like painted cartoon art.
  */
 const fragment = /* glsl */ `
@@ -19,20 +18,18 @@ float viewZAt(vec2 p) { return getViewZ(readDepth(p)); }
 void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
   vec2 t = texelSize * thickness;
 
-  // Silhouettes from depth (relative, so near and far objects get similar lines).
+  // Silhouettes from depth. Second derivative: flat surfaces (even a floor seen at a grazing
+  // angle) change depth smoothly and give ~0; real edges give a spike.
   float z = viewZAt(uv);
-  float dzx = abs(viewZAt(uv + vec2(t.x, 0.0)) - viewZAt(uv - vec2(t.x, 0.0)));
-  float dzy = abs(viewZAt(uv + vec2(0.0, t.y)) - viewZAt(uv - vec2(0.0, t.y)));
-  float dzd = abs(viewZAt(uv + t) - viewZAt(uv - t)) + abs(viewZAt(uv + vec2(t.x, -t.y)) - viewZAt(uv + vec2(-t.x, t.y)));
-  float edgeDepth = smoothstep(0.02, 0.05, (dzx + dzy + dzd * 0.5) / max(abs(z), 0.6));
+  float zl = viewZAt(uv - vec2(t.x, 0.0));
+  float zr = viewZAt(uv + vec2(t.x, 0.0));
+  float zd = viewZAt(uv - vec2(0.0, t.y));
+  float zu = viewZAt(uv + vec2(0.0, t.y));
+  float lap = abs(zl + zr - 2.0 * z) + abs(zd + zu - 2.0 * z);
+  float edgeDepth = smoothstep(0.012, 0.03, lap / max(abs(z), 0.6));
 
-
-  // Cel shading: quantise brightness, keep the colour.
+  // Flat colour: the lighting is already even, so no banding (it made blotchy islands on walls and floors).
   vec3 c = inputColor.rgb;
-  float l = luma(c);
-  float q = floor(l * bands + 0.5) / bands;
-  q = mix(l, q, 0.5);
-  c *= (q + 0.03) / (l + 0.03);
   c = mix(vec3(luma(c)), c, saturation);
 
   float e = clamp(edgeDepth, 0.0, 1.0) * 0.8;
@@ -41,7 +38,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
 `;
 
 export class ToonEffect extends Effect {
-  constructor({ thickness = 1.0, bands = 4, saturation = 1.3 }: { thickness?: number; bands?: number; saturation?: number } = {}) {
+  constructor({ thickness = 1.0, bands = 4, saturation = 1.1 }: { thickness?: number; bands?: number; saturation?: number } = {}) {
     super('ToonEffect', fragment, {
       blendFunction: BlendFunction.NORMAL,
       attributes: EffectAttribute.DEPTH,
