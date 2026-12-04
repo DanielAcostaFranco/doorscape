@@ -161,7 +161,7 @@ export function RoomLights({ color = '#fff8ee', intensity = 18 }: { color?: stri
 /** Children use wall-local coordinates: x runs left→right as the player sees the wall, y is up, z points into the room. */
 export function OnWall({ dir, children }: { dir: WallDirection; children: ReactNode }) {
   const pose = wallPoses[dir];
-  return <group position={pose.position} rotation={pose.rotation}>{children}</group>;
+  return <group position={pose.position} rotation={pose.rotation} userData={{ wall: dir }}>{children}</group>;
 }
 
 /* ---------- Simple meshes ---------- */
@@ -267,7 +267,7 @@ export function ExitDoor({ solved, color = '#5d7086', frame = '#39434f', lock, x
 
   return (
     <OnWall dir="North">
-      <group position={[x, 0, 0]}>
+      <group position={[x, 0, 0]} userData={{ exitDoor: true }}>
         {/* The doorway: once open, clicking it brings back the "next door / menu" choice. */}
         <mesh
           position={[0, 1.25, 0.004]}

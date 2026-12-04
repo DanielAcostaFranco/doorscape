@@ -5,7 +5,7 @@ import type { DanielDoor } from '@/content/themes/daniel-theme/doors';
 import { ACHIEVEMENTS, useDanielStats } from '@/state/danielStats';
 import { useCompletedDoorIds } from '@/state/useProgress';
 import { LOCKS_ENABLED } from '@/game/rooms/daniel-theme/PuzzleRoom';
-import { finalDoor } from '@/content/themes/daniel-theme/rooms/door-101/house';
+import { finalDoor } from '@/doors/team/door-101/house-data';
 
 type DoorState = 'completed' | 'unlocked' | 'locked' | 'soon';
 

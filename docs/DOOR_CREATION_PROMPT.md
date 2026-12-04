@@ -121,7 +121,7 @@ prompt does not match the code, trust the code and tell me.
     src/game/rooms/daniel-theme/props.tsx             ready-made props (Shelf, Books, Plant, Crate, Rug, Trophy,
                                                       Medal, Pennant, Newspaper, StickyNote, Calendar, WallClock,
                                                       DeskLamp, TV, TrashCan, Bench, Locker, Person...)
-    src/game/rooms/daniel-theme/door-101/decor.tsx    more props (Chandelier, Vase, Bunting, Teddy, Lantern, Rock,
+    src/doors/team/door-101/decor.tsx                  more props (Chandelier, Vase, Bunting, Teddy, Lantern, Rock,
                                                       Mushroom, Flower, Candle, Suitcase, Bamboo, Butterfly...)
                                                       (may not exist on every branch: if missing, skip it)
     src/game/rooms/daniel-theme/widgets.tsx           Dials, ControlledDials, OrderList, useSimon/SimonPads
@@ -129,10 +129,10 @@ prompt does not match the code, trust the code and tell me.
     src/game/rooms/daniel-theme/engine/examine.tsx    Examinable (3D close-up you can turn)
     src/game/rooms/daniel-theme/canvasTexture.ts      Draw type, fitFont()
   Reference rooms (read both, top to bottom)
-    src/game/rooms/daniel-theme/room-03/TrophyRoom.tsx  + src/content/themes/daniel-theme/rooms/room-03/room.ts
-    src/game/rooms/daniel-theme/room-01/LockerRoom.tsx  + src/content/themes/daniel-theme/rooms/room-01/room.ts and puzzle.ts
+    src/doors/brynlee/door-03/TrophyRoom.tsx  + src/doors/brynlee/door-03/room.ts
+    src/doors/daniel/door-01/LockerRoom.tsx   + src/doors/daniel/door-01/room.ts and puzzle.ts
   Wiring
-    src/game/rooms/daniel-theme/registry.ts
+    src/doors/registry.ts                              every door and its owner folder
     src/app/doors/[doorId]/page.tsx
     src/app/themes/[themeId]/page.tsx
     src/components/DoorList.tsx
@@ -261,8 +261,8 @@ Build in this order. After EACH milestone run
     npx tsc --noEmit -p .
 and fix every error before moving on. Tell me in one line when each is done.
 
-  M1 · Data and wiring. Create doors.ts, room.ts, an EMPTY room component
-       (RoomLights + RoomShell + ExitDoor only), the registry, and the wiring
+  M1 · Data and wiring. Create room.ts, an EMPTY room component
+       (RoomLights + RoomShell + ExitDoor only), the registry line, and the page wiring
        in the two pages. Compile.
   M2 · Puzzle objects. Add every puzzle object, its Interactive, and the state
        and logic (solve / fail / items / widgets / notes / examine). Compile.
@@ -272,54 +272,45 @@ and fix every error before moving on. Tell me in one line when each is done.
        fix my files. Compile again.
   M5 · Verify (Phase 6).
 
-FILES (create ONLY these; <...> from the brief):
-A) src/content/themes/<theme>/doors.ts          (create, or ADD my door if it exists)
-     import type { DanielDoor } from '@/content/themes/daniel-theme/doors';
-     export const <owner>Doors: DanielDoor[] = [ { id, themeId, number, name,
-       roomId: '<theme>-room-NN', puzzleId: '<theme>-room-NN-puzzle',
-       prerequisiteDoorId (omit for the first door), kind: 'games',
-       difficulty, playable: true } ];
-     (`kind` is required by the type. Always use 'games' for other themes.)
+FILES (create ONLY these; <member> is my lowercase name, NN my door number):
+Every door lives in its owner's folder: src/doors/<member>/door-NN/.
+Look at src/doors/ first: the existing doors there are the reference.
 
-B) src/content/themes/<theme>/rooms/room-NN/room.ts
-     Pure data, NO React. Exports: walls (4 RoomWall, North = exit),
-     objects (one RoomObject per clickable thing, `text: ''` is fine),
-     objective, hints (3), the solution constant(s) and puzzle data.
-     Import the door from doors.ts (don't redefine it).
+A) src/doors/<member>/door-NN/room.ts
+     Pure data, NO React. Exports:
+       - door: DanielDoor (import the type from '@/content/themes/daniel-theme/doors')
+         { id: '<member>-NN', themeId: '<member>', number, name,
+           roomId: '<member>-room-NN', puzzleId: '<member>-room-NN-puzzle',
+           prerequisiteDoorId (omit if none), kind: 'games', difficulty, playable: true }
+         (`kind` is required by the type; 'games' has no effect on the room.)
+       - walls (4 RoomWall, North = exit), objects (one RoomObject per
+         clickable thing, `text: ''` is fine), objective, hints (3), and the
+         solution constant(s) and puzzle data.
 
-C) src/game/rooms/<theme>/room-NN/<PascalName>.tsx
+B) src/doors/<member>/door-NN/<PascalName>.tsx
      First line 'use client'. Default export, no props. Same structure as Part C:
        - const palette: Palette = {...}
        - const ITEMS: Record<string, Item> = {...}   (if the room has items)
        - small local sub-components for custom props (pure meshes)
        - function Scene({...state, ...callbacks}) {
-           <RoomLights/> <RoomShell palette floorDecor/> <ExitDoor solved lock/>
-           then four <OnWall dir="North|East|South|West"> blocks }
+           <RoomLights/> <RoomShell palette floorDecor/> <Dressing theme="..." />
+           <ExitDoor solved lock/> then four <OnWall dir="North|East|South|West"> blocks }
        - export default function <PascalName>() {
            const puzzle = usePuzzle(door.number, { door, theme: '<AmbientTheme>', items: ITEMS });
            ...useState for puzzle state...
            puzzle.solve() when right; puzzle.fail('') when wrong;
            return <PuzzleRoom puzzle walls objects objective hints successText
                     scene={<Scene .../>} widgets notes examine />; }
-     Import engine code ONLY via '@/game/rooms/daniel-theme/...'.
+     Import engine code ONLY via '@/game/rooms/daniel-theme/...'
+     (Dressing comes from '@/game/rooms/daniel-theme/dressing').
 
-D) src/game/rooms/<theme>/registry.ts            (create, or ADD to it)
-     import dynamic from 'next/dynamic';
-     import type { ComponentType } from 'react';
-     export const <owner>Rooms: Record<string, ComponentType> = {
-       '<door-id>': dynamic(() => import('./room-NN/<PascalName>')),
-     };
-
-E) Wiring: the ONLY shared files you may edit, minimal additions only:
+C) Wiring: the ONLY shared files you may edit, minimal additions only:
+   src/doors/registry.ts
+     - add one line: '<door-id>': dynamic(() => import('./<member>/door-NN/<PascalName>')),
    src/app/doors/[doorId]/page.tsx
-     - import <owner>Rooms and <owner>Doors.
-     - Type the map explicitly, or TypeScript fails when indexing by string:
-         const rooms: Record<string, ComponentType> = { ...danielRooms, ...<owner>Rooms };
-       (import type { ComponentType } from 'react')
-     - Add ...<owner>Doors to the `doors` array.
-   src/app/themes/[themeId]/page.tsx
-     - {theme.id === '<theme>' && <DoorList doors={<owner>Doors} />}
-   Leave every other theme's lines exactly as they are.
+     - import { door as <member>NN } from '@/doors/<member>/door-NN/room'
+       and add it to the `doors` array (it gives the page title).
+   Leave every other line exactly as it is.
 
 =============================================================================
 PHASE 5 · STYLE GUIDE: THE DOORSCAPE STORYBOOK LOOK (apply during M2-M4)
@@ -474,9 +465,9 @@ A difficulty-2 door. The chain:
 5. Count the flowers in those pots on the East shelf: red 4, blue 7, yellow 2.
 6. Enter **472** on the exit lock.
 
-To use it as a starting point (or when the AI asks you to paste Part C), replace `example-theme` / `example` with your theme and owner. Then follow Part B step 2.
+To use it as a starting point (or when the AI asks you to paste Part C), replace `example` with your name (folder and ids). Then follow the FILES section of Part B.
 
-### `src/content/themes/example-theme/rooms/room-01/room.ts`
+### `src/doors/example/door-01/room.ts`
 
 ```ts
 import type { DanielDoor } from '@/content/themes/daniel-theme/doors';
@@ -484,11 +475,11 @@ import type { RoomObject, RoomWall } from '@/game/rooms/daniel-theme/types';
 
 export const door: DanielDoor = {
   id: 'example-01',
-  themeId: 'example-theme',
+  themeId: 'example',
   number: 1,
   name: 'The Greenhouse',
-  roomId: 'example-theme-room-01',
-  puzzleId: 'example-theme-room-01-puzzle',
+  roomId: 'example-room-01',
+  puzzleId: 'example-room-01-puzzle',
   kind: 'games',
   difficulty: 2,
   playable: true,
@@ -526,15 +517,13 @@ export const hints = [
 ];
 ```
 
-> **Note:** in a real theme, put `door` in `src/content/themes/<theme>/doors.ts` and import it here. It sits in `room.ts` here only to keep the example self-contained.
-
-### `src/game/rooms/example-theme/room-01/Greenhouse.tsx`
+### `src/doors/example/door-01/Greenhouse.tsx`
 
 ```tsx
 'use client';
 
 import { useState } from 'react';
-import { door, hints, objective, objects, POTS, SOLUTION, walls } from '@/content/themes/example-theme/rooms/room-01/room';
+import { door, hints, objective, objects, POTS, SOLUTION, walls } from './room';
 import { Interactive, Openable } from '@/game/rooms/daniel-theme/engine/interact';
 import { fitFont } from '@/game/rooms/daniel-theme/canvasTexture';
 import { Box, ExitDoor, OnWall, PanelMesh, Picture, RoomLights, RoomShell, Table, type Palette } from '@/game/rooms/daniel-theme/kit';
@@ -673,27 +662,20 @@ export default function Greenhouse() {
 }
 ```
 
-### `src/game/rooms/example-theme/registry.ts`
+### Wiring
+
+In `src/doors/registry.ts`, add one line:
 
 ```ts
-import dynamic from 'next/dynamic';
-import type { ComponentType } from 'react';
-
-export const exampleRooms: Record<string, ComponentType> = {
-  'example-01': dynamic(() => import('./room-01/Greenhouse')),
-};
+  'example-01': dynamic(() => import('./example/door-01/Greenhouse')),
 ```
 
-### Wiring in `src/app/doors/[doorId]/page.tsx`
+In `src/app/doors/[doorId]/page.tsx`, add the door to the list (for the page title):
 
 ```tsx
-import type { ComponentType } from 'react';
-import { exampleRooms } from '@/game/rooms/example-theme/registry';
-import { door as exampleDoor } from '@/content/themes/example-theme/rooms/room-01/room';
+import { door as example01 } from '@/doors/example/door-01/room';
 
-// Explicit type: without it, TypeScript can't index the merged object by a string id.
-const rooms: Record<string, ComponentType> = { ...danielRooms, ...exampleRooms };
-const doors = [...danielDoors, finalDoor, exampleDoor];
+const doors = [...danielDoors, finalDoor, example01];
 ```
 
 ---
@@ -702,15 +684,14 @@ const doors = [...danielDoors, finalDoor, exampleDoor];
 
 | Symptom | Cause | Tell the AI |
 | --- | --- | --- |
-| `/doors/<id>` shows 404 | Registry not merged, or the id doesn't match | "Check that my registry is spread into `rooms` in `src/app/doors/[doorId]/page.tsx` and the id matches the door id exactly." |
-| `Element implicitly has an 'any' type` in the doors page | The merged `rooms` object isn't typed | "Type it as `Record<string, ComponentType>`." |
+| `/doors/<id>` shows 404 | Registry not merged, or the id doesn't match | "Check that my door has a line in `src/doors/registry.ts` and the id matches the door id exactly." |
 | `'door' does not exist in type Partial<GameOptions>` | Old engine on your branch | Part A2: get the latest engine merged, then pull. |
 | "Door NN is locked, finish the previous door" | `prerequisiteDoorId` isn't completed | Locks are off in `pnpm dev`. In a build, finish the previous door first. |
 | Black screen or the room never loads | A runtime error in your scene | "Read the browser console errors and fix them." |
 | Props float or sink | Wrong y (centre vs bottom) | "Go through every prop's y using the GROUNDING rules, then screenshot each wall again." |
 | Text spills out of a sign | No fitFont or maxWidth | "Use fitFont and maxWidth on every fillText, or shorten the text." |
 | Clicking an object does nothing | Missing Interactive id in `objects`, or another mesh is on top | "Make sure the id is in `objects`, and move decoration away from it." |
-| The room looks empty | Not enough decoration | "Add at least 6 more props per wall from props.tsx and door-101/decor.tsx, grounded, away from the puzzle." |
+| The room looks empty | Not enough decoration | "Add at least 6 more props per wall from props.tsx and src/doors/team/door-101/decor.tsx, grounded, away from the puzzle." |
 | The look is dark or shiny | Custom lights, metals or `art` override | "Remove custom lights and the `art` prop; keep the storybook defaults." |
 | The AI edits `daniel-theme` | It's ignoring rule 1 | "Stop. Revert your changes to daniel-theme and import from it instead." |
 
