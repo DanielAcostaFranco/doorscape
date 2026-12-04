@@ -1,11 +1,3 @@
-export interface ThemeDefinition {
-  id: string;
-  name: string;
-  owner: string;
-  description: string;
-  roomCount: number;
-}
-
 export interface DoorDefinition {
   id: string;
   themeId: string;

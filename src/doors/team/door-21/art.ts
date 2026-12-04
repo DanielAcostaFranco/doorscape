@@ -1,5 +1,5 @@
 import { fitFont, type Draw } from '@/game/rooms/daniel-theme/canvasTexture';
-import { GRID, KEYS, MELODY, MONKEY, type Piece, type StoryCard } from '@/doors/team/door-101/house-data';
+import { GRID, KEYS, MELODY, MONKEY, type Piece, type StoryCard } from '@/doors/team/door-21/house-data';
 
 const ink = '#2a2418';
 

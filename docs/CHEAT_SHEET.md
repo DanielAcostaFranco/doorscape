@@ -1,12 +1,12 @@
 # DoorScape cheat sheet: how to clear every door
 
-The game has **21 doors**: the 20 Sports & Games doors (`/doors/daniel-01` … `/doors/daniel-20`) plus the final door, **Door 101 · The House at the End** (`/doors/door-101`).
+The game has **21 doors**: the 20 Sports & Games doors (`/doors/daniel-01` … `/doors/daniel-20`) plus the final door, **Door 21 · The House at the End** (`/doors/daniel-21`), which opens after door 20.
 
 > While running `pnpm dev`, door locks are off, so any door can be opened directly. A production build makes you clear them in order.
 
 ## Who owns which doors
 
-Each member owns 4 doors: they test them, present them and report bugs on them. Each member's doors live in their folder: `src/doors/<name>/door-NN/`. The split uses snake order by difficulty, so everyone gets a mix of easy and hard doors with the same total difficulty. Door 101 is the finale, and the whole team owns it.
+Each member owns 4 doors: they test them, present them and report bugs on them. Each member's doors live in their folder: `src/doors/<name>/door-NN/`. The split uses snake order by difficulty, so everyone gets a mix of easy and hard doors with the same total difficulty. Door 21 is the finale, and the whole team owns it.
 
 | Member | Doors | Folder | Difficulty mix |
 | --- | --- | --- | --- |
@@ -15,7 +15,7 @@ Each member owns 4 doors: they test them, present them and report bugs on them. 
 | Brynlee | 03, 08, 13, 18 | `src/doors/brynlee/` | ★1 ★3 ★4 ★5 |
 | Andrew | 04, 07, 14, 17 | `src/doors/andrew/` | ★2 ★2 ★4 ★5 |
 | Boston | 05, 06, 15, 16 | `src/doors/boston/` | ★2 ★2 ★4 ★4 |
-| Everyone | 101 | `src/doors/team/` | Final door |
+| Everyone | 21 | `src/doors/team/` | Final door |
 
 ## Controls (all doors)
 
@@ -49,7 +49,7 @@ Each member owns 4 doors: they test them, present them and report bugs on them. 
 | 19 | Moving Hoop | Jenna | At **55°**, use power **7.5, 8.7, 8.2** on the sliders, or hold the ball and release at the right point on the meter. Three baskets in a row. |
 | 20 | The Grand Arena | Daniel | Four steps:<br>1. **Memory:** use the whistle on Simon, then repeat 6 steps.<br>2. **Glory:** enter **4-7-1-9**.<br>3. **Light:** plug in the laser, then set the mirrors **/ / \\**.<br>4. **Final shot:** **55° / 8.5**. |
 
-## Door 101 · The House at the End (everyone)
+## Door 21 · The House at the End (everyone)
 
 Six rooms joined by open archways, with one exit in the Hall. Each room gives you something the next one needs.
 

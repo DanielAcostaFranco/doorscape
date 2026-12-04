@@ -172,7 +172,7 @@ export default function GrandArena() {
       hints={hints}
       par={[420, 900]}
       dust="#ffe9a8"
-      successText="Memory, Glory, Light and the Final shot. The Grand Exit opens: you have beaten all 20 Sports & Games doors!"
+      successText="Memory, Glory, Light and the Final shot. The Grand Exit opens: only the final door is left: the House at the End."
       hud={`🏆 Locks ${done.length} / ${STAGES.length}`}
       intercept={(id) => {
         if (id === 'whistle-bench') { setWhistleOnBench(false); puzzle.addItem('whistle'); return true; }

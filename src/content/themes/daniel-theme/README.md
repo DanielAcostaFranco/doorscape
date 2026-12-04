@@ -185,9 +185,9 @@ Code layout:
 | 99 | Corridor transition | ◐ title card + white fade |
 | 100 | Photo mode | ✅ completion dialog |
 
-## Door 101 · The House at the End (final door)
+## Door 21 · The House at the End (final door)
 
-Route: `/doors/door-101`. One exit, six rooms, every theme. Code: `src/doors/team/door-101/` (`House.tsx` is the scene;
+Route: `/doors/daniel-21`. It opens after door 20. One exit, six rooms. Code: `src/doors/team/door-21/` (`House.tsx` is the scene;
 `house-data.ts` holds all the answers).
 
 | Room | Theme | Puzzle | Needs | Gives |

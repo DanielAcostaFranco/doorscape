@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { danielDoors } from '@/content/themes/daniel-theme/doors';
-import { finalDoor } from '@/doors/team/door-101/house-data';
+import { finalDoor } from '@/doors/team/door-21/house-data';
 import { doorRooms } from '@/doors/registry';
 
 /** Playable rooms by door ID. Each theme adds its registry here. */

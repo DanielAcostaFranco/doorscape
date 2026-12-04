@@ -1,6 +1,6 @@
 # Doors
 
-The game has 21 doors. Each team member owns 4 of them, and door 101 belongs to the whole team. A door's folder holds everything that belongs only to that door:
+The game has 21 doors. Each team member owns 4 of them, and door 21, the final door, belongs to the whole team. A door's folder holds everything that belongs only to that door:
 
 - `room.ts`: walls, clickable objects, hints and the solution data;
 - the `.tsx` file: the 3D room and its puzzle logic.
@@ -12,7 +12,7 @@ The game has 21 doors. Each team member owns 4 of them, and door 101 belongs to 
 | `brynlee/` | Brynlee | 03 The Trophy Room · 08 Retro Console · 13 Penalty Shootout · 18 The Color Cube |
 | `andrew/` | Andrew | 04 The Arcade · 07 The Tactics Board · 14 The Tilt Maze · 17 Jersey Numbers |
 | `boston/` | Boston | 05 The Weight Room · 06 Roll the Dice · 15 The Boxing Ring · 16 Checkmate |
-| `team/` | Everyone | 101 The House at the End |
+| `team/` | Everyone | 21 The House at the End (final door) |
 
 - **`registry.ts`** maps each door ID (`/doors/<id>`) to its room.
 - **Shared engine:** `src/game/rooms/daniel-theme/` holds the camera, the interactions, the props and the furniture. Import from it; don't copy it.

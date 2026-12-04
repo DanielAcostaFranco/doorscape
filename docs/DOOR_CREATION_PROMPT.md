@@ -107,7 +107,6 @@ prompt does not match the code, trust the code and tell me.
   Types and door data
     src/types/game.ts                                 DoorDefinition
     src/content/themes/daniel-theme/doors.ts          DanielDoor type (you reuse it)
-    src/content/themes.ts                             list of themes and their ids
     src/game/rooms/daniel-theme/types.ts              ROOM_SIZE=8, ROOM_HEIGHT=4, RoomWall, RoomObject
   Runtime
     src/game/rooms/daniel-theme/engine/game.tsx       useGame, GameOptions (incl. `door`), Item, Recipe, Tool
@@ -121,7 +120,7 @@ prompt does not match the code, trust the code and tell me.
     src/game/rooms/daniel-theme/props.tsx             ready-made props (Shelf, Books, Plant, Crate, Rug, Trophy,
                                                       Medal, Pennant, Newspaper, StickyNote, Calendar, WallClock,
                                                       DeskLamp, TV, TrashCan, Bench, Locker, Person...)
-    src/doors/team/door-101/decor.tsx                  more props (Chandelier, Vase, Bunting, Teddy, Lantern, Rock,
+    src/doors/team/door-21/decor.tsx                   more props (Chandelier, Vase, Bunting, Teddy, Lantern, Rock,
                                                       Mushroom, Flower, Candle, Suitcase, Bamboo, Butterfly...)
                                                       (may not exist on every branch: if missing, skip it)
     src/game/rooms/daniel-theme/widgets.tsx           Dials, ControlledDials, OrderList, useSimon/SimonPads
@@ -134,14 +133,13 @@ prompt does not match the code, trust the code and tell me.
   Wiring
     src/doors/registry.ts                              every door and its owner folder
     src/app/doors/[doorId]/page.tsx
-    src/app/themes/[themeId]/page.tsx
     src/components/DoorList.tsx
   The worked example
     docs/DOOR_CREATION_PROMPT.md, "Part C": a complete, tested door. Its
     structure is your template. If this file doesn't exist, ask me to paste Part C.
   Existing work in my theme
-    List src/content/themes/<my theme>/ and src/game/rooms/<my theme>/ if they
-    exist, so you know which door numbers are already taken.
+    List src/doors/ and src/doors/registry.ts, so you know which door numbers
+    are already taken and which folder is mine.
 
 Also run:  grep -n "door?: DanielDoor" src/game/rooms/daniel-theme/engine/game.tsx
 If it prints nothing, STOP and tell me: the engine on this branch is too old.
@@ -159,9 +157,8 @@ you know so far, mark one as (default), and tell me I can answer "default" or
 later rounds to my earlier answers. Skip a question if I've already answered it.
 
 ROUND 1 · Who and what
-  1. Your name, and which theme is yours? (show the theme ids from
-     src/content/themes.ts)
-  2. Which door number is this? (suggest the next free number in my theme)
+  1. Your name? (your doors live in src/doors/<your name>/)
+  2. Which door number is this? (suggest the next free number)
   3. The theme of this door in a few words (e.g. "Cinderella's sewing room",
      "monkey sanctuary", "pirate ship galley").
   4. The mood: cosy / mysterious / funny / spooky / adventurous / other.
@@ -691,7 +688,7 @@ const doors = [...danielDoors, finalDoor, example01];
 | Props float or sink | Wrong y (centre vs bottom) | "Go through every prop's y using the GROUNDING rules, then screenshot each wall again." |
 | Text spills out of a sign | No fitFont or maxWidth | "Use fitFont and maxWidth on every fillText, or shorten the text." |
 | Clicking an object does nothing | Missing Interactive id in `objects`, or another mesh is on top | "Make sure the id is in `objects`, and move decoration away from it." |
-| The room looks empty | Not enough decoration | "Add at least 6 more props per wall from props.tsx and src/doors/team/door-101/decor.tsx, grounded, away from the puzzle." |
+| The room looks empty | Not enough decoration | "Add at least 6 more props per wall from props.tsx and src/doors/team/door-21/decor.tsx, grounded, away from the puzzle." |
 | The look is dark or shiny | Custom lights, metals or `art` override | "Remove custom lights and the `art` prop; keep the storybook defaults." |
 | The AI edits `daniel-theme` | It's ignoring rule 1 | "Stop. Revert your changes to daniel-theme and import from it instead." |
 

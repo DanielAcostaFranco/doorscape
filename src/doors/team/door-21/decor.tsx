@@ -6,7 +6,7 @@ import { DoubleSide, type Group } from 'three';
 import { Label } from '@/game/rooms/daniel-theme/engine/interact';
 import { Box, type Vec3 } from '@/game/rooms/daniel-theme/kit';
 
-/* Props for Door 101. Everything sits on the floor at y = 0 (or hangs from its origin) and faces +z. */
+/* Props for Door 21. Everything sits on the floor at y = 0 (or hangs from its origin) and faces +z. */
 
 const m = (color: string, rough = 0.6, metal = 0) => <meshStandardMaterial color={color} roughness={rough} metalness={metal} />;
 

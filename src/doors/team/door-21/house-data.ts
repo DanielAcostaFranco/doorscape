@@ -2,7 +2,7 @@ import type { DanielDoor } from '@/content/themes/daniel-theme/doors';
 import type { RoomObject, RoomWall } from '@/game/rooms/daniel-theme/types';
 
 /**
- * Door 101 · The House at the End.
+ * Door 21 · The House at the End, the final door.
  * One exit, six rooms, one of every theme. Clues cross from room to room:
  *
  *   Nursery (storybook)  → story pages in order      → sheet music + crown piece
@@ -15,12 +15,13 @@ import type { RoomObject, RoomWall } from '@/game/rooms/daniel-theme/types';
  */
 
 export const finalDoor: DanielDoor = {
-  id: 'door-101',
+  id: 'daniel-21',
   themeId: 'daniel-theme',
-  number: 101,
+  number: 21,
   name: 'The House at the End',
-  roomId: 'door-101-house',
-  puzzleId: 'door-101-house-puzzle',
+  roomId: 'daniel-theme-room-21',
+  puzzleId: 'daniel-theme-room-21-puzzle',
+  prerequisiteDoorId: 'daniel-20',
   kind: 'games',
   difficulty: 5,
   playable: true,

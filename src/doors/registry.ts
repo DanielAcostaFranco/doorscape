@@ -3,7 +3,7 @@ import type { ComponentType } from 'react';
 
 /**
  * Every playable door, by door ID. Each door lives in the folder of the team member who owns it:
- * src/doors/<member>/door-NN/ (3D room + its data). Door 101 is the whole team's finale.
+ * src/doors/<member>/door-NN/ (3D room + its data). Door 21, the finale, belongs to the whole team.
  * Each room is code-split so only the current one loads.
  */
 export const doorRooms: Record<string, ComponentType> = {
@@ -27,5 +27,5 @@ export const doorRooms: Record<string, ComponentType> = {
   'daniel-18': dynamic(() => import('./brynlee/door-18/ColorCube')), // Brynlee
   'daniel-19': dynamic(() => import('./jenna/door-19/MovingHoop')), // Jenna
   'daniel-20': dynamic(() => import('./daniel/door-20/GrandArena')), // Daniel
-  'door-101': dynamic(() => import('./team/door-101/House')), // Team
+  'daniel-21': dynamic(() => import('./team/door-21/House')), // Team: the final door
 };

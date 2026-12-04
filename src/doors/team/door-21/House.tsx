@@ -6,7 +6,7 @@ import type { Group } from 'three';
 import {
   ARRIVE_FACING, CLOCK_TIME, DARTS, DIG_SITE, FINAL_ORDER, finalDoor, GRID, houseHints, houseObjective, KEYS, LOCKER_CODE, MELODY, MONKEY,
   PIECES, PORTRAIT_NUMERAL, roomInfo, STORY_ORDER, STORY_START, TRUNK_CODE, type HouseRoom, type Piece, type StoryCard,
-} from '@/doors/team/door-101/house-data';
+} from '@/doors/team/door-21/house-data';
 import { sfx } from '@/game/rooms/daniel-theme/engine/audio';
 import type { Item } from '@/game/rooms/daniel-theme/engine/game';
 import { Draggable, DropZone, FocusArea, HiddenInk, Interactive, Knob, Label, useHold } from '@/game/rooms/daniel-theme/engine/interact';
@@ -896,7 +896,7 @@ const drawAtticMirror = (ctx: CanvasRenderingContext2D, w: number, h: number) =>
 const RETURN_FACING: Partial<Record<HouseRoom, number>> = { nursery: 1, music: 2, games: 3, attic: 3 };
 
 export default function House() {
-  const puzzle = usePuzzle(101, { door: finalDoor, theme: 'library', items: ITEMS, par: [900, 1800] });
+  const puzzle = usePuzzle(21, { door: finalDoor, theme: 'library', items: ITEMS, par: [900, 1800] });
   const [room, setRoom] = useState<HouseRoom>('hall');
   const [fading, setFading] = useState(false);
   const [taken, setTaken] = useState<string[]>([]);
