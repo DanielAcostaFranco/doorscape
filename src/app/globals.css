@@ -18,6 +18,22 @@ button { cursor: pointer; }
 .theme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
 .theme-card { display: block; padding: 1.25rem; background: var(--surface); border: 1px solid #2b3747; border-radius: 12px; transition: border-color .2s, transform .2s; }
 .theme-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.theme-card[data-completed=true] { border-color: #86bb8d; }
+.theme-card-status { display: inline-block; margin-bottom: .6rem; padding: .3rem .55rem; border: 1px solid #596476; border-radius: 999px; color: var(--muted); font-size: .72rem; }
+.theme-card-status.is-complete { border-color: #86bb8d; color: #a7e2ae; }
 .room-shell { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; }
 .room-header { display: flex; justify-content: space-between; gap: 1rem; align-items: center; padding: 1rem 1.5rem; background: #111822; }
 .canvas-wrap { min-height: 600px; }
+.door-grid { list-style: none; padding: 0; margin: 2rem 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .75rem; }
+.door-card { display: grid; gap: .35rem; padding: 1rem; background: var(--surface); border: 1px solid #2b3747; border-radius: 10px; height: 100%; }
+a.door-card:hover { border-color: var(--accent); }
+.door-card[aria-disabled='true'] { opacity: .55; }
+.door-number { color: var(--accent); font-size: .75rem; letter-spacing: .12em; }
+.door-state { font-size: .75rem; justify-self: start; padding: .15rem .5rem; border-radius: 99px; border: 1px solid currentColor; }
+.door-completed { color: #8fe0a8; }
+.door-unlocked { color: var(--accent); }
+.door-locked, .door-soon { color: var(--muted); }
+.door-result { font-size: .8rem; }
+.achievements { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .6rem; }
+.achievements li { display: grid; gap: .2rem; padding: .8rem 1rem; border-radius: 10px; background: var(--surface); border: 1px solid #2b3747; opacity: .6; }
+.achievements li.earned { opacity: 1; border-color: var(--accent); }
