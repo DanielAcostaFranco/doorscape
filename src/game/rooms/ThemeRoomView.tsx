@@ -4,12 +4,11 @@ import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState, type KeyboardEvent } from 'react';
-import type { JennaRoom } from '@/content/themes/jenna-theme/rooms';
+import { wallDirections as directions, type ThemeRoom } from '@/content/themes/room';
 import styles from '@/game/rooms/room-101/room101.module.css';
-import roomStyles from './jennaRoom.module.css';
+import roomStyles from './themeRoom.module.css';
 
 const WallScene = dynamic(() => import('@/game/rooms/room-101/WallScene'), { ssr: false });
-const directions = ['North', 'East', 'South', 'West'] as const;
 
 function wrap(index: number) {
   return ((index % 4) + 4) % 4;
@@ -23,7 +22,14 @@ function CompassIcon() {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m16 8-2.5 5.5L8 16l2.5-5.5ZM12 1v2M12 21v2M1 12h2M21 12h2" /></svg>;
 }
 
-export function JennaRoomView({ room }: { room: JennaRoom }) {
+type ThemeRoomViewProps = {
+  room: ThemeRoom;
+  themeId: string;
+  heading: string;
+  footer: string;
+};
+
+export function ThemeRoomView({ room, themeId, heading, footer }: ThemeRoomViewProps) {
   const [turn, setTurn] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
   const wallIndex = wrap(turn);
@@ -38,8 +44,10 @@ export function JennaRoomView({ room }: { room: JennaRoom }) {
   }, []);
 
   function chooseWall(index: number) {
-    const clockwise = wrap(index - wallIndex);
-    setTurn((previous) => previous + (clockwise > 2 ? clockwise - 4 : clockwise));
+    setTurn((previous) => {
+      const clockwise = wrap(index - previous);
+      return previous + (clockwise > 2 ? clockwise - 4 : clockwise);
+    });
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
@@ -53,8 +61,8 @@ export function JennaRoomView({ room }: { room: JennaRoom }) {
   return <main className={styles.room} onKeyDown={onKeyDown}>
     <header className={styles.header}>
       <Link className={styles.brand} href="/" aria-label="DoorScape home"><span>Door<span>Scape</span></span></Link>
-      <div className={styles.headerMiddle}>JENNA’S STORYBOOK ROOMS</div>
-      <Link className={styles.leave} href="/themes/jenna-theme"><ArrowIcon /> Leave room</Link>
+      <div className={styles.headerMiddle}>{heading}</div>
+      <Link className={styles.leave} href={`/themes/${themeId}`}><ArrowIcon /> Leave room</Link>
     </header>
     <div className={styles.content}>
       <section className={styles.intro} aria-labelledby="room-title">
@@ -84,7 +92,7 @@ export function JennaRoomView({ room }: { room: JennaRoom }) {
         <div><p className={styles.detailEyebrow}>{directions[wallIndex]} wall</p><h2>{wall.name}</h2></div>
         <p>Turn left or right to see the other walls of {room.name}.</p>
       </section>
-      <footer className={styles.footer}><span>FOUR WALLS. ONE STORYBOOK ROOM.</span><span id="room-controls">Click the arrows or a wall below to turn.</span><span>{room.name.toUpperCase()}</span></footer>
+      <footer className={styles.footer}><span>{footer}</span><span id="room-controls">Click the arrows or a wall below to turn.</span><span>{room.name.toUpperCase()}</span></footer>
     </div>
   </main>;
 }

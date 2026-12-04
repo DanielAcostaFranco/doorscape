@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { themes } from '@/content/themes';
-import { jennaRooms } from '@/content/themes/jenna-theme/rooms';
+import { roomThemes } from '@/content/themes/rooms';
 
 export function generateStaticParams() {
   return themes.map((theme) => ({ themeId: theme.id }));
@@ -11,6 +11,7 @@ export default async function ThemePage({ params }: { params: Promise<{ themeId:
   const { themeId } = await params;
   const theme = themes.find((item) => item.id === themeId);
   if (!theme) notFound();
+  const roomTheme = roomThemes.find((item) => item.id === themeId);
 
   return (
     <main className="page">
@@ -19,10 +20,10 @@ export default async function ThemePage({ params }: { params: Promise<{ themeId:
       <p className="muted">Owner: {theme.owner}</p>
       <p>{theme.description}</p>
       <p>{theme.roomCount} rooms are planned for this theme.</p>
-      {themeId === 'jenna-theme' && <section aria-labelledby="jenna-rooms-title">
-        <h2 id="jenna-rooms-title">Explore Jenna’s rooms</h2>
+      {roomTheme && <section aria-labelledby="theme-rooms-title">
+        <h2 id="theme-rooms-title">Explore {theme.owner}’s rooms</h2>
         <div className="theme-grid">
-          {jennaRooms.map((room) => <Link className="theme-card" href={`/themes/jenna-theme/rooms/${room.id}`} key={room.id}>
+          {roomTheme.rooms.map((room) => <Link className="theme-card" href={`/themes/${themeId}/rooms/${room.id}`} key={room.id}>
             <h3>{room.name}</h3>
             <p>{room.subtitle}</p>
           </Link>)}

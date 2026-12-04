@@ -1,3 +1,4 @@
+import { room } from '../room';
 import snowWhiteEntrance from './rooms/snow-white/snow-white-wall-1-entrance.png';
 import snowWhiteForest from './rooms/snow-white/snow-white-wall-2-forest-window.png';
 import snowWhiteCottage from './rooms/snow-white/snow-white-wall-3-cottage.png';
@@ -38,46 +39,6 @@ import farmEntrance from './rooms/old-macdonalds-farm/old-macdonalds-farm-wall-1
 import farmWindow from './rooms/old-macdonalds-farm/old-macdonalds-farm-wall-2-farmyard-window.png';
 import farmFeed from './rooms/old-macdonalds-farm/old-macdonalds-farm-wall-3-feed-milk-station.png';
 import farmHarvest from './rooms/old-macdonalds-farm/old-macdonalds-farm-wall-4-harvest-bench.png';
-
-export type JennaWall = {
-  id: string;
-  name: string;
-  image: string;
-  aspectRatio: number;
-  alt: string;
-};
-
-export type JennaRoom = {
-  id: string;
-  name: string;
-  subtitle: string;
-  walls: readonly [JennaWall, JennaWall, JennaWall, JennaWall];
-};
-
-type ImageFile = { src: string; width: number; height: number };
-const directions = ['North', 'East', 'South', 'West'] as const;
-
-function room(
-  id: string,
-  name: string,
-  subtitle: string,
-  images: readonly [ImageFile, ImageFile, ImageFile, ImageFile],
-  wallNames: readonly [string, string, string, string],
-): JennaRoom {
-  const wall = (index: 0 | 1 | 2 | 3): JennaWall => ({
-    id: directions[index].toLowerCase(),
-    name: wallNames[index],
-    image: images[index].src,
-    aspectRatio: images[index].width / images[index].height,
-    alt: `${name}: ${wallNames[index]} wall`,
-  });
-  return {
-    id,
-    name,
-    subtitle,
-    walls: [wall(0), wall(1), wall(2), wall(3)],
-  };
-}
 
 export const jennaRooms = [
   room('snow-white', 'Snow White', 'Explore the forest cottage from the center of the room.',
