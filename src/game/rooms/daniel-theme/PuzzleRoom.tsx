@@ -1,0 +1,205 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { danielDoorId, danielDoors } from '@/content/themes/daniel-theme/doors';
+import { ACHIEVEMENTS, earnedAchievementIds, useDanielStats } from '@/state/danielStats';
+import { useCompletedDoorIds } from '@/state/useProgress';
+import type { AmbientTheme } from './engine/audio';
+import { ExamineOverlay, type Examinable } from './engine/examine';
+import { NoteOverlay, type NotePaper } from './engine/note';
+import { artStyle, type ArtStyle } from './engine/store';
+import { useGame, type Game, type GameOptions } from './engine/game';
+import { FourWallRoom } from './FourWallRoom';
+import type { RoomObject, RoomWall } from './types';
+import ui from './ui.module.css';
+
+export const THEME_HREF = '/themes/daniel-theme';
+
+/** Locks are skipped while developing so every door can be opened directly. */
+export const LOCKS_ENABLED = process.env.NODE_ENV !== 'development';
+
+const THEME_BY_DOOR: AmbientTheme[] = ['locker', 'arcade', 'library', 'arcade', 'gym', 'lounge', 'locker', 'arcade', 'stadium', 'lounge', 'stadium', 'casino', 'stadium', 'lounge', 'gym', 'library', 'locker', 'library', 'stadium', 'arena'];
+
+/** Compatibility wrapper: a room's runtime state with sensible defaults. */
+export function usePuzzle(doorNumber: number, options: Partial<GameOptions> = {}) {
+  return useGame({ doorNumber, theme: THEME_BY_DOOR[doorNumber - 1] ?? 'locker', ...options });
+}
+
+export type Puzzle = Game;
+
+interface PuzzleRoomProps {
+  puzzle: Game;
+  walls: RoomWall[];
+  objects: RoomObject[];
+  objective: string;
+  hints: string[];
+  successText: string;
+  scene: ReactNode;
+  /** Extra controls under an inspected object's text, keyed by object ID. */
+  widgets?: Record<string, () => ReactNode>;
+  /** 3D close-ups (right-click or "Examine"), keyed by object ID. */
+  examine?: Record<string, Examinable>;
+  /** Paper notes that fly up big and animated when clicked, keyed by object ID. */
+  notes?: Record<string, NotePaper>;
+  /** Art direction for this room. */
+  art?: ArtStyle;
+  hud?: ReactNode;
+  intercept?: (id: string) => boolean;
+  par?: [number, number];
+  dust?: string;
+}
+
+const noop = () => () => {};
+
+function formatTime(s: number) {
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+export function PuzzleRoom({ puzzle: game, walls, objects, hints, successText, scene, widgets = {}, examine = {}, notes = {}, art = 'storybook', intercept, par = [120, 300], dust }: PuzzleRoomProps) {
+  const { door, selectedId, solved, hintsShown, setHintsShown, showComplete, setShowComplete, select, close, result } = game;
+  const next = danielDoors[door.number];
+  const completed = useCompletedDoorIds();
+  const stats = useDanielStats();
+  const hydrated = useSyncExternalStore(noop, () => true, () => false);
+  const dialogAction = useRef<HTMLButtonElement>(null);
+  const router = useRouter();
+  const [before] = useState(earnedAchievementIds);
+  const [noteId, setNoteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    artStyle.set(art);
+    return () => artStyle.set('realistic');
+  }, [art]);
+
+  useEffect(() => {
+    if (showComplete) dialogAction.current?.focus();
+  }, [showComplete]);
+
+  // Objects with a 3D close-up and nothing else to do open straight into the close-up.
+  useEffect(() => {
+    game.setSelectRoute((id) => {
+      if (intercept?.(id)) return true;
+      if (notes[id]) { game.note(notes[id].headline ?? objects.find((o) => o.id === id)?.label ?? 'Note', notes[id].text); setNoteId(id); return true; }
+      if (examine[id] && !widgets[id]) { game.setExamineId(id); return true; }
+      return false;
+    });
+  });
+
+  if (!hydrated) return <main className={ui.blank} />;
+
+  const number = String(door.number).padStart(2, '0');
+  const locked = LOCKS_ENABLED && door.prerequisiteDoorId && !completed.includes(door.prerequisiteDoorId);
+  if (locked) {
+    return (
+      <main className={ui.lockedScreen}>
+        <div className={ui.dialog}>
+          <p className={ui.label}>Door {number} is locked</p>
+          <h2>Finish the previous door first.</h2>
+          <div className={ui.actions}>
+            <Link className={ui.primary} href={`/doors/${door.prerequisiteDoorId}`}>Go to the previous door</Link>
+            <Link className={ui.secondary} href={THEME_HREF}>Back to the menu</Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  const selected = objects.find((item) => item.id === selectedId);
+  const widget = selected && !solved ? widgets[selected.id] : undefined;
+
+  const pick = select;
+
+  // Only interactive controls get a panel. No titles, descriptions or messages: the room has to speak for itself.
+  const widgetContent = widget && !game.locked ? widget() : null;
+  const inspector = selected && widget && (widgetContent || game.locked) ? (
+    <article className={ui.card} aria-label={selected.label}>
+      <div className={ui.cardHeader} style={{ justifyContent: 'flex-end' }}>
+        <button type="button" onClick={close} aria-label="Close">×</button>
+      </div>
+      <div className={ui.widget} aria-disabled={game.locked}>{game.locked ? <p className={ui.error}>🔒</p> : widgetContent}</div>
+    </article>
+  ) : null;
+
+  const menuContent = (
+    <div className={ui.menuBody}>
+      {completed.includes(door.id) && <p className={ui.success}>You already cleared this door{stats[door.id] ? ` (${'★'.repeat(stats[door.id].stars)} · best ${formatTime(stats[door.id].bestSeconds)})` : ''}.</p>}
+      <div className={ui.hints}>
+        {hints.slice(0, hintsShown).map((hint, i) => <p key={hint}><b>Hint {i + 1}.</b> {hint}</p>)}
+        {hintsShown < hints.length && !solved && (
+          <button type="button" onClick={() => { setHintsShown((n) => n + 1); }}>
+            {hintsShown === 0 ? 'Need a hint?' : 'Another hint'} ({hints.length - hintsShown} left)
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
+  const newAchievements = showComplete ? ACHIEVEMENTS.filter((a) => a.earned(stats) && !before.includes(a.id)) : [];
+
+  function goNext() {
+    if (!next) return;
+    game.setExiting(true);
+    window.setTimeout(() => router.push(`/doors/${danielDoorId(next.number)}`), 1300);
+  }
+
+  function savePhoto() {
+    const canvas = document.querySelector('main canvas') as HTMLCanvasElement | null;
+    if (!canvas) return;
+    const link = document.createElement('a');
+    link.download = `doorscape-door-${number}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }
+
+  const overlay = showComplete && result ? (
+    <div className={ui.backdrop}>
+      <div role="dialog" aria-modal="true" aria-labelledby="complete-title" className={ui.dialog}>
+        <p className={ui.label}>Door {number} complete</p>
+        <h2 id="complete-title">{door.name}: cleared!</h2>
+        <p className={ui.stars} aria-label={`${result.stars} of 3 stars`}>{'★'.repeat(result.stars)}<span>{'★'.repeat(3 - result.stars)}</span></p>
+        <p>{successText}</p>
+        <p className={ui.quiet}>
+          {result.medal === 'gold' ? '🥇 Gold' : result.medal === 'silver' ? '🥈 Silver' : '🥉 Bronze'} · {formatTime(result.bestSeconds)} · {result.attempts <= 1 ? 'first try' : `${result.attempts} tries`} · {result.hints ? `${result.hints} hint${result.hints > 1 ? 's' : ''}` : 'no hints'}
+        </p>
+        {newAchievements.length > 0 && <p className={ui.success}>🏆 Achievement unlocked: {newAchievements.map((a) => a.title).join(', ')}</p>}
+        {next && <p className={ui.quiet}>Next up: Door {String(next.number).padStart(2, '0')} · {next.name}</p>}
+        <div className={ui.actions}>
+          {next
+            ? <button ref={dialogAction} type="button" className={ui.primary} onClick={goNext}>Next door →</button>
+            : <Link className={ui.primary} href={THEME_HREF}>Back to Sports &amp; Games</Link>}
+          {next && <Link className={ui.secondary} href={THEME_HREF}>Menu</Link>}
+          <button type="button" className={ui.secondary} onClick={savePhoto}>📷 Save photo</button>
+          <button type="button" className={ui.secondary} onClick={() => setShowComplete(false)}>Stay in the room</button>
+        </div>
+      </div>
+    </div>
+  ) : null;
+
+  function closeNote() { setNoteId(null); }
+
+  const examining = game.examineId ? examine[game.examineId] : undefined;
+  const examiningTitle = objects.find((o) => o.id === game.examineId)?.title ?? '';
+
+  return (
+    <>
+      <FourWallRoom
+        game={game}
+        walls={walls}
+        objects={objects}
+        scene={scene}
+        onSelectObject={pick}
+        inspector={inspector}
+        onCloseInspector={close}
+        menuContent={menuContent}
+        overlay={overlay}
+        exitHref={THEME_HREF}
+        par={par}
+        dust={dust}
+      />
+      {noteId && notes[noteId] && <NoteOverlay note={notes[noteId]} onClose={closeNote} />}
+      {examining && <ExamineOverlay game={game} title={examiningTitle} item={examining} onClose={() => game.setExamineId(null)} />}
+    </>
+  );
+}

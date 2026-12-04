@@ -24,8 +24,23 @@ export function loadProgress(): ProgressState {
   }
 }
 
+/** Fired on window whenever progress is saved in this tab. */
+export const PROGRESS_EVENT = 'doorscape-progress-change';
+
 export function saveProgress(progress: ProgressState) {
-  if (typeof window !== 'undefined') {
+  if (typeof window === 'undefined') return;
+  try {
     window.localStorage.setItem('doorscape-progress', JSON.stringify(progress));
+    window.dispatchEvent(new Event(PROGRESS_EVENT));
+  } catch {
+    // Storage can be full or blocked (private mode). Progress just won't persist.
   }
+}
+
+export function markDoorCompleted(doorId: string) {
+  const progress = loadProgress();
+  if (progress.completedDoorIds.includes(doorId)) return progress;
+  const next: ProgressState = { ...progress, completedDoorIds: [...progress.completedDoorIds, doorId] };
+  saveProgress(next);
+  return next;
 }

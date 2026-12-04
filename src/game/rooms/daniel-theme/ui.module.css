@@ -1,0 +1,69 @@
+/* Shared in-game UI for Daniel's rooms: inspector cards, puzzle widgets, dialogs. */
+.blank { position: fixed; inset: 0; background: #0b1018; }
+.lockedScreen { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; background: #0b1018; color: #f3ede3; font-family: Arial, Helvetica, sans-serif; }
+
+.card { background: #17202de8; border: 1px solid #ffffff1c; border-radius: 8px; padding: 16px 18px; color: #f3ede3; }
+.card p { color: #c3ccd8; font-size: 14px; line-height: 1.6; margin: 0; }
+.cardHeader { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.cardHeader h3 { font: 400 20px Georgia, serif; margin: 0 0 6px; }
+.cardHeader button { background: none; border: none; color: #c3ccd8; font-size: 24px; min-width: 36px; min-height: 36px; margin: -6px -8px 0 0; }
+.widget { margin-top: 14px; display: grid; gap: 12px; justify-items: start; }
+
+.label { color: #f08a3c !important; font-size: 10px !important; letter-spacing: 2px; text-transform: uppercase; margin: 0 0 6px !important; }
+.quiet { color: #8592a5 !important; font-size: 12px !important; }
+.error { color: #ff9b8a !important; font-size: 13px !important; margin-top: 10px !important; }
+.info { color: #ffd2ad !important; font-size: 13px !important; margin-top: 10px !important; }
+.success { color: #8fe0a8 !important; margin-top: 10px !important; }
+
+.primary { display: inline-block; padding: 10px 18px; border-radius: 6px; border: none; background: #f08a3c; color: #141c28 !important; font-weight: 700; font-size: 14px; cursor: pointer; }
+.primary:hover { background: #ffa25c; }
+.primary:disabled { opacity: .45; cursor: not-allowed; }
+.secondary { display: inline-block; padding: 10px 16px; border-radius: 6px; border: 1px solid #ffffff2a; background: transparent; color: #f3ede3 !important; font-size: 14px; }
+.secondary:hover { border-color: #f08a3c; }
+
+/* Dials (combination locks) */
+.dials { display: flex; gap: 10px; flex-wrap: wrap; }
+.dial { display: grid; justify-items: center; gap: 4px; }
+.dial button { width: 44px; height: 28px; border-radius: 5px; border: 1px solid #ffffff2a; background: #222d3c; color: #f3ede3; font-size: 12px; }
+.dial button:hover { border-color: #f08a3c; }
+.dial span { display: grid; place-items: center; width: 44px; height: 52px; border-radius: 6px; background: #d1a32a; color: #1b1406; font: 700 28px/1 'Courier New', monospace; box-shadow: inset 0 -4px 0 #0003; }
+.dial span:focus-visible { outline: 3px solid #ffc48f; outline-offset: 3px; }
+
+/* Generic button grids */
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tile { min-width: 48px; min-height: 44px; padding: 8px 12px; border-radius: 6px; border: 1px solid #ffffff2a; background: #222d3c; color: #f3ede3; font-size: 15px; }
+.tile:hover:not(:disabled) { border-color: #f08a3c; }
+.tile[aria-pressed='true'] { background: #f08a3c; color: #141c28; border-color: #f08a3c; font-weight: 700; }
+.tile:disabled { opacity: .4; }
+.big { min-width: 64px; min-height: 64px; font-size: 26px; }
+
+/* Ordered list with move buttons */
+.orderList { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; width: 100%; }
+.orderList li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; background: #222d3c; font-size: 14px; }
+.orderList li span { flex: 1; }
+.orderList li b { color: #f08a3c; width: 1.5em; }
+.orderList button { width: 32px; height: 30px; border-radius: 5px; border: 1px solid #ffffff2a; background: #17202d; color: #f3ede3; }
+
+.grid { display: grid; gap: 6px; }
+
+.hints { display: grid; gap: 8px; margin-top: 14px; }
+.hints p { margin: 0; padding: 10px 14px; border-left: 3px solid #f08a3c; background: #f08a3c10; color: #d6dce5; font-size: 13px; line-height: 1.6; }
+.hints button { justify-self: start; padding: 8px 14px; border-radius: 5px; border: 1px dashed #f08a3c88; background: transparent; color: #ffc48f; font-size: 13px; }
+.menuBody p { color: #c3ccd8; font-size: 14px; line-height: 1.6; margin: 0; }
+
+.backdrop { position: fixed; inset: 0; background: #05080dcc; display: grid; place-items: center; padding: 16px; z-index: 10; }
+.dialog { max-width: 460px; width: 100%; background: #17202d; border: 1px solid #f08a3c66; border-radius: 12px; padding: 28px; box-shadow: 0 30px 80px #000a; color: #f3ede3; }
+.dialog h2 { font: 400 26px Georgia, serif; margin: 0 0 12px; }
+.dialog p { color: #c3ccd8; font-size: 14px; line-height: 1.7; margin: 0 0 10px; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.actions button { cursor: pointer; }
+
+.miniCanvas { width: 100%; max-width: 340px; border-radius: 6px; background: #0d1520; border: 1px solid #ffffff1c; touch-action: none; }
+label.slider { display: grid; gap: 4px; width: 100%; font-size: 13px; color: #c3ccd8; }
+label.slider input { width: 100%; accent-color: #f08a3c; }
+
+.shake { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
+.tile[aria-pressed='true']:disabled { opacity: 1; }
+.stars { font-size: 30px !important; color: #ffd34d !important; letter-spacing: 4px; margin: 0 0 6px !important; }
+.stars span { opacity: .2; }
