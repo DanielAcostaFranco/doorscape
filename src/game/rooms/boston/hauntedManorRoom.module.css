@@ -1,0 +1,23 @@
+.room { min-height: 100vh; background: #120d0d; color: #f7efe4; }
+.header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem clamp(1rem, 4vw, 4rem); border-bottom: 1px solid #3d2a25; background: #1b1211; }
+.brand { font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.leave { color: #d7b48c; font-size: .9rem; }
+.content { width: min(100% - 2rem, 1100px); margin: 0 auto; padding: clamp(2rem, 6vw, 5rem) 0; }
+.eyebrow { color: #d7b48c; font-size: .75rem; letter-spacing: .16em; text-transform: uppercase; }
+.content h1 { margin: .5rem 0; font-family: Georgia, serif; font-size: clamp(2.25rem, 6vw, 5rem); font-weight: 500; }
+.subtitle { max-width: 44rem; color: #c9b9ae; font-size: 1.05rem; }
+.viewer { margin-top: 2.5rem; }
+.stage { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid #68463b; background: #211513; box-shadow: 0 1.5rem 4rem #0008; }
+.wallImage { object-fit: cover; animation: reveal .45s ease both; }
+.arrow { position: absolute; top: 50%; z-index: 1; width: 3rem; height: 3rem; border: 1px solid #f7efe488; border-radius: 50%; background: #120d0daa; color: #fff; font-size: 2rem; line-height: 1; transform: translateY(-50%); }
+.arrow:hover { background: #120d0dee; }
+.left { left: 1rem; }
+.right { right: 1rem; }
+.wallLabel { position: absolute; right: 1rem; bottom: .75rem; margin: 0; padding: .4rem .65rem; background: #120d0dbb; color: #f7efe4; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; }
+.wallNav { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; margin-top: 1rem; }
+.wallNav button { padding: .8rem .5rem; border: 1px solid #4c332c; background: #1b1211; color: #c9b9ae; }
+.wallNav button:hover, .activeWall { border-color: #d7b48c !important; color: #fff !important; }
+.hint { color: #98847a; font-size: .9rem; }
+@keyframes reveal { from { opacity: .35; transform: scale(1.015); } to { opacity: 1; transform: scale(1); } }
+@media (max-width: 640px) { .header { align-items: flex-start; flex-direction: column; } .wallNav { grid-template-columns: repeat(2, 1fr); } .arrow { width: 2.5rem; height: 2.5rem; } }
+@media (prefers-reduced-motion: reduce) { .wallImage { animation: none; } }
