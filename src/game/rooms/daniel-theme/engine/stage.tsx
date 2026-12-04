@@ -9,6 +9,7 @@ import { Color, Euler, InstancedMesh, type MeshStandardMaterial, MathUtils, Matr
 import { GameContext, type Game } from './game';
 import { artStyle, confetti, createStore, focusStore, shake, useStore } from './store';
 import { ToonEffect } from './toon';
+import { checkLayout } from './debugLayout';
 
 /* ---------- Quality setting ---------- */
 
@@ -109,6 +110,17 @@ function ShadowSwitch({ off }: { off: boolean }) {
       }
     });
   });
+  return null;
+}
+
+/** Development only: lets the browser console inspect the 3D scene (used to check prop overlaps). */
+function DebugScene() {
+  const scene = useThree((s) => s.scene);
+  useEffect(() => {
+    if (process.env.NODE_ENV !== 'development') return;
+    const w = window as unknown as { __doorscapeCheck?: () => string };
+    w.__doorscapeCheck = () => JSON.stringify(checkLayout(scene), null, 1);
+  }, [scene]);
   return null;
 }
 
@@ -222,6 +234,7 @@ export default function Stage({ view, reducedMotion, game, dust = '#fff6e0', chi
         <GameContext.Provider value={game}>
           <Suspense fallback={null}>
             <Selection>
+              <DebugScene />
               {children}
               {high && (
                 storybook ? (

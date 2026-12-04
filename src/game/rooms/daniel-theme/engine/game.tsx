@@ -24,7 +24,7 @@ export interface GameOptions {
   lightsOn?: boolean;
   /** Items the player starts with. */
   startItems?: string[];
-  /** A door outside the numbered list (e.g. the final door 101). */
+  /** A door outside the numbered list (e.g. the final door 21). */
   door?: DanielDoor;
 }
 

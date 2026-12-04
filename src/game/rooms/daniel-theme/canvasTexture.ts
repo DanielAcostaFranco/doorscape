@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo } from 'react';
 import { CanvasTexture, SRGBColorSpace } from 'three';
-import type { Shape } from '@/content/themes/daniel-theme/rooms/room-01/puzzle';
+import type { Shape } from './types';
 
 export type Draw = (ctx: CanvasRenderingContext2D, width: number, height: number) => void;
 

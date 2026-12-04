@@ -1,5 +1,5 @@
-import Link from 'next/link';
-import { themes } from '@/content/themes';
+import { DoorList } from '@/components/DoorList';
+import { danielDoors } from '@/content/themes/daniel-theme/doors';
 
 export default function HomePage() {
   return (
@@ -9,22 +9,14 @@ export default function HomePage() {
         <h1>DoorScape</h1>
         <p className="muted">
           A collaborative escape-room adventure built with Next.js, React Three Fiber,
-          and Three.js.
+          and Three.js. Locker rooms, arcades, stadiums and game boards: 20 doors,
+          each a little harder than the last, then the final door.
         </p>
-        <Link href="/room-101">Explore Door 101 · The Final Chapter →</Link>
       </section>
 
       <section>
-        <h2>Choose a theme</h2>
-        <div className="theme-grid">
-          {themes.map((theme) => (
-            <Link className="theme-card" href={`/themes/${theme.id}`} key={theme.id}>
-              <h3>{theme.name}</h3>
-              <p className="muted">Owner: {theme.owner}</p>
-              <p>{theme.description}</p>
-            </Link>
-          ))}
-        </div>
+        <h2>The doors</h2>
+        <DoorList doors={danielDoors} />
       </section>
     </main>
   );
