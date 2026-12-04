@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { themes } from '@/content/themes';
+import { JennaRoomList } from '../JennaRoomList';
+import { BrynleeRoomList } from '../BrynleeRoomList';
 import { danielDoors } from '@/content/themes/daniel-theme/doors';
 import { DoorList } from '@/components/DoorList';
 
@@ -20,7 +22,15 @@ export default async function ThemePage({ params }: { params: Promise<{ themeId:
       <p className="muted">Owner: {theme.owner}</p>
       <p>{theme.description}</p>
       <p>{theme.roomCount} rooms are planned for this theme.</p>
-      {theme.id === 'daniel-theme' && <DoorList doors={danielDoors} />}
+      {themeId === 'daniel-theme' && <DoorList doors={danielDoors} />}
+      {themeId === 'jenna-theme' && <section aria-labelledby="jenna-rooms-title">
+        <h2 id="jenna-rooms-title">Explore Jenna’s rooms</h2>
+        <JennaRoomList />
+      </section>}
+      {themeId === 'brynlee-theme' && <section aria-labelledby="brynlee-rooms-title">
+        <h2 id="brynlee-rooms-title">Explore Brynlee’s rooms</h2>
+        <BrynleeRoomList />
+      </section>}
       <Link href="/">← Back to DoorScape</Link>
     </main>
   );
