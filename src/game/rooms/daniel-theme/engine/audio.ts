@@ -18,9 +18,17 @@ let muted = false;
 let musicTimer: number | null = null;
 
 const STORAGE_KEY = 'doorscape-daniel-audio';
+const VOLUME_KEY = 'doorscape-audio-volume';
 
 function readMuted() {
   try { return window.localStorage.getItem(STORAGE_KEY) === 'muted'; } catch { return false; }
+}
+
+function readVolume() {
+  try {
+    const value = Number(window.localStorage.getItem(VOLUME_KEY));
+    return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 1;
+  } catch { return 1; }
 }
 
 function audio() {
@@ -34,7 +42,7 @@ function audio() {
       musicGain.gain.value = 0.18;
       musicGain.connect(master);
       muted = readMuted();
-      master.gain.value = muted ? 0 : 0.9;
+      master.gain.value = muted ? 0 : 0.9 * readVolume();
     }
     if (ctx.state === 'suspended') void ctx.resume();
     return ctx;
@@ -52,7 +60,19 @@ export function setMuted(value: boolean) {
   muted = value;
   try { window.localStorage.setItem(STORAGE_KEY, value ? 'muted' : 'on'); } catch { /* ignore */ }
   const a = audio();
-  if (a && master) master.gain.setTargetAtTime(value ? 0 : 0.9, a.currentTime, 0.05);
+  if (a && master) master.gain.setTargetAtTime(value ? 0 : 0.9 * readVolume(), a.currentTime, 0.05);
+}
+
+export function getVolume() {
+  if (typeof window === 'undefined') return 1;
+  return readVolume();
+}
+
+export function setVolume(value: number) {
+  const next = Math.max(0, Math.min(1, value));
+  try { window.localStorage.setItem(VOLUME_KEY, String(next)); } catch { /* ignore */ }
+  const a = audio();
+  if (a && master) master.gain.setTargetAtTime(muted ? 0 : 0.9 * next, a.currentTime, 0.05);
 }
 
 function tone(freq: number, dur: number, { type = 'sine', vol = 0.2, slide = 0, delay = 0, dest }: { type?: OscillatorType; vol?: number; slide?: number; delay?: number; dest?: AudioNode } = {}) {
