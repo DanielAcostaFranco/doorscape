@@ -138,7 +138,7 @@ export function startAmbient() {
   const a = audio();
   if (!a || !master) return;
   if (!music) {
-    const track = new Audio('/audio/main_theme_loop.mp3');
+    const track = new Audio(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/audio/main_theme_loop.mp3`);
     track.loop = true;
     const musicGain = a.createGain();
     musicGain.gain.value = 0.18;
