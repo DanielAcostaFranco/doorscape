@@ -896,7 +896,7 @@ const drawAtticMirror = (ctx: CanvasRenderingContext2D, w: number, h: number) =>
 const RETURN_FACING: Partial<Record<HouseRoom, number>> = { nursery: 1, music: 2, games: 3, attic: 3 };
 
 export default function House() {
-  const puzzle = usePuzzle(21, { door: finalDoor, theme: 'library', items: ITEMS, par: [900, 1800] });
+  const puzzle = usePuzzle(21, { door: finalDoor, items: ITEMS, par: [900, 1800] });
   const [room, setRoom] = useState<HouseRoom>('hall');
   const [fading, setFading] = useState(false);
   const [taken, setTaken] = useState<string[]>([]);

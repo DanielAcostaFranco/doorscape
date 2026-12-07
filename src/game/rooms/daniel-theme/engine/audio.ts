@@ -1,21 +1,15 @@
 'use client';
 
-/**
- * Synthesized sound: material-specific effects and a generative ambient loop per room theme.
- * Everything is made with Web Audio, so there are no audio files to download.
- */
+/** Synthesized sound effects and the shared room soundtrack. */
 
 export type Sfx =
   | 'click' | 'metal' | 'wood' | 'paper' | 'leather' | 'plastic' | 'glass' | 'success' | 'fail' | 'pickup' | 'drop'
   | 'whoosh' | 'bounce' | 'pop' | 'tick' | 'buzz' | 'ding' | 'cheer' | 'whistle' | 'swish' | 'thud' | 'scratch' | 'switch' | 'door' | 'unlock';
 
-export type AmbientTheme = 'locker' | 'arcade' | 'gym' | 'lounge' | 'stadium' | 'library' | 'casino' | 'arena';
-
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
-let musicGain: GainNode | null = null;
+let music: HTMLAudioElement | null = null;
 let muted = false;
-let musicTimer: number | null = null;
 
 const STORAGE_KEY = 'doorscape-daniel-audio';
 const VOLUME_KEY = 'doorscape-audio-volume';
@@ -38,9 +32,6 @@ function audio() {
       ctx = new AudioContext();
       master = ctx.createGain();
       master.connect(ctx.destination);
-      musicGain = ctx.createGain();
-      musicGain.gain.value = 0.18;
-      musicGain.connect(master);
       muted = readMuted();
       master.gain.value = muted ? 0 : 0.9 * readVolume();
     }
@@ -75,7 +66,7 @@ export function setVolume(value: number) {
   if (a && master) master.gain.setTargetAtTime(muted ? 0 : 0.9 * next, a.currentTime, 0.05);
 }
 
-function tone(freq: number, dur: number, { type = 'sine', vol = 0.2, slide = 0, delay = 0, dest }: { type?: OscillatorType; vol?: number; slide?: number; delay?: number; dest?: AudioNode } = {}) {
+function tone(freq: number, dur: number, { type = 'sine', vol = 0.2, slide = 0, delay = 0 }: { type?: OscillatorType; vol?: number; slide?: number; delay?: number } = {}) {
   const a = audio();
   if (!a || !master) return;
   const t = a.currentTime + delay;
@@ -87,7 +78,7 @@ function tone(freq: number, dur: number, { type = 'sine', vol = 0.2, slide = 0, 
   gain.gain.setValueAtTime(0.0001, t);
   gain.gain.exponentialRampToValueAtTime(vol, t + 0.01);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  osc.connect(gain).connect(dest ?? master);
+  osc.connect(gain).connect(master);
   osc.start(t);
   osc.stop(t + dur + 0.05);
 }
@@ -143,46 +134,22 @@ export function sfx(kind: Sfx, pitch = 1) {
   }
 }
 
-/** Musical note frequency from a semitone offset (A4 = 0). */
-const note = (n: number) => 440 * 2 ** (n / 12);
-
-const THEMES: Record<AmbientTheme, { chords: number[][]; tempo: number; wave: OscillatorType; drums: boolean; bass: boolean }> = {
-  locker: { chords: [[-9, -5, -2], [-7, -4, 0], [-12, -9, -5], [-10, -7, -3]], tempo: 2.4, wave: 'triangle', drums: false, bass: true },
-  arcade: { chords: [[0, 4, 7], [5, 9, 12], [-3, 0, 4], [7, 11, 14]], tempo: 1.2, wave: 'square', drums: true, bass: true },
-  gym: { chords: [[-9, -5, -2], [-9, -5, -2], [-14, -10, -7], [-12, -9, -5]], tempo: 1.6, wave: 'sawtooth', drums: true, bass: true },
-  lounge: { chords: [[-5, -1, 2, 6], [-7, -3, 0, 4], [-10, -6, -3, 1], [-8, -5, -1, 2]], tempo: 2.8, wave: 'sine', drums: false, bass: true },
-  stadium: { chords: [[-2, 2, 5], [-7, -3, 0], [0, 3, 7], [-5, -2, 2]], tempo: 2, wave: 'triangle', drums: true, bass: true },
-  library: { chords: [[-9, -5, -2, 2], [-12, -8, -5, -1], [-14, -10, -7, -3], [-10, -7, -3, 0]], tempo: 3.4, wave: 'sine', drums: false, bass: false },
-  casino: { chords: [[-4, 0, 3, 7], [-9, -5, -2, 2], [-2, 2, 5, 9], [-7, -3, 0, 4]], tempo: 2.2, wave: 'triangle', drums: true, bass: true },
-  arena: { chords: [[-12, -5, 0], [-8, -1, 4], [-10, -3, 2], [-7, 0, 5]], tempo: 1.8, wave: 'sawtooth', drums: true, bass: true },
-};
-
-/** Starts a quiet generative loop. Returns a stop function. */
-export function startAmbient(theme: AmbientTheme) {
-  stopAmbient();
+export function startAmbient() {
   const a = audio();
-  if (!a || !musicGain) return stopAmbient;
-  const t = THEMES[theme];
-  let step = 0;
-  const play = () => {
-    const chord = t.chords[step % t.chords.length];
-    chord.forEach((n) => tone(note(n), t.tempo * 0.95, { type: t.wave, vol: t.wave === 'sine' ? 0.12 : 0.05, dest: musicGain! }));
-    if (t.bass) tone(note(chord[0] - 12), t.tempo * 0.6, { type: 'triangle', vol: 0.18, dest: musicGain! });
-    if (t.drums) {
-      for (let i = 0; i < 4; i += 1) {
-        const d = (t.tempo / 4) * i;
-        if (i % 2 === 0) tone(60, 0.15, { vol: 0.35, slide: -30, delay: d, dest: musicGain! });
-        else noise(0.08, { vol: 0.06, filter: 5000, type: 'highpass', delay: d });
-      }
-    }
-    step += 1;
-  };
-  play();
-  musicTimer = window.setInterval(play, t.tempo * 1000);
-  return stopAmbient;
+  if (!a || !master) return;
+  if (!music) {
+    const track = new Audio('/audio/main_theme_loop.mp3');
+    track.loop = true;
+    const musicGain = a.createGain();
+    musicGain.gain.value = 0.18;
+    a.createMediaElementSource(track).connect(musicGain).connect(master);
+    music = track;
+  }
+  void music.play().catch(() => { /* Playback can be interrupted when leaving the room. */ });
 }
 
 export function stopAmbient() {
-  if (musicTimer !== null) window.clearInterval(musicTimer);
-  musicTimer = null;
+  if (!music) return;
+  music.pause();
+  music.currentTime = 0;
 }

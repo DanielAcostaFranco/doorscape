@@ -111,7 +111,7 @@ prompt does not match the code, trust the code and tell me.
   Runtime
     src/game/rooms/daniel-theme/engine/game.tsx       useGame, GameOptions (incl. `door`), Item, Recipe, Tool
     src/game/rooms/daniel-theme/PuzzleRoom.tsx        PuzzleRoom props, usePuzzle
-    src/game/rooms/daniel-theme/engine/audio.ts       Sfx and AmbientTheme names
+    src/game/rooms/daniel-theme/engine/audio.ts       Sfx names and shared soundtrack
   Building blocks
     src/game/rooms/daniel-theme/kit.tsx               RoomShell, RoomLights, OnWall, Box, Picture, Sign,
                                                       Framed, ExitDoor, PanelMesh, PadlockMesh, Table, Ball, Palette
@@ -293,7 +293,7 @@ B) src/doors/<member>/door-NN/<PascalName>.tsx
            <RoomLights/> <RoomShell palette floorDecor/> <Dressing theme="..." />
            <ExitDoor solved lock/> then four <OnWall dir="North|East|South|West"> blocks }
        - export default function <PascalName>() {
-           const puzzle = usePuzzle(door.number, { door, theme: '<AmbientTheme>', items: ITEMS });
+           const puzzle = usePuzzle(door.number, { door, items: ITEMS });
            ...useState for puzzle state...
            puzzle.solve() when right; puzzle.fail('') when wrong;
            return <PuzzleRoom puzzle walls objects objective hints successText
@@ -366,13 +366,12 @@ Text and art
 Sound
   - Give every Interactive / Draggable a fitting `sound` from the Sfx list
     ('wood', 'metal', 'paper', 'glass', 'plastic', 'leather', ...).
-  - Pick the usePuzzle `theme` ambience from the AmbientTheme list: 'lounge'
-    (calm), 'library' (quiet), 'arcade', 'gym', 'stadium', 'casino', 'arena', 'locker'.
+  - Rooms using usePuzzle play the shared soundtrack.
 
 =============================================================================
 ENGINE CHEAT SHEET (confirm against the files you read)
 =============================================================================
-usePuzzle(door.number, { door, theme, items?, recipes?, startItems?, startTools?,
+usePuzzle(door.number, { door, items?, recipes?, startItems?, startTools?,
                          lightsOn?, par? })   -> puzzle
   puzzle.solve()  puzzle.fail('')  puzzle.addItem(id)  puzzle.removeItem(id)
   puzzle.inHand  puzzle.inventory  puzzle.unlockTool('uv'|'lens')
