@@ -1,0 +1,28 @@
+1:"$Sreact.fragment"
+2:"/doorscape/_next/static/chunks/3x8eg-a5ditp7.js"
+3:I[32639,["$2"],"default"]
+4:I[41989,["$2"],"default"]
+b:"/doorscape/_next/static/chunks/161ik69i-r07b.js"
+c:I[62640,["$2","$b"],""]
+d:I[719,["$2"],"OutletBoundary"]
+e:"$Sreact.suspense"
+11:"ViewportBoundary"
+12:I[719,["$2"],"$11"]
+13:"MetadataBoundary"
+14:I[719,["$2"],"$13"]
+:HL["/doorscape/_next/static/chunks/3kf16msfn0f_w.css","style"]
+6:X
+9:X
+9:C
+a:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","main",null,{"className":"about-page","children":[["$","$Lc",null,{"className":"about-back","href":"/","children":"← Back to the doors"}],["$","section",null,{"className":"about-hero","children":[["$","p",null,{"className":"eyebrow","children":"About DoorScape"}],["$","h1",null,{"children":"Step into a 3D escape-room adventure."}],["$","p",null,{"className":"about-lede","children":"DoorScape is a browser-based game built with Next.js, React Three Fiber, and Three.js. Every door opens into a new sports- or game-themed room with something to discover."}],["$","$Lc",null,{"className":"menu-button about-cta","href":"/doors/daniel-01","children":["Start with Door 01 ",["$","span",null,{"aria-hidden":"true","children":"→"}]]}]]}],["$","section",null,{"className":"about-content","aria-label":"How DoorScape works","children":[["$","article",null,{"className":"about-card","children":[["$","h2",null,{"children":"Explore"}],["$","p",null,{"children":"Enter a separate 3D room and look closely at the world around you."}]]}],["$","article",null,{"className":"about-card","children":[["$","h2",null,{"children":"Play"}],["$","p",null,{"children":"Complete puzzles and discovery challenges using clues and interactive objects."}]]}],["$","article",null,{"className":"about-card","children":[["$","h2",null,{"children":"Keep going"}],["$","p",null,{"children":"Finish a door to unlock the next one, track your progress, and collect stars and medals."}]]}]]}],["$","section",null,{"className":"about-final-callout","children":[["$","p",null,{"className":"eyebrow","children":"Built to keep growing"}],["$","h2",null,{"children":"There is always another door to open."}],["$","p",null,{"children":"Take your time, solve what is in front of you, and see how far you can go."}],["$","$Lc",null,{"className":"menu-button","href":"/doors/daniel-01","children":"Enter Door 01"}]]}]]}],[["$","script","script-0",{"src":"/doorscape/_next/static/chunks/161ik69i-r07b.js","async":true}]],["$","$Ld",null,{"children":["$","$e",null,{"name":"Next.MetadataOutlet","children":"$@f"}]}]]}],"p":"$@10","v":null,"s":"$6"}}]]
+7:[["children",{"s":"about","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L3",null,{"parallelRouterKey":"children","template":["$","$L4",null,{}]}]]}],"p":"$@8","v":"$9","s":"$6"},"c":"$Qa"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/doorscape/_next/static/chunks/3kf16msfn0f_w.css","precedence":"next"}],["$","script","script-0",{"src":"/doorscape/_next/static/chunks/3x8eg-a5ditp7.js","async":true}]],["$","html",null,{"lang":"en","children":["$","body",null,{"children":["$","$L3",null,{"parallelRouterKey":"children","template":["$","$L4",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}]]}],"p":"$@5","v":null,"s":"$6"},"c":"$Q7"},"h":{"r":["$","$1","h",{"children":[null,["$","$L12",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L14",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$e",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"DoorScape"}],["$","meta","1",{"name":"description","content":"A collaborative 3D escape-room adventure."}]]}]}],null]}],null]}],"p":"$@15","v":null,"s":"$6"}},"a":"$@16","u":"$@17","b":"A7M3kjwMyZINhcuiOV4QX"}
+f:null
+6:300
+17:true
+6:C
+16:0
+8:"$undefined"
+5:"$undefined"
+15:"$undefined"
+10:"$undefined"
