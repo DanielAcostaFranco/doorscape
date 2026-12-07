@@ -274,7 +274,7 @@ const STYLES: Record<AmbientTheme, Style> = {
 };
 
 /** What goes in each slot. `w` is the wall index (0..3), `side` -1 left / 1 right. */
-function fill(slot: Slot, w: number, st: Style, uid: string): ReactNode {
+function fill(slot: Slot, w: number, st: Style, uid: string, hideTrash: string[], coatRackShirtColor?: string, hideSideTables: string[] = []): ReactNode {
   const side = slot.endsWith('L') ? -1 : 1;
   const x = side;
   const [c1, c2] = st.team;
@@ -286,7 +286,7 @@ function fill(slot: Slot, w: number, st: Style, uid: string): ReactNode {
         <Plant key="p" position={[x * 3.45, 0, 0.45]} scale={1.3} />,
         <FloorLamp key="l" id={`${uid}-lamp`} position={[x * 3.45, 0, 0.4]} />,
         <group key="c" position={[x * 3.4, 0, 0.4]}><Crate position={[0, 0, 0]} size={0.55} /><Crate position={[0.02, 0.55, 0]} size={0.42} rotation={[0, 0.3, 0]} /></group>,
-        <CoatRack key="r" position={[x * 3.4, 0, 0.4]} shirts={[{ color: c1, name: st.words[0].split(' ')[0], number: 7 + w }, { color: c2, name: 'SPARE', number: 3 + w }]} />,
+        <CoatRack key="r" position={[x * 3.4, 0, 0.4]} shirts={[{ color: coatRackShirtColor ?? c1, name: st.words[0].split(' ')[0], number: 7 + w }]} />,
       ];
       return items[k];
     }
@@ -313,9 +313,9 @@ function fill(slot: Slot, w: number, st: Style, uid: string): ReactNode {
         </group>,
         <group key="tv" position={[px, 0, 0.24]}>
           <TVCabinet id={`${uid}-tv`} position={[0, 0, 0]} screen={st.screen === 'login' ? 'static' : st.screen} accent={c1} color={st.wood} />
-          <SideTable id={`${uid}-side`} position={[x * -0.95, 0, 0.05]} color={st.wood}>
+          {!hideSideTables.includes(uid) && <SideTable id={`${uid}-side`} position={[x * -0.95, 0, 0.05]} color={st.wood}>
             <Mug position={[0.1, 0, 0.05]} color={c2} />
-          </SideTable>
+          </SideTable>}
         </group>,
       ];
       return sets[w];
@@ -343,7 +343,7 @@ function fill(slot: Slot, w: number, st: Style, uid: string): ReactNode {
       if (st.sporty) {
         const sets = [
           <group key="balls" position={[px, 0, z]}><BallProp position={[0, 0.12, 0]} color="#d9692b" kind="basket" /><BallProp position={[0.28, 0.12, 0.1]} color="#f4f4f4" kind="soccer" /><Cone position={[-0.3, 0, 0.1]} /></group>,
-          <group key="bag" position={[px, 0, z]}><SportsBag position={[0, 0, 0]} color={c1} rotation={[0, 0.6, 0]} /><WaterBottle position={[0.35, 0, 0.2]} /><Towel position={[-0.3, 0.01, 0.25]} color={c2} rotation={[0, 0.4, 0]} /><TrashCan position={[side * 0.55, 0, -0.35]} /></group>,
+          <group key="bag" position={[px, 0, z]}><SportsBag position={[0, 0, 0]} color={c1} rotation={[0, 0.6, 0]} /><WaterBottle position={[0.35, 0, 0.2]} /><Towel position={[-0.3, 0.01, 0.25]} color={c2} rotation={[0, 0.4, 0]} />{!hideTrash.includes(uid) && <TrashCan position={[side * 0.55, 0, -0.35]} />}</group>,
           <group key="gym" position={[px, 0, z]}><Dumbbell position={[0, 0.09, 0]} rotation={[0, 0.5, 0]} /><Dumbbell position={[0.1, 0.09, 0.25]} rotation={[0, 0.3, 0]} /><Kettlebell position={[-0.3, 0, 0.1]} color={c1} /></group>,
           <group key="kit" position={[px, 0, z]}><Helmet position={[0, 0, 0]} color={c1} rotation={[0, 0.8, 0]} /><Sneaker position={[0.3, 0, 0.1]} color={c2} rotation={[0, 0.6, 0]} /><Sneaker position={[0.42, 0, 0.18]} color={c2} rotation={[0, 0.3, 0]} /></group>,
         ];
@@ -351,7 +351,7 @@ function fill(slot: Slot, w: number, st: Style, uid: string): ReactNode {
       }
       const sets = [
         <group key="boxes" position={[px, 0, z]}><CardBox id={`${uid}-box`} position={[0, 0, 0]} label={st.words[1]} rotation={[0, 0.3, 0]} /><Box size={[0.3, 0.06, 0.3]} position={[0.4, 0.03, 0.15]} color={c1} radius={0.02} /><Box size={[0.3, 0.06, 0.3]} position={[0.42, 0.09, 0.13]} color={c2} radius={0.02} /></group>,
-        <group key="cushions" position={[px, 0, z]}><Box size={[0.45, 0.14, 0.45]} position={[0, 0.07, 0]} color={c1} surface="fabric" radius={0.06} /><Box size={[0.4, 0.12, 0.4]} position={[0.35, 0.06, 0.3]} color={c2} surface="fabric" radius={0.06} /><TrashCan position={[side * 0.55, 0, -0.35]} /></group>,
+        <group key="cushions" position={[px, 0, z]}><Box size={[0.45, 0.14, 0.45]} position={[0, 0.07, 0]} color={c1} surface="fabric" radius={0.06} /><Box size={[0.4, 0.12, 0.4]} position={[0.35, 0.06, 0.3]} color={c2} surface="fabric" radius={0.06} />{!hideTrash.includes(uid) && <TrashCan position={[side * 0.55, 0, -0.35]} />}</group>,
         <group key="books" position={[px, 0, z]}><FoldedClothes position={[0, 0, 0]} colors={[c1, '#f2f2f2', c2, '#9fd2ff']} rotation={[0, 0.4, 0]} /><Mug position={[0.35, 0, 0.1]} color={c2} /></group>,
         <group key="chair" position={[px, 0, z - 0.2]}><Chair position={[0, 0, 0]} rotation={[0, side * 0.9, 0]} color={st.wood} seat={c2} /></group>,
       ];
@@ -366,14 +366,14 @@ function fill(slot: Slot, w: number, st: Style, uid: string): ReactNode {
  * TVs switch on, drawers and boxes open) but none of it is part of the puzzle.
  * Leave out any slot that would cover a puzzle object with `skip`, e.g. ['North.sideL', 'East.highR'].
  */
-export function Dressing({ theme, skip = [] }: { theme: AmbientTheme; skip?: string[] }) {
+export function Dressing({ theme, skip = [], hideTrash = [], coatRackShirtColor, hideSideTables = [] }: { theme: AmbientTheme; skip?: string[]; hideTrash?: string[]; coatRackShirtColor?: string; hideSideTables?: string[] }) {
   const st = STYLES[theme];
   return (
     <>
       {DIRS.map((dir, w) => (
         <OnWall key={dir} dir={dir}>
           {ALL_SLOTS.filter((s) => !skip.includes(`${dir}.${s}`) && !skip.includes(dir) && !skip.includes(`*.${s}`)).map((slot) => (
-            <group key={slot} userData={{ dress: `${dir}.${slot}` }}>{fill(slot, w, st, `dress-${dir}-${slot}`)}</group>
+            <group key={slot} userData={{ dress: `${dir}.${slot}` }}>{fill(slot, w, st, `dress-${dir}-${slot}`, hideTrash, coatRackShirtColor, hideSideTables)}</group>
           ))}
         </OnWall>
       ))}

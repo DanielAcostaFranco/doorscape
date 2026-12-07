@@ -31,7 +31,7 @@ export function InventoryBar({ game }: { game: Game }) {
               else game.hold(id);
             }}
           >
-            <span aria-hidden="true">{item?.icon ?? '❔'}</span>
+            <span aria-hidden="true" style={{ color: item?.iconColor }}>{item?.icon ?? '❔'}</span>
             <small>{item?.label ?? id}</small>
           </button>
         );

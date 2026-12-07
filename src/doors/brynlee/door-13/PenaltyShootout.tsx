@@ -4,7 +4,7 @@ import { useFrame } from '@react-three/fiber';
 import { Dressing } from '@/game/rooms/daniel-theme/dressing';
 import { useRef, useState } from 'react';
 import type { Group, Mesh } from 'three';
-import { diveFor, hints, KICKS, objective, objects, REPORT, SIDE_NAME, walls, type Side } from '@/doors/brynlee/door-13/room';
+import { diveFor, hints, KEEPER_NEXT, KICKS, objective, objects, SIDE_NAME, walls, type Side } from '@/doors/brynlee/door-13/room';
 import { Interactive } from '@/game/rooms/daniel-theme/engine/interact';
 import { useCursor } from '@react-three/drei';
 import { Ball, ExitDoor, OnWall, Picture, RoomLights, RoomShell, Sign, Table, type Palette } from '@/game/rooms/daniel-theme/kit';
@@ -88,7 +88,7 @@ function Scene({ select, solved, scored, dive, aim, shot, onShoot, flying }: { s
     <>
       <RoomLights />
       <RoomShell palette={palette} />
-      <Dressing theme="stadium" skip={['South.sideL', 'South.sideR', 'South.floorL', 'South.floorR', 'East.sideL', 'East.sideR', 'South.highL', 'West.sideL', 'South.highR']} />
+      <Dressing theme="stadium" skip={['South.sideL', 'South.sideR', 'South.floorL', 'South.floorR', 'East.sideL', 'East.sideR', 'South.highL', 'West.sideL', 'South.highR']} hideTrash={['dress-North-floorR', 'dress-East-floorL']} hideSideTables={['dress-West-sideR']} coatRackShirtColor="#f2c230" />
       <ExitDoor solved={solved} color="#1d6b45" />
       <OnWall dir="North">
         {Array.from({ length: KICKS }, (_, i) => (
@@ -120,8 +120,8 @@ function Scene({ select, solved, scored, dive, aim, shot, onShoot, flying }: { s
         <WaterBottle position={[0.6, 0.83, 0.6]} />
         <TeamPoster position={[2.4, 2.2, 0.02]} team="The Wall" number="1" color="#f2c230" accent="#111" width={0.8} />
         <Cone position={[-2.6, 0, 0.5]} />
-        <Interactive id="report" onSelect={select} position={[0, 2.0, 0.03]}>
-          <Sign lines={['SCOUTING REPORT', 'Keeper dives, last match:', REPORT.join(' '), "(HIS left / center / HIS right)"]} position={[0, 0, 0]} width={3} height={1.6} bg="#fffdf2" fg="#1a2533" font="Courier New" />
+        <Interactive id="report" onSelect={select} position={[0, 2.3, 0.03]}>
+          <Sign lines={['SCOUTING REPORT', 'KEEPER\'S NEXT MOVES (YOUR VIEW)', KEEPER_NEXT.map((side) => SIDE_NAME[side].toUpperCase()).join(' · '), 'SHOOT THE OPPOSITE SIDE']} position={[0, 0, 0]} width={3} height={1.6} bg="#fffdf2" fg="#1a2533" font="Courier New" />
         </Interactive>
       </OnWall>
     </>
