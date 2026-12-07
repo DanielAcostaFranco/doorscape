@@ -1,11 +1,15 @@
 import Link from 'next/link';
 import { DoorList } from '@/components/DoorList';
+import { SettingsMenu } from '@/components/SettingsMenu';
 import { danielDoors } from '@/content/themes/daniel-theme/doors';
 
 export default function ExplorePage() {
   return (
     <main className="page explore-page">
-      <Link className="about-back" href="/">← Back to the lobby</Link>
+      <header className="menu-page-header">
+        <Link className="about-back" href="/">← Back to the lobby</Link>
+        <SettingsMenu />
+      </header>
       <section className="door-list-section" id="door-list">
         <p className="eyebrow">The complete lineup</p>
         <h1>Explore all doors</h1>

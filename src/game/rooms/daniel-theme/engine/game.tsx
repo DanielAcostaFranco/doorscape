@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { danielDoors, type DanielDoor } from '@/content/themes/daniel-theme/doors';
 import { markDoorCompleted } from '@/state/progressStore';
 import { medalFor, recordResult, starsFor, type DoorResult } from '@/state/danielStats';
-import { sfx, startAmbient, stopAmbient, type AmbientTheme, type Sfx } from './audio';
+import { sfx, type Sfx } from './audio';
 import { confetti, shake } from './store';
 
 export interface Item { id: string; label: string; icon: string; description?: string }
@@ -15,7 +15,6 @@ export interface GameOptions {
   doorNumber: number;
   items?: Record<string, Item>;
   recipes?: Recipe[];
-  theme: AmbientTheme;
   /** Seconds for gold and silver medals. */
   par?: [number, number];
   /** Unused: rooms no longer show an intro. */
@@ -32,7 +31,7 @@ const LOCKOUT_AFTER = 3;
 const LOCKOUT_SECONDS = 8;
 
 /** Everything a room needs at runtime. Shared with the 3D scene through context. */
-export function useGame({ doorNumber, items = {}, recipes = [], theme, par = [120, 300], startTools = ['hand'], lightsOn: lightsStart = true, startItems = [], door: doorOverride }: GameOptions) {
+export function useGame({ doorNumber, items = {}, recipes = [], par = [120, 300], startTools = ['hand'], lightsOn: lightsStart = true, startItems = [], door: doorOverride }: GameOptions) {
   const door = doorOverride ?? danielDoors[doorNumber - 1];
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [examineId, setExamineId] = useState<string | null>(null);
@@ -56,10 +55,7 @@ export function useGame({ doorNumber, items = {}, recipes = [], theme, par = [12
 
   useEffect(() => {
     startedAt.current = performance.now();
-    const first = () => { startAmbient(theme); window.removeEventListener('pointerdown', first); };
-    window.addEventListener('pointerdown', first);
-    return () => { window.removeEventListener('pointerdown', first); stopAmbient(); };
-  }, [theme]);
+  }, [door.id]);
 
   /** The coach stays quiet: no instructions in an escape room. Kept so rooms can call it safely. */
   const coachSay = useCallback((text: string, ms = 6000) => { void text; void ms; }, []);

@@ -68,7 +68,7 @@ Code layout:
     scratch cards, invisible ink, glow-in-the-dark paint, labels.
   - `game.tsx`: room state (inventory, combining, tools, lights, journal,
     coach, lockout, timer, stars, medals).
-  - `audio.ts`: synthesized sound effects and ambient music per room.
+  - `audio.ts`: synthesized sound effects and the shared soundtrack from `public/audio/main_theme_loop.mp3`.
   - `hud.tsx`, `examine.tsx`: inventory, tools, hold meter, coach bubble,
     timer, title card, 3D close-up viewer.
 - `props.tsx`: detailed props (lockers, bags, trophies, medals, calendars,

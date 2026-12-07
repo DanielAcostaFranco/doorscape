@@ -7,7 +7,6 @@ import { danielDoorId, danielDoors } from '@/content/themes/daniel-theme/doors';
 import { ACHIEVEMENTS, earnedAchievementIds, useDanielStats } from '@/state/danielStats';
 import { useCompletedDoorIds } from '@/state/useProgress';
 import { finalDoor } from '@/doors/team/door-21/house-data';
-import type { AmbientTheme } from './engine/audio';
 import { ExamineOverlay, type Examinable } from './engine/examine';
 import { NoteOverlay, type NotePaper } from './engine/note';
 import { artStyle, type ArtStyle } from './engine/store';
@@ -22,11 +21,9 @@ export const THEME_HREF = '/';
 /** Locks are skipped while developing so every door can be opened directly. */
 export const LOCKS_ENABLED = process.env.NODE_ENV !== 'development';
 
-const THEME_BY_DOOR: AmbientTheme[] = ['locker', 'arcade', 'library', 'arcade', 'gym', 'lounge', 'locker', 'arcade', 'stadium', 'lounge', 'stadium', 'casino', 'stadium', 'lounge', 'gym', 'library', 'locker', 'library', 'stadium', 'arena'];
-
 /** Compatibility wrapper: a room's runtime state with sensible defaults. */
 export function usePuzzle(doorNumber: number, options: Partial<GameOptions> = {}) {
-  return useGame({ doorNumber, theme: THEME_BY_DOOR[doorNumber - 1] ?? 'locker', ...options });
+  return useGame({ doorNumber, ...options });
 }
 
 export type Puzzle = Game;

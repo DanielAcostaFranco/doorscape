@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { VolumeControl } from '@/components/VolumeControl';
 import { isMuted, setMuted } from './engine/audio';
 import type { Game } from './engine/game';
 import { CoachBubble, HoldMeter, InventoryBar, Timer, TitleCard, ToolBar } from './engine/hud';
@@ -146,6 +147,7 @@ export function FourWallRoom({ game, walls, objects, scene, onSelectObject, insp
               <label><input type="checkbox" checked={sound} onChange={(e) => { setSound(e.target.checked); setMuted(!e.target.checked); }} /> Sound</label>
               <label><input type="checkbox" checked={quality === 'high'} onChange={(e) => setQuality(e.target.checked ? 'high' : 'low')} /> High-quality graphics</label>
             </div>
+            <div className={styles.volume}><VolumeControl /></div>
             <div className={styles.menuActions}>
               <button ref={resumeButton} type="button" className={styles.primary} onClick={() => setMenuOpen(false)}>Resume</button>
               <Link href={exitHref} className={styles.secondary}>Leave room</Link>

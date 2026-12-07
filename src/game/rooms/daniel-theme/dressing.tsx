@@ -7,7 +7,6 @@ import { Interactive, Openable } from './engine/interact';
 import { Box, Framed, OnWall, Picture, type Vec3 } from './kit';
 import { BallProp, Books, Cone, Crate, Dumbbell, Helmet, Kettlebell, Pennant, Plant, Shelf, Sneaker, SportsBag, TeamPoster, Towel, TrashCan, Trophy, WaterBottle } from './props';
 import { JerseyModel } from './jersey';
-import type { AmbientTheme } from './engine/audio';
 
 /* ------------------------------------------------------------------ */
 /* Furniture and clutter                                               */
@@ -262,7 +261,7 @@ export const ALL_SLOTS: Slot[] = ['cornerR', 'sideL', 'sideR', 'highL', 'highR',
 const DIRS: WallDirection[] = ['North', 'East', 'South', 'West'];
 
 type Style = { team: [string, string]; words: string[]; wood: string; sofa: string; screen: Screen; sporty: boolean };
-const STYLES: Record<AmbientTheme, Style> = {
+const STYLES = {
   locker: { team: ['#c8433b', '#f2f2f2'], words: ['GO TEAM', 'DEFENSE', 'NO PAIN NO GAIN', 'CHAMPS'], wood: '#8a5a34', sofa: '#2d63c8', screen: 'score', sporty: true },
   gym: { team: ['#2d63c8', '#f2d23a'], words: ['LIFT', 'PUSH', 'STRONG', 'ONE MORE REP'], wood: '#6b4a2f', sofa: '#3a3a3a', screen: 'chart', sporty: true },
   stadium: { team: ['#24553a', '#f2f2f2'], words: ['HOME', 'GOAL!', 'FANS', 'MATCH DAY'], wood: '#7b5232', sofa: '#24553a', screen: 'score', sporty: true },
@@ -271,7 +270,7 @@ const STYLES: Record<AmbientTheme, Style> = {
   lounge: { team: ['#e8c26a', '#c8433b'], words: ['GAME NIGHT', 'YOUR TURN', 'NO CHEATING', 'HOUSE RULES'], wood: '#8a5a34', sofa: '#c8433b', screen: 'news', sporty: false },
   library: { team: ['#5a1f2b', '#e8c26a'], words: ['QUIET', 'THINK', 'CHECKMATE', 'READ'], wood: '#5a3a24', sofa: '#5a1f2b', screen: 'chart', sporty: false },
   casino: { team: ['#24553a', '#e8c26a'], words: ['ALL IN', 'JACKPOT', 'LUCKY 7', 'ROYAL'], wood: '#3a1a10', sofa: '#24553a', screen: 'login', sporty: false },
-};
+} satisfies Record<string, Style>;
 
 /** What goes in each slot. `w` is the wall index (0..3), `side` -1 left / 1 right. */
 function fill(slot: Slot, w: number, st: Style, uid: string): ReactNode {
@@ -366,7 +365,7 @@ function fill(slot: Slot, w: number, st: Style, uid: string): ReactNode {
  * TVs switch on, drawers and boxes open) but none of it is part of the puzzle.
  * Leave out any slot that would cover a puzzle object with `skip`, e.g. ['North.sideL', 'East.highR'].
  */
-export function Dressing({ theme, skip = [] }: { theme: AmbientTheme; skip?: string[] }) {
+export function Dressing({ theme, skip = [] }: { theme: keyof typeof STYLES; skip?: string[] }) {
   const st = STYLES[theme];
   return (
     <>
