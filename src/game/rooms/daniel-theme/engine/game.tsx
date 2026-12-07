@@ -32,7 +32,6 @@ const LOCKOUT_SECONDS = 8;
 
 /** Everything a room needs at runtime. Shared with the 3D scene through context. */
 export function useGame({ doorNumber, items = {}, recipes = [], par = [120, 300], startTools = ['hand'], lightsOn: lightsStart = true, startItems = [], door: doorOverride }: GameOptions) {
-export function useGame({ doorNumber, items = {}, recipes = [], par = [120, 300], startTools = ['hand'], lightsOn: lightsStart = true, startItems = [], door: doorOverride }: GameOptions) {
   const door = doorOverride ?? danielDoors[doorNumber - 1];
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [examineId, setExamineId] = useState<string | null>(null);
