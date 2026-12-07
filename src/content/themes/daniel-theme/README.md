@@ -53,9 +53,10 @@ directly. Production builds enforce the order.
 
 Code layout:
 
-- `src/content/themes/daniel-theme/rooms/room-NN/room.ts`: walls, objects,
-  clues, hints and solution data for each room.
-- `src/game/rooms/daniel-theme/room-NN/*.tsx`: the 3D scene and puzzle logic.
+- `src/doors/<member>/door-NN/`: each door lives in the folder of the team member
+  who owns it (see `src/doors/README.md`). `room.ts` holds walls, objects, clues,
+  hints and solution data; the `.tsx` file is the 3D scene and puzzle logic.
+- `src/doors/registry.ts`: every door ID → its room component.
 - `src/game/rooms/daniel-theme/engine/`: the shared game engine
   - `stage.tsx`: canvas, camera rig (turn, look up/down, zoom, magnifier, shake,
     exit dolly), post-processing (outline, ambient occlusion, bloom, vignette),
@@ -184,10 +185,10 @@ Code layout:
 | 99 | Corridor transition | ◐ title card + white fade |
 | 100 | Photo mode | ✅ completion dialog |
 
-## Door 101 · The House at the End (final door)
+## Door 21 · The House at the End (final door)
 
-Route: `/doors/door-101`. One exit, six rooms, every theme. Code: `src/game/rooms/daniel-theme/door-101/` and
-`rooms/door-101/house.ts` (all answers live there).
+Route: `/doors/daniel-21`. It opens after door 20. One exit, six rooms. Code: `src/doors/team/door-21/` (`House.tsx` is the scene;
+`house-data.ts` holds all the answers).
 
 | Room | Theme | Puzzle | Needs | Gives |
 | --- | --- | --- | --- | --- |

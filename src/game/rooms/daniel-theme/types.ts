@@ -1,3 +1,6 @@
+/** Patch shapes used on jerseys and symbols across several doors. */
+export type Shape = 'star' | 'circle' | 'triangle' | 'square';
+
 export type WallDirection = 'North' | 'East' | 'South' | 'West';
 
 export interface RoomWall {

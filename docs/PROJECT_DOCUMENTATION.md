@@ -243,34 +243,24 @@ Theme content belongs in the matching category or door directory. Shared
 runtime code belongs in `src/game`, shared UI belongs in `src/components`, and
 progression contracts belong in `src/types` and `src/state`.
 
-## 7. Initial team theme structure
+## 7. Team door structure
 
-The starting repository separates work by team member. Each member owns one
-theme directory and is responsible for 20 rooms inside that directory:
+The game has 21 doors. Each team member owns 4 of the first 20 doors, and the
+whole team owns door 21, the final door. Each door lives in its owner's folder
+under `src/doors/<member>/door-NN/`:
 
-| Theme directory | Owner | Planned rooms |
+| Folder | Owner | Doors |
 | --- | --- | --- |
-| `jenna-theme` | Jenna | 20 |
-| `brynlee-theme` | Brynlee | 20 |
-| `daniel-theme` | Daniel | 20 |
-| `andrew-theme` | Andrew | 20 |
-| `boston-theme` | Boston | 20 |
+| `daniel/` | Daniel | 01, 10, 11, 20 |
+| `jenna/` | Jenna | 02, 09, 12, 19 |
+| `brynlee/` | Brynlee | 03, 08, 13, 18 |
+| `andrew/` | Andrew | 04, 07, 14, 17 |
+| `boston/` | Boston | 05, 06, 15, 16 |
+| `team/` | Everyone | 21 (the final door) |
 
-Each room owns its unique puzzle. A room directory should contain the room
-definition, puzzle logic, interactive objects, room-specific interactions, and
-asset references. Reusable puzzle infrastructure belongs in `src/game/puzzles`.
-
-```text
-src/content/themes/jenna-theme/rooms/room-01/
-  room.ts
-  puzzle.ts
-  objects.ts
-  interactions.ts
-  assets.ts
-```
-
-Room 101 is stored separately in `src/content/room-101` because the whole team
-creates it together as the visual and technical reference room.
+A door folder holds the room data (`room.ts`) and the 3D room with its puzzle
+logic (the `.tsx` file). The shared engine lives in `src/game/rooms/daniel-theme/`,
+and `src/doors/registry.ts` maps each door ID to its room. See `src/doors/README.md`.
 
 ## 8. Initial theme direction
 

@@ -1,15 +1,12 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import type { ComponentType } from 'react';
 import { danielDoors } from '@/content/themes/daniel-theme/doors';
-import { finalDoor } from '@/content/themes/daniel-theme/rooms/door-101/house';
-import { danielRooms } from '@/game/rooms/daniel-theme/registry';
-import { bostonRooms } from '@/game/rooms/boston/registry';
-import { bostonDoors } from '@/content/themes/boston-theme/doors';
+import { finalDoor } from '@/doors/team/door-21/house-data';
+import { doorRooms } from '@/doors/registry';
 
 /** Playable rooms by door ID. Each theme adds its registry here. */
-const rooms: Record<string, ComponentType> = { ...danielRooms, ...bostonRooms };
-const doors = [...danielDoors, ...bostonDoors, finalDoor];
+const rooms = doorRooms;
+const doors = [...danielDoors, finalDoor];
 
 export function generateStaticParams() {
   return Object.keys(rooms).map((doorId) => ({ doorId }));

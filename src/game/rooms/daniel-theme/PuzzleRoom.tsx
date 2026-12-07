@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { danielDoorId, danielDoors } from '@/content/themes/daniel-theme/doors';
 import { ACHIEVEMENTS, earnedAchievementIds, useDanielStats } from '@/state/danielStats';
 import { useCompletedDoorIds } from '@/state/useProgress';
+import { finalDoor } from '@/doors/team/door-21/house-data';
 import type { AmbientTheme } from './engine/audio';
 import { ExamineOverlay, type Examinable } from './engine/examine';
 import { NoteOverlay, type NotePaper } from './engine/note';
@@ -15,7 +16,8 @@ import { FourWallRoom } from './FourWallRoom';
 import type { RoomObject, RoomWall } from './types';
 import ui from './ui.module.css';
 
-export const THEME_HREF = '/themes/daniel-theme';
+/** The door list (home page). */
+export const THEME_HREF = '/';
 
 /** Locks are skipped while developing so every door can be opened directly. */
 export const LOCKS_ENABLED = process.env.NODE_ENV !== 'development';
@@ -59,7 +61,8 @@ function formatTime(s: number) {
 
 export function PuzzleRoom({ puzzle: game, walls, objects, hints, successText, scene, widgets = {}, examine = {}, notes = {}, art = 'storybook', intercept, par = [120, 300], dust }: PuzzleRoomProps) {
   const { door, selectedId, solved, hintsShown, setHintsShown, showComplete, setShowComplete, select, close, result } = game;
-  const next = danielDoors[door.number];
+  // After door 20 comes the final door, 21 (the house).
+  const next = door.number === danielDoors.length ? finalDoor : danielDoors[door.number];
   const completed = useCompletedDoorIds();
   const stats = useDanielStats();
   const hydrated = useSyncExternalStore(noop, () => true, () => false);
@@ -168,7 +171,7 @@ export function PuzzleRoom({ puzzle: game, walls, objects, hints, successText, s
         <div className={ui.actions}>
           {next
             ? <button ref={dialogAction} type="button" className={ui.primary} onClick={goNext}>Next door →</button>
-            : <Link className={ui.primary} href={THEME_HREF}>Back to Sports &amp; Games</Link>}
+            : <Link className={ui.primary} href={THEME_HREF}>Back to the doors</Link>}
           {next && <Link className={ui.secondary} href={THEME_HREF}>Menu</Link>}
           <button type="button" className={ui.secondary} onClick={savePhoto}>📷 Save photo</button>
           <button type="button" className={ui.secondary} onClick={() => setShowComplete(false)}>Stay in the room</button>
