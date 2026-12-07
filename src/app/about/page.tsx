@@ -1,9 +1,13 @@
 import Link from 'next/link';
+import { SettingsMenu } from '@/components/SettingsMenu';
 
 export default function AboutPage() {
   return (
     <main className="about-page">
-      <Link className="about-back" href="/">← Back to the doors</Link>
+      <header className="menu-page-header">
+        <Link className="about-back" href="/">← Back to the doors</Link>
+        <SettingsMenu />
+      </header>
 
       <section className="about-hero">
         <p className="eyebrow">About DoorScape</p>

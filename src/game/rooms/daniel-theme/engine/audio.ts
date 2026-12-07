@@ -1,6 +1,6 @@
 'use client';
 
-/** Synthesized sound effects and the shared room soundtrack. */
+/** Synthesized sound effects and the shared soundtrack. */
 
 export type Sfx =
   | 'click' | 'metal' | 'wood' | 'paper' | 'leather' | 'plastic' | 'glass' | 'success' | 'fail' | 'pickup' | 'drop'
@@ -20,7 +20,7 @@ function readMuted() {
 
 function readVolume() {
   try {
-    const value = Number(window.localStorage.getItem(VOLUME_KEY));
+    const value = Number(window.localStorage.getItem(VOLUME_KEY) ?? '1');
     return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 1;
   } catch { return 1; }
 }
@@ -145,7 +145,7 @@ export function startAmbient() {
     a.createMediaElementSource(track).connect(musicGain).connect(master);
     music = track;
   }
-  void music.play().catch(() => { /* Playback can be interrupted when leaving the room. */ });
+  void music.play().catch(() => { /* Navigation can interrupt playback. */ });
 }
 
 export function stopAmbient() {

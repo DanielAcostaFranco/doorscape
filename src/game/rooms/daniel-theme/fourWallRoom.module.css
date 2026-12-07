@@ -60,6 +60,7 @@
 .journal b { color: #f3ede3; margin-right: 4px; }
 .settings { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; color: #c3ccd8; }
 .settings input { accent-color: #f08a3c; margin-right: 4px; }
+.volume { margin-top: 14px; }
 .controls { margin: 12px 0 0; font-size: 11px; color: #8592a5; }
 .whiteout { position: fixed; inset: 0; z-index: 30; background: #fff8e6; animation: whiteIn 1.2s ease-in forwards; pointer-events: none; }
 @keyframes whiteIn { from { opacity: 0; } to { opacity: 1; } }

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Soundtrack } from '@/components/Soundtrack';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -9,7 +10,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <Soundtrack />
+        {children}
+      </body>
     </html>
   );
 }

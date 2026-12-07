@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { danielDoors, type DanielDoor } from '@/content/themes/daniel-theme/doors';
 import { markDoorCompleted } from '@/state/progressStore';
 import { medalFor, recordResult, starsFor, type DoorResult } from '@/state/danielStats';
-import { sfx, startAmbient, stopAmbient, type Sfx } from './audio';
+import { sfx, type Sfx } from './audio';
 import { confetti, shake } from './store';
 
 export interface Item { id: string; label: string; icon: string; description?: string }
@@ -55,11 +55,6 @@ export function useGame({ doorNumber, items = {}, recipes = [], par = [120, 300]
 
   useEffect(() => {
     startedAt.current = performance.now();
-    window.addEventListener('click', startAmbient, { capture: true, once: true });
-    return () => {
-      window.removeEventListener('click', startAmbient, true);
-      stopAmbient();
-    };
   }, [door.id]);
 
   /** The coach stays quiet: no instructions in an escape room. Kept so rooms can call it safely. */
