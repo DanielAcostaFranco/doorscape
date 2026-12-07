@@ -110,6 +110,9 @@ export function Billiards({ targetBall = 8, onWin, onScratch }: { targetBall?: n
     const ctx = el?.getContext('2d');
     if (!el || !ctx) return;
     const R = 7;
+    const pocketRadius = 11;
+    // Capture overlapping balls before the cushion can bounce them away.
+    const pocketCaptureRadius = pocketRadius + R;
     const pockets = [[10, 10], [BW / 2, 6], [BW - 10, 10], [10, BH - 10], [BW / 2, BH - 6], [BW - 10, BH - 10]];
     const balls = [
       { n: 0, x: 80, y: BH / 2, vx: 0, vy: 0, c: '#ffffff', on: true },
@@ -142,15 +145,19 @@ export function Billiards({ targetBall = 8, onWin, onScratch }: { targetBall?: n
           if (!b.on) return;
           b.x += b.vx * h; b.y += b.vy * h; b.vx *= 0.996; b.vy *= 0.996;
           if (Math.hypot(b.vx, b.vy) < 4) { b.vx = 0; b.vy = 0; }
-          if (b.x < 14 + R || b.x > BW - 14 - R) { b.vx *= -0.9; b.x = Math.max(14 + R, Math.min(BW - 14 - R, b.x)); }
-          if (b.y < 14 + R || b.y > BH - 14 - R) { b.vy *= -0.9; b.y = Math.max(14 + R, Math.min(BH - 14 - R, b.y)); }
           pockets.forEach(([px, py]) => {
-            if (Math.hypot(b.x - px, b.y - py) < 13) {
+            if (b.on && Math.hypot(b.x - px, b.y - py) < pocketCaptureRadius) {
               b.on = false; b.vx = 0; b.vy = 0; sfx('thud', 1.5);
               if (b.n === 0) { cb.current.onScratch('Scratch! The cue ball went in. Balls reset.'); reset(); }
               else if (b.n === targetBall && !won) { won = true; cb.current.onWin(); }
             }
           });
+          if (!b.on) return;
+          const atPocketMouth = pockets.some(([px, py]) => Math.hypot(b.x - px, b.y - py) < pocketCaptureRadius + R);
+          if (!atPocketMouth) {
+            if (b.x < 14 + R || b.x > BW - 14 - R) { b.vx *= -0.9; b.x = Math.max(14 + R, Math.min(BW - 14 - R, b.x)); }
+            if (b.y < 14 + R || b.y > BH - 14 - R) { b.vy *= -0.9; b.y = Math.max(14 + R, Math.min(BH - 14 - R, b.y)); }
+          }
         });
         for (let i = 0; i < balls.length; i += 1) for (let j = i + 1; j < balls.length; j += 1) {
           const a = balls[i]; const b = balls[j];
@@ -167,7 +174,7 @@ export function Billiards({ targetBall = 8, onWin, onScratch }: { targetBall?: n
       moving = balls.some((b) => b.on && (b.vx || b.vy));
       ctx.fillStyle = '#5a3a22'; ctx.fillRect(0, 0, BW, BH);
       ctx.fillStyle = '#1d6b45'; ctx.fillRect(12, 12, BW - 24, BH - 24);
-      ctx.fillStyle = '#000'; pockets.forEach(([px, py]) => { ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.fill(); });
+      ctx.fillStyle = '#000'; pockets.forEach(([px, py]) => { ctx.beginPath(); ctx.arc(px, py, pocketRadius, 0, Math.PI * 2); ctx.fill(); });
       balls.forEach((b) => {
         if (!b.on) return;
         ctx.fillStyle = b.c; ctx.beginPath(); ctx.arc(b.x, b.y, R, 0, Math.PI * 2); ctx.fill();

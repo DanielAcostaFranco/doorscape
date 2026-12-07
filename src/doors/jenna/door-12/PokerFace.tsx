@@ -78,18 +78,25 @@ function Scene({ solved, faceUp, picked, clickCard, flipBack, wheel, setWheel, d
         <Plant position={[-2.6, 0, 0.4]} />
       </OnWall>
       <OnWall dir="West">
-        <Table position={[0, 0, 1.0]} size={[4.8, 1.4]} color="#1d6b45" surface="felt" />
-        <Interactive id="table" position={[0, 0.84, 1.0]}><mesh rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.6, 0.2]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh></Interactive>
-        {cards.map((card, i) => (
-          <group key={card.id} position={[-2.05 + (i % 7) * 0.68, 0.845, 1.0 + (i < 7 ? -0.3 : 0.3)]}>
-            <Interactive id={`card-${card.id}`} onSelect={() => clickCard(card.id)} onDouble={() => flipBack(card.id)} sound={null}>
-              <CardMesh card={card} faceUp={faceUp.includes(card.id)} picked={picked.includes(card.id)} />
-            </Interactive>
-          </group>
-        ))}
-        {[[-2.3, '#c8102e'], [-2.1, '#111'], [2.2, '#2d63c8'], [2.0, '#2f8f57']].map(([x, c], i) => (
-          <mesh key={i} position={[x as number, 0.9 + (i % 2) * 0.04, 1.62]}><cylinderGeometry args={[0.06, 0.06, 0.1 + (i % 2) * 0.08, 24]} /><meshStandardMaterial color={c as string} roughness={0.4} /></mesh>
-        ))}
+        <group>
+          <Table position={[0.2, 0, 1.0]} size={[5.6, 1.4]} color="#1d6b45" surface="felt" />
+          <Interactive id="table" position={[2.65, 0.84, 1.3]}>
+            {Array.from({ length: 6 }, (_, i) => (
+              <Box key={i} size={[0.32, 0.012, 0.45]} position={[(i % 2) * 0.012, 0.006 + i * 0.014, 0]} color={i % 2 === 0 ? '#fbfbf7' : '#e5dfd3'} radius={0.006} />
+            ))}
+            <Picture draw={cardBack} position={[0.012, 0.084, 0]} rotation={[-Math.PI / 2, 0, 0]} width={0.3} height={0.43} resolution={320} />
+          </Interactive>
+          {cards.map((card, i) => (
+            <group key={card.id} position={[-2.05 + (i % 7) * 0.68, 0.845, 1.0 + (i < 7 ? -0.3 : 0.3)]}>
+              <Interactive id={`card-${card.id}`} onSelect={() => clickCard(card.id)} onDouble={() => flipBack(card.id)} sound={null}>
+                <CardMesh card={card} faceUp={faceUp.includes(card.id)} picked={picked.includes(card.id)} />
+              </Interactive>
+            </group>
+          ))}
+          {[[-2.3, '#c8102e'], [-2.1, '#111']].map(([x, c], i) => (
+            <mesh key={i} position={[x as number, 0.9 + (i % 2) * 0.04, 1.62]}><cylinderGeometry args={[0.06, 0.06, 0.1 + (i % 2) * 0.08, 24]} /><meshStandardMaterial color={c as string} roughness={0.4} /></mesh>
+          ))}
+        </group>
       </OnWall>
       <OnWall dir="East">
         <Interactive id="rules" position={[0, 2.25, 0.03]}>
@@ -100,7 +107,7 @@ function Scene({ solved, faceUp, picked, clickCard, flipBack, wheel, setWheel, d
         <Openable open={drawerOpen} kind="drawer" position={[0.6, 0.6, 0.6]} amount={0.35}>
           <Box size={[0.8, 0.25, 0.45]} position={[0, 0, -0.22]} color="#5a2a1a" surface="wood" />
           <Box size={[0.2, 0.04, 0.04]} position={[0, 0, 0.02]} color="#d4af37" metal={0.9} />
-          {!wheelFound && (
+          {drawerOpen && !wheelFound && (
             <Interactive id="pick-wheel" position={[0, 0.15, -0.2]} onSelect={takeWheel} sound={null}>
               <mesh rotation={[-Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.12, 0.12, 0.02, 32]} /><meshStandardMaterial color="#d4af37" metalness={0.9} roughness={0.25} /></mesh>
             </Interactive>
@@ -144,10 +151,14 @@ export default function PokerFace() {
     sfx('click');
   };
   const flipBack = (id: string) => { setFaceUp((f) => f.filter((x) => x !== id)); setPicked((p) => p.filter((x) => x !== id)); sfx('paper'); };
-  const takeWheel = () => { setWheelFound(true); puzzle.coachSay('A cipher wheel! Drag it around in a circle next to the rules poster.'); };
+  const takeWheel = () => {
+    if (!poolWon || wheelFound) return;
+    setWheelFound(true);
+    puzzle.coachSay('A cipher wheel! Drag it around in a circle next to the rules poster.');
+  };
 
   const objects = [
-    ...baseObjects.map((o) => (o.id === 'rules' ? { ...o, text: 'The rules are scrambled: every letter is shifted. A cipher wheel would help.' } : o.id === 'table' ? { ...o, text: 'Click a face-down card to turn it over. Click a face-up card to pick it (max 5). Double-click a card to turn it back.' } : o)),
+    ...baseObjects.map((o) => (o.id === 'rules' ? { ...o, text: 'The rules are scrambled: every letter is shifted. A cipher wheel would help.' } : o.id === 'table' ? { ...o, text: 'Click a face-down card to turn it over. Click a face-up card to pick it (max 5). Click a picked card again to deselect it.' } : o)),
     { id: 'pool', wallId: 'south', label: 'Pool table', title: 'Pool table', text: 'A note on the rail: "Sink the 8 and the bar drawer is yours."' },
     { id: 'wheel', wallId: 'east', label: 'Cipher wheel', title: 'Cipher wheel', text: 'Turn it to shift every letter on the poster.' },
   ];

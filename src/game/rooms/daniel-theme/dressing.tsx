@@ -133,18 +133,26 @@ export function FoldedClothes({ position, rotation, colors = ['#c8433b', '#f2f2f
   );
 }
 
-/** A coat rack with clothes hanging on it. */
+/** A coat rack with a separate peg for each shirt. */
 export function CoatRack({ position, shirts = [{ color: '#c8433b', name: 'HOME', number: 9 }, { color: '#2d63c8', name: 'AWAY', number: 4 }] }: { position: Vec3; shirts?: { color: string; name: string; number: number }[] }) {
   return (
     <group position={position}>
       <mesh position={[0, 0.02, 0]}><cylinderGeometry args={[0.25, 0.28, 0.04, 20]} /><meshStandardMaterial color="#5a3a24" /></mesh>
       <mesh position={[0, 0.95, 0]}><cylinderGeometry args={[0.025, 0.03, 1.85, 10]} /><meshStandardMaterial color="#6b4a2f" /></mesh>
       <mesh position={[0, 1.88, 0]}><sphereGeometry args={[0.05, 12, 10]} /><meshStandardMaterial color="#6b4a2f" /></mesh>
-      {shirts.map((s, i) => (
-        <group key={i} position={[0, 1.4 - i * 0.12, 0.06 + i * 0.05]} rotation={[0, i ? 0.5 : -0.3, 0]}>
-          <JerseyModel color={s.color} name={s.name} number={s.number} shape="circle" width={0.55} />
-        </group>
-      ))}
+      <Box size={[Math.max(0.12, (shirts.length - 1) * 0.6 + 0.12), 0.05, 0.05]} position={[0, 1.7, 0.03]} color="#6b4a2f" surface="wood" radius={0.015} />
+      {shirts.map((s, i) => {
+        const x = (i - (shirts.length - 1) / 2) * 0.6;
+        return (
+          <group key={i} position={[x, 0, 0]}>
+            <mesh position={[0, 1.7, 0.11]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.018, 0.018, 0.18, 10]} /><meshStandardMaterial color="#6b4a2f" /></mesh>
+            <mesh position={[0, 1.7, 0.2]}><sphereGeometry args={[0.025, 10, 8]} /><meshStandardMaterial color="#6b4a2f" /></mesh>
+            <group position={[0, 1.47, 0.18]}>
+              <JerseyModel color={s.color} name={s.name} number={s.number} shape="circle" width={0.55} />
+            </group>
+          </group>
+        );
+      })}
       <mesh position={[0, 1.8, 0.09]} rotation={[0.2, 0, 0]}><sphereGeometry args={[0.09, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#f2d23a" /></mesh>
     </group>
   );

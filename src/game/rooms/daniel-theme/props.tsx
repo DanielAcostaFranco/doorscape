@@ -486,8 +486,12 @@ export function Kettlebell({ position, color = '#222' }: { position: Vec3; color
 export function TrashCan({ position }: { position: Vec3 }) {
   return (
     <group position={position}>
-      <mesh position={[0, 0.3, 0]}><cylinderGeometry args={[0.2, 0.17, 0.6, 24, 1, true]} /><Mat surface="brushed" color="#8a9099" /></mesh>
-      <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.17, 24]} /><meshStandardMaterial color="#333" /></mesh>
+      {/* Closed profile gives the open bin an outer wall, inner wall and solid base. */}
+      <mesh>
+        <latheGeometry args={[lathe([[0, 0], [0.17, 0], [0.2, 0.6], [0.18, 0.6], [0.15, 0.04], [0, 0.04]]), 32]} />
+        <Mat surface="brushed" color="#8a9099" />
+      </mesh>
+      <mesh position={[0, 0.6, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.19, 0.012, 8, 32]} /><Mat surface="brushed" color="#aeb4bc" /></mesh>
       <mesh position={[0.05, 0.62, 0.02]} rotation={[0.3, 0.4, 0.2]}><sphereGeometry args={[0.06, 8, 6]} /><Mat surface="paper" color="#f2f2f2" /></mesh>
     </group>
   );
