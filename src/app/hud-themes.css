@@ -1,0 +1,256 @@
+/* In-game control styles the player picks in Settings or the pause menu (see src/components/HudStyle.tsx).
+   Each style is keyed by <html data-hud="..."> and targets the data-hud-el / data-hud-menu hooks in FourWallRoom and hud.tsx.
+   "classic" has no rules: it is the base look (and the default). */
+
+/* ---------------- 1. Scoreboard: stadium LED panels ---------------- */
+[data-hud='scoreboard'] [data-hud-el] {
+  background: linear-gradient(#141414, #050505);
+  border: 2px solid #3a3a3a;
+  box-shadow: inset 0 0 0 2px #000, 0 4px 14px #000a;
+  color: #ffb627;
+  text-shadow: 0 0 6px #ff9d00, 0 0 14px #ff7a0088;
+  backdrop-filter: none;
+}
+[data-hud='scoreboard'] [data-hud-el='timer'] {
+  padding: 8px 16px;
+  border-radius: 4px;
+  font: 700 22px 'Courier New', monospace;
+  letter-spacing: 4px;
+  background-image: radial-gradient(#ffffff0d 1px, transparent 1.5px), linear-gradient(#141414, #050505);
+  background-size: 4px 4px, auto;
+}
+[data-hud='scoreboard'] [data-hud-el='menu'] { border-radius: 4px; }
+[data-hud='scoreboard'] [data-hud-el='turn'] { border-radius: 4px; border-color: #ffb62755; }
+[data-hud='scoreboard'] [data-hud-el='look'] { border-radius: 4px; }
+[data-hud='scoreboard'] [data-hud-el]:hover:not(:disabled) { background: #1f1600; border-color: #ffb627; color: #ffd27a; }
+
+/* ---------------- 2. Arcade: chunky push buttons ---------------- */
+[data-hud='arcade'] [data-hud-el] { backdrop-filter: none; font-weight: 900; transition: box-shadow .08s, margin-top .08s; }
+[data-hud='arcade'] [data-hud-el='menu'] {
+  width: 48px; height: 48px; border-radius: 50%;
+  border: 3px solid #ff8a8a; background: radial-gradient(circle at 35% 30%, #ff6b6b, #d62828 60%, #9e1b1b);
+  color: #fff; box-shadow: 0 5px 0 #6e1111, 0 8px 14px #0008;
+}
+[data-hud='arcade'] [data-hud-el='turn'] {
+  width: 60px; height: 60px; border-radius: 50%;
+  border: 3px solid #ffe58a; background: radial-gradient(circle at 35% 30%, #ffe066, #f5b700 60%, #c48a00);
+  color: #5a3a00; font-size: 38px; box-shadow: 0 6px 0 #8a6100, 0 10px 18px #0008;
+}
+[data-hud='arcade'] [data-hud-el='look'] {
+  border-radius: 999px; border: 3px solid #8ad0ff; background: radial-gradient(circle at 35% 30%, #5fc2ff, #1e88e5 60%, #12579a);
+  color: #fff; box-shadow: 0 4px 0 #0d3f70, 0 6px 12px #0008;
+}
+[data-hud='arcade'] [data-hud-el]:active:not(:disabled) { margin-top: 4px; box-shadow: 0 1px 0 #0006; }
+[data-hud='arcade'] [data-hud-el='timer'] {
+  left: 74px; padding: 8px 14px; border-radius: 10px;
+  border: 3px solid #222; background: #0a0a12; box-shadow: inset 0 0 12px #000, 0 0 0 3px #ff3ea5, 0 0 18px #ff3ea588;
+  color: #3effe8; text-shadow: 0 0 8px #3effe8; font: 900 20px 'Courier New', monospace; letter-spacing: 2px;
+}
+
+/* ---------------- 3. Carnival ticket ---------------- */
+[data-hud='ticket'] [data-hud-el] {
+  backdrop-filter: none; border: none; border-radius: 3px;
+  background:
+    radial-gradient(circle at 0 50%, transparent 7px, #f6e7c8 7.5px) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, transparent 7px, #f6e7c8 7.5px) right / 51% 100% no-repeat;
+  color: #c8382c; font-family: Georgia, serif; font-weight: 700;
+  filter: drop-shadow(0 3px 0 #9c7d4a) drop-shadow(0 6px 10px #0007);
+}
+[data-hud='ticket'] [data-hud-el='menu'] { width: 52px; }
+[data-hud='ticket'] [data-hud-el='turn'] { width: 54px; height: 76px; font-size: 40px; }
+[data-hud='ticket'] [data-hud-el='look'] { width: 70px; }
+[data-hud='ticket'] [data-hud-el='timer'] { left: 76px; padding: 8px 22px; font: 700 18px Georgia, serif; letter-spacing: 1px; }
+[data-hud='ticket'] [data-hud-el='timer']::before {
+  content: 'ADMIT ONE'; font: 700 9px Georgia, serif; letter-spacing: 2px; color: #c8382c99;
+  border-right: 1px dashed #c8382c66; padding-right: 8px; margin-right: 2px;
+}
+[data-hud='ticket'] [data-hud-el]:hover:not(:disabled) { color: #fff; background:
+    radial-gradient(circle at 0 50%, transparent 7px, #c8382c 7.5px) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, transparent 7px, #c8382c 7.5px) right / 51% 100% no-repeat; }
+
+/* ---------------- 4. Coach's chalkboard ---------------- */
+[data-hud='chalk'] [data-hud-el] {
+  backdrop-filter: none; border: 4px solid #8a5a34; border-radius: 6px;
+  background: radial-gradient(ellipse at 30% 20%, #3c5a48, #26392e);
+  box-shadow: inset 0 0 0 1px #00000055, 0 5px 12px #0009;
+  color: #f2f0e6; font-family: 'Chalkboard SE', 'Marker Felt', 'Comic Sans MS', cursive; font-weight: 700;
+  text-shadow: 0 0 1px #fff, 1px 1px 0 #ffffff33;
+}
+[data-hud='chalk'] [data-hud-el='timer'] { left: 68px; font-size: 18px; transform: rotate(-1.5deg); }
+[data-hud='chalk'] [data-hud-el='menu'] { transform: rotate(1deg); }
+[data-hud='chalk'] [data-hud-el]:hover:not(:disabled) { border-color: #c98a4a; color: #ffe066; }
+
+/* ---------------- 5. Clean: no boxes, just light icons ---------------- */
+[data-hud='clean'] [data-hud-el] {
+  background: transparent; border: none; backdrop-filter: none; box-shadow: none;
+  color: #fffdf6; text-shadow: 0 2px 4px #000c, 0 0 18px #000a; transition: color .15s, opacity .15s;
+}
+[data-hud='clean'] [data-hud-el='turn'] { width: 54px; height: 90px; font-size: 64px; font-weight: 200; opacity: .8; }
+[data-hud='clean'] [data-hud-el='look'] { font-size: 30px; opacity: .8; }
+[data-hud='clean'] [data-hud-el='menu'] { font-size: 26px; opacity: .9; }
+[data-hud='clean'] [data-hud-el='timer'] { font: 600 18px 'Avenir Next', Arial, sans-serif; letter-spacing: 1px; }
+[data-hud='clean'] [data-hud-el]:hover:not(:disabled) { background: transparent; color: #ffd34d; opacity: 1; }
+
+/* ================= Pause menu (opened with the ☰ button) ================= */
+
+/* 1. Scoreboard: a stadium jumbotron */
+[data-hud='scoreboard'] [data-hud-menu='panel'] {
+  border-radius: 6px; border: 3px solid #333; background: linear-gradient(#111, #050505);
+  box-shadow: inset 0 0 0 2px #000, 0 0 0 4px #1a1a1a, 0 30px 80px #000c;
+  font-family: 'Courier New', monospace;
+}
+[data-hud='scoreboard'] [data-hud-menu='panel'] h2 { font: 700 26px 'Courier New', monospace; color: #ffb627; text-shadow: 0 0 8px #ff9d00; letter-spacing: 2px; text-transform: uppercase; }
+[data-hud='scoreboard'] [data-hud-menu='eyebrow'] { color: #ff5a3c !important; text-shadow: 0 0 6px #ff3c00; }
+[data-hud='scoreboard'] [data-hud-menu='primary'] { border-radius: 3px; background: #ffb627; color: #111 !important; box-shadow: 0 0 12px #ff9d0088; font-family: 'Courier New', monospace; text-transform: uppercase; }
+[data-hud='scoreboard'] [data-hud-menu='secondary'] { border-radius: 3px; border-color: #ffb62755; color: #ffb627 !important; font-family: 'Courier New', monospace; text-transform: uppercase; }
+[data-hud='scoreboard'] [data-hud-menu='panel'] summary, [data-hud='scoreboard'] [data-hud-menu='panel'] button:not([data-hud-menu]) { color: #ffb627; border-color: #ffb62766; }
+
+/* 2. Arcade: a cabinet "PAUSED" screen */
+[data-hud='arcade'] [data-hud-menu='backdrop'] { background: radial-gradient(ellipse at center, #2a0a3acc, #05000acc); }
+[data-hud='arcade'] [data-hud-menu='panel'] {
+  border-radius: 18px; border: 4px solid #ff3ea5; background: #0a0a18;
+  box-shadow: 0 0 0 4px #0a0a18, 0 0 0 8px #3effe8, 0 0 40px #ff3ea588, 0 30px 80px #000c; text-align: center;
+}
+[data-hud='arcade'] [data-hud-menu='panel'] h2 { font: 900 30px 'Courier New', monospace; color: #fff; text-shadow: 3px 3px 0 #ff3ea5, -3px -3px 0 #3effe8; }
+[data-hud='arcade'] [data-hud-menu='eyebrow'] { justify-content: center; color: #3effe8 !important; }
+[data-hud='arcade'] [data-hud-menu='primary'] { border-radius: 999px; padding: 12px 26px; background: radial-gradient(circle at 35% 30%, #ffe066, #f5b700 60%, #c48a00); color: #5a3a00 !important; font-weight: 900; box-shadow: 0 5px 0 #8a6100; }
+[data-hud='arcade'] [data-hud-menu='secondary'] { border-radius: 999px; padding: 12px 22px; background: radial-gradient(circle at 35% 30%, #ff6b6b, #d62828 60%, #9e1b1b); border: none; color: #fff !important; font-weight: 900; box-shadow: 0 5px 0 #6e1111; }
+[data-hud='arcade'] [data-hud-menu='panel'] > div:last-child { justify-content: center; }
+
+/* 3. Fair ticket: a big admission ticket */
+[data-hud='ticket'] [data-hud-menu='panel'] {
+  border: none; border-radius: 4px; color: #4a2a1a;
+  background:
+    radial-gradient(circle at 0 50%, transparent 16px, #f6e7c8 17px) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, transparent 16px, #f6e7c8 17px) right / 51% 100% no-repeat;
+  box-shadow: none; filter: drop-shadow(0 6px 0 #9c7d4a) drop-shadow(0 30px 60px #000a);
+  outline: 2px dashed #c8382c55; outline-offset: -12px;
+}
+[data-hud='ticket'] [data-hud-menu='panel'] h2 { font: 700 28px Georgia, serif; color: #c8382c; }
+[data-hud='ticket'] [data-hud-menu='eyebrow'] { color: #8a5a34 !important; }
+[data-hud='ticket'] [data-hud-menu='panel'] p, [data-hud='ticket'] [data-hud-menu='panel'] label, [data-hud='ticket'] [data-hud-menu='panel'] summary { color: #6b4a30 !important; }
+[data-hud='ticket'] [data-hud-menu='primary'] { border-radius: 3px; background: #c8382c; color: #fff8e6 !important; font-family: Georgia, serif; }
+[data-hud='ticket'] [data-hud-menu='secondary'] { border-radius: 3px; border: 2px solid #c8382c; color: #c8382c !important; font-family: Georgia, serif; font-weight: 700; }
+
+/* 4. Chalkboard: the coach's board */
+[data-hud='chalk'] [data-hud-menu='panel'] {
+  border-radius: 8px; border: 12px solid #8a5a34; background: radial-gradient(ellipse at 30% 20%, #3c5a48, #23362b);
+  box-shadow: inset 0 0 30px #0008, 0 30px 80px #000c; font-family: 'Chalkboard SE', 'Marker Felt', cursive; color: #f2f0e6;
+}
+[data-hud='chalk'] [data-hud-menu='panel'] h2 { font: 700 30px 'Chalkboard SE', 'Marker Felt', cursive; color: #fff; text-decoration: underline wavy #ffe06688; text-underline-offset: 6px; }
+[data-hud='chalk'] [data-hud-menu='eyebrow'] { color: #ffe066 !important; }
+[data-hud='chalk'] [data-hud-menu='panel'] p, [data-hud='chalk'] [data-hud-menu='panel'] summary, [data-hud='chalk'] [data-hud-menu='panel'] label { color: #e8e6dc !important; }
+[data-hud='chalk'] [data-hud-menu='primary'] { border-radius: 4px; background: transparent; border: 2px solid #fff; color: #fff !important; font-family: 'Chalkboard SE', 'Marker Felt', cursive; }
+[data-hud='chalk'] [data-hud-menu='secondary'] { border: 2px dashed #ffffff88; color: #ffffffcc !important; font-family: 'Chalkboard SE', 'Marker Felt', cursive; }
+
+/* 5. Clean: frosted glass */
+[data-hud='clean'] [data-hud-menu='backdrop'] { background: #05080d66; backdrop-filter: blur(10px); }
+[data-hud='clean'] [data-hud-menu='panel'] { border-radius: 20px; border: 1px solid #ffffff33; background: #ffffff18; backdrop-filter: blur(24px); box-shadow: 0 30px 80px #0008; }
+[data-hud='clean'] [data-hud-menu='panel'] h2 { font: 600 28px 'Avenir Next', Arial, sans-serif; }
+[data-hud='clean'] [data-hud-menu='eyebrow'] { color: #ffd34d !important; }
+[data-hud='clean'] [data-hud-menu='primary'] { border-radius: 999px; background: #fffdf6; color: #111 !important; }
+[data-hud='clean'] [data-hud-menu='secondary'] { border-radius: 999px; border-color: #ffffff55; }
+[data-hud='ticket'] [data-hud-menu='panel'] button:not([data-hud-menu]) { border: 1px dashed #c8382c; color: #c8382c; background: #c8382c0d; }
+
+/* ================= Title card ("DOOR 01 · The Locker Room") ================= */
+[data-hud='clean'] [data-hud-screen='title'] { background: radial-gradient(ellipse at center, #1b2430, #05070a 75%); }
+[data-hud='clean'] [data-hud-screen='title'] small { color: #ffd34d; font: 600 13px 'Avenir Next', Arial, sans-serif; letter-spacing: 8px; }
+[data-hud='clean'] [data-hud-screen='title'] strong { font: 500 clamp(34px, 5.5vw, 60px) 'Avenir Next', Arial, sans-serif; letter-spacing: 1px; text-shadow: 0 0 40px #ffffff22; }
+
+[data-hud='scoreboard'] [data-hud-screen='title'] { background: radial-gradient(#ffb62714 1px, transparent 1.5px) 0 0 / 6px 6px, #050505; }
+[data-hud='scoreboard'] [data-hud-screen='title'] small { color: #ff5a3c; font: 700 14px 'Courier New', monospace; text-shadow: 0 0 8px #ff3c00; }
+[data-hud='scoreboard'] [data-hud-screen='title'] strong { padding: 10px 26px; border: 4px solid #2a2a2a; border-radius: 6px; background: #0b0b0b; color: #ffb627; font: 700 clamp(30px, 5vw, 54px) 'Courier New', monospace; letter-spacing: 3px; text-transform: uppercase; text-shadow: 0 0 12px #ff9d00; box-shadow: inset 0 0 20px #000, 0 0 0 2px #444; }
+
+[data-hud='arcade'] [data-hud-screen='title'] { background: radial-gradient(ellipse at center, #3a0f55, #0a0014 75%); }
+[data-hud='arcade'] [data-hud-screen='title'] small { color: #3effe8; font: 900 15px 'Courier New', monospace; text-shadow: 0 0 10px #3effe8; }
+[data-hud='arcade'] [data-hud-screen='title'] strong { color: #fff; font: 900 clamp(32px, 5.5vw, 60px) 'Courier New', monospace; text-shadow: 4px 4px 0 #ff3ea5, -4px -4px 0 #3effe8; text-transform: uppercase; }
+
+[data-hud='ticket'] [data-hud-screen='title'] { background: repeating-linear-gradient(90deg, #5a1410 0 60px, #4a0f0c 60px 120px); }
+[data-hud='ticket'] [data-hud-screen='title'] strong { padding: 18px 44px; border-radius: 6px; color: #c8382c; font: 700 clamp(30px, 5vw, 54px) Georgia, serif;
+  background: radial-gradient(circle at 0 50%, transparent 16px, #fff3d6 17px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 16px, #fff3d6 17px) right / 51% 100% no-repeat; filter: drop-shadow(0 10px 20px #0009); }
+[data-hud='ticket'] [data-hud-screen='title'] small { color: #ffd34d; font: 700 14px Georgia, serif; letter-spacing: 6px; }
+
+[data-hud='chalk'] [data-hud-screen='title'] { border: 18px solid #8a5a34; background: radial-gradient(ellipse at 30% 20%, #3c5a48, #1d2e24); box-shadow: inset 0 0 60px #000a; }
+[data-hud='chalk'] [data-hud-screen='title'] small { color: #ffe066; font: 700 15px 'Chalkboard SE', 'Marker Felt', cursive; }
+[data-hud='chalk'] [data-hud-screen='title'] strong { color: #f2f0e6; font: 700 clamp(34px, 5.5vw, 60px) 'Chalkboard SE', 'Marker Felt', cursive; text-decoration: underline wavy #ffe06688; text-underline-offset: 10px; transform: rotate(-1.5deg); }
+
+/* ================= Home settings (⚙) extras ================= */
+.settings-menu [data-hud-el] { position: static; }
+[data-hud='clean'] .settings-menu [data-hud-el] { width: 2.25rem; height: 2.25rem; font-size: 1.3rem; }
+[data-hud='ticket'] .settings-close { border-color: #c8382c; color: #c8382c; }
+[data-hud='ticket'] .restart-button { color: #a03026; background: #a0302612; }
+[data-hud='ticket'] .hud-style-control select { border-color: #c8382c; background: #fff8e6; color: #6b4a30; }
+[data-hud='chalk'] .hud-style-control select { border-color: #ffffffaa; background: #23362b; }
+[data-hud='scoreboard'] .hud-style-control select { border-color: #ffb627; background: #0b0b0b; color: #ffb627; font-family: 'Courier New', monospace; }
+[data-hud='clean'] .hud-style-control select, [data-hud='clean'] .settings-close { border-color: #ffffff55; background: transparent; color: #fffdf6; }
+[data-hud='clean'] .hud-style-control select option { color: #111; }
+
+/* ================= Main menu (logo and door labels) ================= */
+/* Clean: no boxes, light type */
+[data-hud='clean'] .home-menu-copy h1 { border: none; background: none; box-shadow: none; padding: .4rem 1rem; font-family: 'Avenir Next', Arial, sans-serif; font-weight: 600; letter-spacing: .12em; text-shadow: 0 .2rem 1rem #0008, 0 .1rem .2rem #0009; }
+[data-hud='clean'] .choice-label { border: 1px solid #ffffff66; border-radius: 999px; background: #0d152066; backdrop-filter: blur(6px); transform: none; box-shadow: none; font-family: 'Avenir Next', Arial, sans-serif; font-weight: 600; letter-spacing: .12em; }
+[data-hud='clean'] .door-choice-active .choice-label { border-color: #ffd34d; color: #ffd34d; box-shadow: 0 0 1rem #ffd34d55; }
+[data-hud='clean'] .settings-trigger { border: none; background: none; box-shadow: none; text-shadow: 0 2px 4px #000c; }
+
+/* Scoreboard: LED panels */
+[data-hud='scoreboard'] .home-menu-copy h1 { border: .3rem solid #2a2a2a; border-radius: .4rem; background: radial-gradient(#ffb62714 1px, transparent 1.5px) 0 0 / 6px 6px, #0b0b0b; color: #ffb627; font-family: 'Courier New', monospace; text-shadow: 0 0 14px #ff9d00; box-shadow: inset 0 0 20px #000, 0 0 0 .15rem #444, 0 .5rem 0 #0006; }
+[data-hud='scoreboard'] .choice-label { border: .2rem solid #2a2a2a; border-radius: .25rem; background: #0b0b0b; color: #ffb627; font-family: 'Courier New', monospace; text-shadow: 0 0 8px #ff9d00; }
+[data-hud='scoreboard'] .door-choice-active .choice-label { color: #ff5a3c; text-shadow: 0 0 10px #ff3c00; box-shadow: 0 0 1rem #ff9d0088; }
+[data-hud='scoreboard'] .settings-trigger { border-color: #2a2a2a; background: #0b0b0b; color: #ffb627; }
+
+/* Arcade: neon marquee and push buttons */
+[data-hud='arcade'] .home-menu-copy h1 { border: .3rem solid #ff3ea5; background: radial-gradient(ellipse at center, #3a0f55, #12001f); font-family: 'Courier New', monospace; font-weight: 900; text-shadow: .2rem .2rem 0 #ff3ea5, -.2rem -.2rem 0 #3effe8; box-shadow: 0 0 1.5rem #ff3ea588, 0 0 0 .3rem #3effe8, 0 .6rem 0 #0006; }
+[data-hud='arcade'] .choice-label { border: none; border-radius: 999px; background: radial-gradient(circle at 35% 30%, #6bb8ff, #1e6fd9 60%, #12448a); transform: none; box-shadow: 0 .35rem 0 #0c2f5e; font-family: 'Courier New', monospace; }
+[data-hud='arcade'] .door-choice-active .choice-label { background: radial-gradient(circle at 35% 30%, #ffe066, #f5b700 60%, #c48a00); color: #5a3a00; box-shadow: 0 .35rem 0 #8a6100, 0 0 1.2rem #ffe06699; }
+[data-hud='arcade'] .settings-trigger { border: none; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff6b6b, #d62828 60%, #9e1b1b); box-shadow: 0 .25rem 0 #6e1111; }
+
+/* Fair ticket: admission tickets */
+[data-hud='ticket'] .home-menu-copy h1 { border: none; border-radius: .4rem; color: #c8382c; font-family: Georgia, serif; text-shadow: none;
+  background: radial-gradient(circle at 0 50%, transparent 1rem, #fff3d6 1.05rem) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 1rem, #fff3d6 1.05rem) right / 51% 100% no-repeat; box-shadow: none; filter: drop-shadow(0 .5rem .6rem #0007); }
+[data-hud='ticket'] .choice-label { border: 2px dashed #c8382c; border-radius: .2rem; background: #fff3d6; color: #c8382c; font-family: Georgia, serif; }
+[data-hud='ticket'] .door-choice-active .choice-label { background: #c8382c; border-color: #fff3d6; color: #fff3d6; box-shadow: 0 0 1rem #ffd34d99; }
+[data-hud='ticket'] .settings-trigger { border-color: #c8382c; background: #fff3d6; color: #c8382c; }
+
+/* Chalkboard: the coach's board */
+[data-hud='chalk'] .home-menu-copy h1 { border: .55rem solid #8a5a34; border-radius: .4rem; background: radial-gradient(ellipse at 30% 20%, #3c5a48, #23362b); font-family: 'Chalkboard SE', 'Marker Felt', cursive; text-shadow: 0 0 .15rem #fff8; box-shadow: inset 0 0 1.5rem #0008, 0 .5rem 0 #0005; }
+[data-hud='chalk'] .choice-label { border: .3rem solid #8a5a34; border-radius: .25rem; background: #2c4236; font-family: 'Chalkboard SE', 'Marker Felt', cursive; transform: rotate(-1deg); }
+[data-hud='chalk'] .door-choice-active .choice-label { color: #ffe066; box-shadow: 0 0 1rem #ffe06666; }
+[data-hud='chalk'] .settings-trigger { border-color: #8a5a34; background: #2c4236; }
+
+/* ================= Classic: menus in the main menu's look (navy plaques, gold trim, heavy caps) ================= */
+[data-hud='classic'] [data-hud-menu='backdrop'] { background: #050a10b3; backdrop-filter: blur(4px); }
+[data-hud='classic'] [data-hud-menu='panel'] {
+  border: 3px solid #f2ba2b; border-radius: 16px; background: linear-gradient(180deg, #1a3558, #122743);
+  box-shadow: 0 .5rem 0 #0007, 0 30px 80px #000b, inset 0 0 0 2px #ffffff0d; color: #fff8ec;
+  font-family: system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+}
+[data-hud='classic'] [data-hud-menu='panel'] h2 {
+  margin-top: 4px; font: 900 30px/1.05 system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; letter-spacing: .01em;
+  text-transform: uppercase; color: #fff8ec; text-shadow: .08rem .12rem 0 #3d3029;
+}
+[data-hud='classic'] [data-hud-menu='eyebrow'] { color: #f2ba2b !important; font-weight: 800; font-size: 12px; letter-spacing: .22em; }
+[data-hud='classic'] [data-hud-menu='panel'] p { color: #d8e3e7; font-size: 15px; line-height: 1.55; }
+[data-hud='classic'] [data-hud-menu='panel'] label, [data-hud='classic'] [data-hud-menu='panel'] summary { color: #d8e3e7; font-size: 14px; font-weight: 600; }
+[data-hud='classic'] [data-hud-menu='panel'] summary { color: #ffd77a; }
+[data-hud='classic'] [data-hud-menu='primary'] {
+  padding: 11px 22px; border: none; border-radius: 10px; background: #f2ba2b; color: #172e50 !important;
+  font-weight: 900; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; box-shadow: 0 .25rem 0 #a87b12; cursor: pointer;
+}
+[data-hud='classic'] [data-hud-menu='primary']:hover { background: #ffcf4a; }
+[data-hud='classic'] [data-hud-menu='primary']:active { transform: translateY(.2rem); box-shadow: 0 .05rem 0 #a87b12; }
+[data-hud='classic'] [data-hud-menu='secondary'] {
+  padding: 9px 16px; border: 2px solid #f2ba2b88; border-radius: 10px; background: #0b1a2e66; color: #fff8ec !important;
+  font-weight: 800; font-size: 14px; letter-spacing: .05em; text-transform: uppercase; cursor: pointer;
+}
+[data-hud='classic'] [data-hud-menu='secondary']:hover { border-color: #f2ba2b; background: #f2ba2b22; }
+[data-hud='classic'] [data-hud-menu='panel'] button:not([data-hud-menu]):not(.settings-close) { border: 2px dashed #f2ba2b99; border-radius: 10px; color: #ffd77a; font-weight: 700; }
+[data-hud='classic'] [data-hud-menu='panel'] select { padding: 5px 8px; border: 2px solid #f2ba2b88; border-radius: 8px; background: #0b1a2e; color: #fff8ec; font-weight: 700; }
+[data-hud='classic'] [data-hud-menu='panel'] input[type='checkbox'], [data-hud='classic'] [data-hud-menu='panel'] input[type='range'] { accent-color: #f2ba2b; }
+
+/* Classic title card: the logo plaque */
+[data-hud='classic'] [data-hud-screen='title'] { background: radial-gradient(ellipse at center, #173a63, #0a1626 75%); }
+[data-hud='classic'] [data-hud-screen='title'] small { color: #f2ba2b; font: 800 14px system-ui, -apple-system, Arial, sans-serif; letter-spacing: .4em; }
+[data-hud='classic'] [data-hud-screen='title'] strong {
+  padding: .6rem 1.8rem .75rem; border: .3rem solid #f7bb27; border-radius: 1rem; background: #122e50; color: #fff8ec;
+  font: 900 clamp(30px, 5vw, 56px)/1 system-ui, -apple-system, Arial, sans-serif; text-transform: uppercase; text-shadow: .12rem .16rem 0 #3d3029; box-shadow: 0 .5rem 0 #0006;
+}

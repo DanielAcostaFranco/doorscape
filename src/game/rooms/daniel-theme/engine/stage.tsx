@@ -169,9 +169,15 @@ function Confetti({ turn }: { turn: number }) {
   const dummy = useMemo(() => new Object3D(), []);
   const colors = useMemo(() => ['#f08a3c', '#3ad27a', '#2d63c8', '#ffd34d', '#e04fd0', '#ffffff'].map((c) => new Color(c)), []);
 
+  // The burst counter is global and outlives a room, so only fire on a burst that happens while
+  // this room is open (never on entering a room, and not again when you turn around).
+  const seen = useRef(bursts);
+  const facing = useRef(turn);
+  useEffect(() => { facing.current = turn; }, [turn]);
   useEffect(() => {
-    if (!bursts || !ref.current) return;
-    const forward = new Vector3(0, 0, -1).applyAxisAngle(new Vector3(0, 1, 0), -turn * (Math.PI / 2));
+    if (bursts <= seen.current || !ref.current) return;
+    seen.current = bursts;
+    const forward = new Vector3(0, 0, -1).applyAxisAngle(new Vector3(0, 1, 0), -facing.current * (Math.PI / 2));
     parts.current = Array.from({ length: CONFETTI }, () => ({
       p: new Vector3(forward.x * 2.2, 3.4, forward.z * 2.2).add(new Vector3((Math.random() - 0.5) * 2.5, Math.random() * 0.4, (Math.random() - 0.5) * 2.5)),
       v: new Vector3((Math.random() - 0.5) * 1.5, Math.random() * 1.5, (Math.random() - 0.5) * 1.5),
@@ -179,7 +185,7 @@ function Confetti({ turn }: { turn: number }) {
     }));
     for (let i = 0; i < CONFETTI; i += 1) ref.current.setColorAt(i, colors[i % colors.length]);
     if (ref.current.instanceColor) ref.current.instanceColor.needsUpdate = true;
-  }, [bursts, turn, colors]);
+  }, [bursts, colors]);
 
   useFrame((_, delta) => {
     const mesh = ref.current;

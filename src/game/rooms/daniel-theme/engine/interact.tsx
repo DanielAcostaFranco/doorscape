@@ -264,15 +264,6 @@ export function useHold({ ms = 1400, label = 'Power', pingPong = false, onReleas
     raf.current = requestAnimationFrame(loop);
   };
 
-  const begin = (e: { stopPropagation: () => void }) => {
-    e.stopPropagation();
-    if (start.current !== null) return;
-    start.current = performance.now();
-    fired.current = false;
-    sfx('tick');
-    raf.current = requestAnimationFrame(loop);
-  };
-
   const end = (e?: { stopPropagation: () => void }) => {
     e?.stopPropagation();
     if (start.current === null) return;
@@ -281,6 +272,17 @@ export function useHold({ ms = 1400, label = 'Power', pingPong = false, onReleas
     if (raf.current) cancelAnimationFrame(raf.current);
     holdMeter.set(null);
     onRelease(v);
+  };
+
+  const begin = (e: { stopPropagation: () => void }) => {
+    e.stopPropagation();
+    if (start.current !== null) return;
+    start.current = performance.now();
+    fired.current = false;
+    sfx('tick');
+    raf.current = requestAnimationFrame(loop);
+    // Letting go anywhere ends the hold, even if the thing being held disappeared meanwhile.
+    window.addEventListener('pointerup', () => end(), { once: true });
   };
 
   useEffect(() => () => { if (raf.current) cancelAnimationFrame(raf.current); holdMeter.set(null); }, []);

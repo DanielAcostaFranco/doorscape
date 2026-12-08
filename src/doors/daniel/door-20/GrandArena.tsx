@@ -116,7 +116,7 @@ function Scene(p: SceneProps) {
         </FocusArea>
       </OnWall>
       <OnWall dir="South">
-        <Interactive id="hoop" position={[-0.6, 0, 0]}><Hoop distance={FINAL_DISTANCE[0]} /></Interactive>
+        <Interactive id="hoop" position={[-0.6, 0, 0]}><Hoop distance={FINAL_DISTANCE[0]} hoop={p.hoop} /></Interactive>
         <group position={[-0.6, 0, 0]}><ShooterBall hoop={p.hoop} disabled={p.done.includes('shot')} /><FlightBall hoop={p.hoop} /></group>
         <Interactive id="sheet" position={[2.5, 1.5, 0.04]}>
           <Sign lines={['AT 55°', ...CHEAT_SHEET.map(([d, pw]) => `${d} m → ${pw.toFixed(1)}`)]} position={[0, 0, 0]} width={1.2} height={1.1} bg="#ffffff" fg="#222" font="Courier New" />
@@ -172,7 +172,7 @@ export default function GrandArena() {
       hints={hints}
       par={[420, 900]}
       dust="#ffe9a8"
-      successText="Memory, Glory, Light and the Final shot. The Grand Exit opens: only the final door is left: the House at the End."
+      successText="Memory, Glory, Light and the Final shot. The Grand Exit opens: only the final door is left: the Midnight Fair."
       hud={`🏆 Locks ${done.length} / ${STAGES.length}`}
       intercept={(id) => {
         if (id === 'whistle-bench') { setWhistleOnBench(false); puzzle.addItem('whistle'); return true; }

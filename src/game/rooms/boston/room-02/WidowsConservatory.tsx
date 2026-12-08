@@ -6,7 +6,7 @@ import { ControlledDials } from '@/game/rooms/daniel-theme/widgets';
 import { Interactive, Openable, Label } from '@/game/rooms/daniel-theme/engine/interact';
 import { Box, ExitDoor, Framed, OnWall, PanelMesh, RoomLights, RoomShell, Sign, Table, type Palette } from '@/game/rooms/daniel-theme/kit';
 import { Books, DeskLamp, Newspaper, Plant, Rug, Shelf, WallClock } from '@/game/rooms/daniel-theme/props';
-import { Candle as DecorCandle, CoveredFurniture, Flower, Lantern, MoonWindow, Pond, Rock, RockingChair, Suitcase, Vase } from '@/game/rooms/daniel-theme/door-101/decor';
+import { Candle as DecorCandle, CoveredFurniture, Flower, Lantern, MoonWindow, Pond, Rock, RockingChair, Suitcase, Vase } from '@/doors/team/door-21/decor';
 import { PuzzleRoom, usePuzzle } from '@/game/rooms/daniel-theme/PuzzleRoom';
 import type { Item } from '@/game/rooms/daniel-theme/engine/game';
 
@@ -115,7 +115,7 @@ function Scene({ solved, drawerOpen, musicBoxOpen, onDrawer, onMusicBox }: { sol
 }
 
 export default function WidowsConservatory() {
-  const puzzle = usePuzzle(door.number, { door, theme: 'library', items: ITEMS, par: [120, 300] });
+  const puzzle = usePuzzle(door.number, { door, items: ITEMS, par: [120, 300] });
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [musicBoxOpen, setMusicBoxOpen] = useState(false);
   const [code, setCode] = useState([0, 0, 0]);

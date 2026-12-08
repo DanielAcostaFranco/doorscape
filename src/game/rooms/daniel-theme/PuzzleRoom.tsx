@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { danielDoorId, danielDoors } from '@/content/themes/daniel-theme/doors';
 import { ACHIEVEMENTS, earnedAchievementIds, useDanielStats } from '@/state/danielStats';
 import { useCompletedDoorIds } from '@/state/useProgress';
-import { finalDoor } from '@/doors/team/door-21/house-data';
+import { finalDoor } from '@/doors/team/door-21/fair-data';
 import { ExamineOverlay, type Examinable } from './engine/examine';
 import { NoteOverlay, type NotePaper } from './engine/note';
 import { artStyle, type ArtStyle } from './engine/store';
@@ -154,9 +154,9 @@ export function PuzzleRoom({ puzzle: game, walls, objects, hints, successText, s
   }
 
   const overlay = showComplete && result ? (
-    <div className={ui.backdrop}>
-      <div role="dialog" aria-modal="true" aria-labelledby="complete-title" className={ui.dialog}>
-        <p className={ui.label}>Door {number} complete</p>
+    <div data-hud-menu="backdrop" className={ui.backdrop}>
+      <div role="dialog" aria-modal="true" aria-labelledby="complete-title" data-hud-menu="panel" className={ui.dialog}>
+        <p data-hud-menu="eyebrow" className={ui.label}>Door {number} complete</p>
         <h2 id="complete-title">{door.name}: cleared!</h2>
         <p className={ui.stars} aria-label={`${result.stars} of 3 stars`}>{'★'.repeat(result.stars)}<span>{'★'.repeat(3 - result.stars)}</span></p>
         <p>{successText}</p>
@@ -167,11 +167,11 @@ export function PuzzleRoom({ puzzle: game, walls, objects, hints, successText, s
         {next && <p className={ui.quiet}>Next up: Door {String(next.number).padStart(2, '0')} · {next.name}</p>}
         <div className={ui.actions}>
           {next
-            ? <button ref={dialogAction} type="button" className={ui.primary} onClick={goNext}>Next door →</button>
-            : <Link className={ui.primary} href={THEME_HREF}>Back to the doors</Link>}
-          {next && <Link className={ui.secondary} href={THEME_HREF}>Menu</Link>}
-          <button type="button" className={ui.secondary} onClick={savePhoto}>📷 Save photo</button>
-          <button type="button" className={ui.secondary} onClick={() => setShowComplete(false)}>Stay in the room</button>
+            ? <button ref={dialogAction} type="button" data-hud-menu="primary" className={ui.primary} onClick={goNext}>Next door →</button>
+            : <Link data-hud-menu="primary" className={ui.primary} href="/ending">🏆 The finale</Link>}
+          {next && <Link data-hud-menu="secondary" className={ui.secondary} href={THEME_HREF}>Menu</Link>}
+          <button type="button" data-hud-menu="secondary" className={ui.secondary} onClick={savePhoto}>📷 Save photo</button>
+          <button type="button" data-hud-menu="secondary" className={ui.secondary} onClick={() => setShowComplete(false)}>Stay in the room</button>
         </div>
       </div>
     </div>
