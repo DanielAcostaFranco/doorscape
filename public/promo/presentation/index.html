@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DoorScape</title>
+<style>
+  :root {
+    --navy: #14234a; --navy2: #1f3466; --gold: #f2c14e; --red: #d23b2f;
+    --teal: #4a9e9a; --cream: #f6efe0; --ink: #0b1430;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--ink); overflow: hidden; }
+  body {
+    font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; color: var(--cream);
+    cursor: none;
+  }
+  /* Fixed 1920x1080 stage, scaled to fit any screen */
+  #stage {
+    position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 35%, var(--navy2), var(--navy) 55%, var(--ink));
+    transform-origin: center;
+  }
+  #stage::before { /* soft court lines */
+    content: ""; position: absolute; inset: 0; opacity: .07;
+    background:
+      radial-gradient(circle at 50% 120%, transparent 420px, #fff 421px, #fff 426px, transparent 427px),
+      linear-gradient(90deg, transparent 959px, #fff 959px, #fff 963px, transparent 963px);
+  }
+
+  .slide { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; pointer-events: none; transition: opacity .9s ease; }
+  .slide.on { opacity: 1; }
+
+  .plate {
+    display: inline-block; padding: 28px 80px; border-radius: 34px;
+    background: var(--navy); border: 8px solid var(--gold);
+    box-shadow: 0 0 0 6px var(--ink), 0 30px 80px rgba(0,0,0,.5);
+    font-weight: 900; letter-spacing: 6px; color: #fff;
+  }
+  .kicker { font-size: 30px; letter-spacing: 10px; text-transform: uppercase; color: var(--gold); font-weight: 800; }
+  h2 { font-size: 76px; font-weight: 900; letter-spacing: 1px; }
+
+  /* entrance animations restart every time a slide turns on */
+  .slide .pop { opacity: 0; transform: translateY(40px) scale(.96); }
+  .slide.on .pop { animation: pop .8s cubic-bezier(.2,.9,.3,1.2) forwards; animation-delay: var(--d, 0s); }
+  @keyframes pop { to { opacity: 1; transform: none; } }
+
+  /* 1 · intro */
+  #intro .wrap { text-align: center; }
+  #intro .plate { font-size: 190px; }
+  #intro .tag { margin-top: 56px; font-size: 52px; font-weight: 700; }
+  #intro .meta { margin-top: 26px; font-size: 34px; color: #aebbd8; }
+  .doors { display: flex; gap: 46px; justify-content: center; margin-top: 70px; }
+  .door { width: 120px; height: 190px; border-radius: 8px 8px 0 0; border: 10px solid #2c3d66; position: relative; transform-origin: left center; }
+  .door::after { content: ""; position: absolute; right: 14px; top: 50%; width: 34px; height: 7px; border-radius: 4px; background: #fff; }
+  .door.n { background: #23366a; } .door.r { background: var(--red); border-color: #3a3f52; } .door.b { background: #111; border-color: var(--cream); }
+  .slide.on .door { animation: swing 2.4s ease-in-out infinite; animation-delay: var(--d); }
+  @keyframes swing { 0%, 60%, 100% { transform: perspective(600px) rotateY(0); } 30% { transform: perspective(600px) rotateY(-55deg); } }
+
+  /* 2 · what it is */
+  #what .wrap { width: 1560px; text-align: center; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; margin-top: 70px; }
+  .card { background: rgba(255,255,255,.06); border: 3px solid rgba(242,193,78,.5); border-radius: 30px; padding: 56px 44px; text-align: left; }
+  .card .ico { font-size: 92px; }
+  .card h3 { font-size: 54px; margin: 22px 0 14px; color: var(--gold); }
+  .card p { font-size: 34px; line-height: 1.35; color: #dfe6f5; }
+  .count { margin-top: 64px; font-size: 40px; color: #aebbd8; }
+  .count b { color: #fff; font-size: 64px; font-variant-numeric: tabular-nums; }
+
+  /* 3 · stack */
+  #stack .title { position: absolute; top: 56px; width: 100%; text-align: center; }
+  #stack .shot {
+    position: absolute; left: 610px; top: 300px; width: 700px; height: 456px; border-radius: 22px; overflow: hidden;
+    border: 8px solid var(--gold); box-shadow: 0 0 0 6px var(--ink), 0 40px 100px rgba(0,0,0,.6);
+  }
+  #stack .shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #stack .shot::after { /* screen glare sweep */
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(110deg, transparent 40%, rgba(255,255,255,.18) 50%, transparent 60%);
+    background-size: 300% 100%; animation: glare 4s linear infinite;
+  }
+  @keyframes glare { from { background-position: 150% 0; } to { background-position: -150% 0; } }
+  #wires { position: absolute; inset: 0; }
+  #wires path { fill: none; stroke: var(--gold); stroke-width: 3; stroke-linecap: round; opacity: .75; stroke-dasharray: 1; stroke-dashoffset: 1; }
+  #stack.on #wires path { animation: draw .7s ease-out forwards; animation-delay: var(--d); }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  #wires circle { fill: #fff; opacity: 0; }
+  #stack.on #wires circle { opacity: 1; filter: drop-shadow(0 0 6px var(--gold)); }
+  .chip {
+    position: absolute; width: 420px; padding: 18px 26px; border-radius: 20px;
+    background: var(--navy); border: 3px solid var(--gold);
+    display: flex; gap: 20px; align-items: center; box-shadow: 0 14px 30px rgba(0,0,0,.35);
+  }
+  .chip .ic { width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center; font-weight: 900; font-size: 26px; flex: none; color: #fff; }
+  .chip b { display: block; font-size: 32px; }
+  .chip span { font-size: 23px; color: #aebbd8; }
+
+  /* 4 · play */
+  #play .wrap { display: flex; align-items: center; gap: 120px; }
+  #play .qrbox { background: #fff; padding: 34px; border-radius: 34px; border: 10px solid var(--gold); box-shadow: 0 0 0 8px var(--ink), 0 40px 110px rgba(0,0,0,.6); }
+  #play .qrbox canvas { display: block; width: 520px; height: 520px; image-rendering: pixelated; }
+  #play.on .qrbox { animation: pop .8s cubic-bezier(.2,.9,.3,1.2) forwards, pulse 2.4s ease-in-out .8s infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 8px var(--ink), 0 0 90px rgba(242,193,78,.55); } }
+  #play h2 { font-size: 110px; line-height: 1; }
+  #play .url { margin-top: 34px; font-size: 36px; color: var(--gold); font-weight: 700; }
+  #play .team { margin-top: 70px; font-size: 30px; color: #aebbd8; line-height: 1.6; }
+  #play .team b { color: #fff; }
+
+  /* always-on corner QR + progress */
+  #corner {
+    position: absolute; right: 44px; bottom: 50px; display: flex; align-items: center; gap: 18px;
+    background: rgba(11,20,48,.75); border: 2px solid rgba(242,193,78,.6); border-radius: 22px; padding: 14px 14px 14px 26px;
+    transition: opacity .6s;
+  }
+  #corner span { font-size: 24px; font-weight: 800; letter-spacing: 3px; color: var(--gold); text-align: right; line-height: 1.25; }
+  #corner canvas { width: 150px; height: 150px; background: #fff; border-radius: 10px; padding: 8px; image-rendering: pixelated; }
+  #corner.hide { opacity: 0; }
+  #bar { position: absolute; left: 0; bottom: 0; height: 10px; width: 0; background: linear-gradient(90deg, var(--teal), var(--gold)); }
+  #dots { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); display: flex; gap: 16px; }
+  #dots i { width: 14px; height: 14px; border-radius: 50%; background: rgba(255,255,255,.25); transition: background .4s, transform .4s; }
+  #dots i.on { background: var(--gold); transform: scale(1.3); }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- 1 · intro -->
+  <section class="slide" id="intro">
+    <div class="wrap">
+      <div class="plate pop">DOORSCAPE</div>
+      <div class="tag pop" style="--d:.35s">A 3D sports escape room you play in the browser</div>
+      <div class="meta pop" style="--d:.6s">21 doors · 5 designers · one big finale</div>
+      <div class="doors pop" style="--d:.85s">
+        <div class="door n" style="--d:1s"></div>
+        <div class="door r" style="--d:1.4s"></div>
+        <div class="door b" style="--d:1.8s"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · what it is -->
+  <section class="slide" id="what">
+    <div class="wrap">
+      <div class="kicker pop">The game</div>
+      <h2 class="pop" style="--d:.15s">Every door is a new room to escape</h2>
+      <div class="cards">
+        <div class="card pop" style="--d:.45s"><div class="ico">👀</div><h3>Explore</h3><p>Look around all four walls. Every poster, scoreboard and locker can hide a clue.</p></div>
+        <div class="card pop" style="--d:.75s"><div class="ico">⚽</div><h3>Play</h3><p>Puzzles are sports: take penalties, sink shots on a moving hoop, crack the scoreboard code.</p></div>
+        <div class="card pop" style="--d:1.05s"><div class="ico">🗝️</div><h3>Escape</h3><p>Earn the key, open the door and clear all 21 to reach the finale.</p></div>
+      </div>
+      <div class="count pop" style="--d:1.4s">Doors cleared <b id="count">0</b> / 21</div>
+    </div>
+  </section>
+
+  <!-- 3 · stack -->
+  <section class="slide" id="stack">
+    <div class="title"><div class="kicker pop">Under the hood</div><h2 class="pop" style="--d:.1s">How it's built</h2></div>
+    <svg id="wires" viewBox="0 0 1920 1080"></svg>
+    <div class="shot pop" style="--d:.2s"><img src="home.jpg" alt="DoorScape main menu"></div>
+    <div id="chips"></div>
+  </section>
+
+  <!-- 4 · play -->
+  <section class="slide" id="play">
+    <div class="wrap">
+      <div class="qrbox pop"><canvas id="qrBig"></canvas></div>
+      <div>
+        <div class="kicker pop" style="--d:.2s">Scan to play</div>
+        <h2 class="pop" style="--d:.35s">Play it live,<br>right now</h2>
+        <div class="team pop" style="--d:.8s">Made by <b>Jenna</b>, <b>Brynlee</b>, <b>Andrew</b>, <b>Boston</b> &amp; <b>Daniel</b><br>No install · works on phone and laptop</div>
+      </div>
+    </div>
+  </section>
+
+  <div id="corner"><span>SCAN<br>TO PLAY</span><canvas id="qrSmall"></canvas></div>
+  <div id="dots"></div>
+  <div id="bar"></div>
+</div>
+
+<script>
+const GAME_URL = 'https://danielacostafranco.github.io/doorscape/';
+
+/* ---------- tiny QR encoder (byte mode, ECC level L, versions 1-5) ---------- */
+function makeQR(text) {
+  const bytes = Array.from(new TextEncoder().encode(text));
+  const V = [null, [26, 7, []], [44, 10, [6, 18]], [70, 15, [6, 22]], [100, 20, [6, 26]], [134, 26, [6, 30]]];
+  let ver = 1;
+  while (ver < 5 && bytes.length + 2 > V[ver][0] - V[ver][1]) ver++;
+  const [total, ecLen, align] = V[ver], dataLen = total - ecLen, size = ver * 4 + 17;
+  if (bytes.length + 2 > dataLen) throw new Error('URL too long for this QR encoder');
+
+  // data bits: mode 0100, 8-bit length, payload, terminator, pad
+  const bits = [];
+  const put = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >>> i) & 1); };
+  put(4, 4); put(bytes.length, 8); bytes.forEach(b => put(b, 8));
+  put(0, Math.min(4, dataLen * 8 - bits.length));
+  while (bits.length % 8) bits.push(0);
+  const data = [];
+  for (let i = 0; i < bits.length; i += 8) data.push(bits.slice(i, i + 8).reduce((a, b) => a * 2 + b, 0));
+  for (let p = 0xEC; data.length < dataLen; p ^= 0xEC ^ 0x11) data.push(p);
+
+  // Reed-Solomon error correction over GF(256)
+  const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; };
+  const div = new Array(ecLen).fill(0); div[ecLen - 1] = 1;
+  for (let i = 0, root = 1; i < ecLen; i++, root = mul(root, 2))
+    for (let j = 0; j < ecLen; j++) { div[j] = mul(div[j], root); if (j + 1 < ecLen) div[j] ^= div[j + 1]; }
+  const ec = new Array(ecLen).fill(0);
+  data.forEach(b => { const f = b ^ ec.shift(); ec.push(0); div.forEach((c, i) => { ec[i] ^= mul(c, f); }); });
+  const code = data.concat(ec);
+
+  // matrix: m[y][x]
+  const m = Array.from({ length: size }, () => new Array(size).fill(false));
+  const fn = Array.from({ length: size }, () => new Array(size).fill(false));
+  const set = (x, y, dark) => { m[y][x] = dark; fn[y][x] = true; };
+  for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  for (const [cx, cy] of [[3, 3], [size - 4, 3], [3, size - 4]])
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+      const x = cx + dx, y = cy + dy, d = Math.max(Math.abs(dx), Math.abs(dy));
+      if (x >= 0 && x < size && y >= 0 && y < size) set(x, y, d !== 2 && d !== 4);
+    }
+  if (align.length) { const c = align[1];
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(c + dx, c + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }
+
+  // format info: ECC L (01), mask 0
+  const MASK = 0, fdata = (1 << 3) | MASK;
+  let rem = fdata; for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+  const fb = ((fdata << 10) | rem) ^ 0x5412, bit = i => ((fb >>> i) & 1) === 1;
+  for (let i = 0; i <= 5; i++) set(8, i, bit(i));
+  set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+  for (let i = 9; i < 15; i++) set(14 - i, 8, bit(i));
+  for (let i = 0; i < 8; i++) set(size - 1 - i, 8, bit(i));
+  for (let i = 8; i < 15; i++) set(8, size - 15 + i, bit(i));
+  set(8, size - 8, true);
+
+  // zig-zag data placement, then mask 0 ((x+y) even flips)
+  let k = 0;
+  for (let right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let v = 0; v < size; v++) for (let j = 0; j < 2; j++) {
+      const x = right - j, y = ((right + 1) & 2) === 0 ? size - 1 - v : v;
+      if (!fn[y][x] && k < code.length * 8) { m[y][x] = ((code[k >>> 3] >>> (7 - (k & 7))) & 1) === 1; k++; }
+    }
+  }
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!fn[y][x] && (x + y) % 2 === 0) m[y][x] = !m[y][x];
+  return m;
+}
+
+function drawQR(canvas, m, quiet = 2) {
+  const n = m.length + quiet * 2, scale = 12;
+  canvas.width = canvas.height = n * scale;
+  const g = canvas.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, canvas.width, canvas.height);
+  g.fillStyle = '#0b1430';
+  m.forEach((row, y) => row.forEach((dark, x) => { if (dark) g.fillRect((x + quiet) * scale, (y + quiet) * scale, scale, scale); }));
+}
+const qr = makeQR(GAME_URL);
+drawQR(document.getElementById('qrBig'), qr);
+drawQR(document.getElementById('qrSmall'), qr);
+
+/* ---------- stack slide: chips wired to the screenshot ---------- */
+const STACK = [
+  ['Next.js 16', 'App framework + static export', 'N', '#000'],
+  ['React 19', 'UI, menus and HUD', '⚛', '#149eca'],
+  ['TypeScript', 'Typed code for every room', 'TS', '#3178c6'],
+  ['GitHub Actions', 'Builds on every merge', '⚙', '#2b3137'],
+  ['GitHub Pages', 'Free live hosting', '◆', '#6e40c9'],
+  ['Three.js', '3D rendering in WebGL', '3D', '#222'],
+  ['React Three Fiber', '3D scenes as React components', 'R3F', '#e14a6d'],
+  ['Drei', 'Cameras, text and helpers', 'Dr', '#f08a24'],
+  ['Rapier', 'Physics for balls and throws', 'Rp', '#2a9d8f'],
+  ['Web Audio', 'Sound effects + soundtrack', '♪', '#c0392b'],
+];
+const chips = document.getElementById('chips'), wires = document.getElementById('wires');
+const shot = { l: 610, t: 300, r: 1310, b: 756 };
+STACK.forEach(([name, what, ic, col], i) => {
+  const left = i < 5, row = i % 5;
+  const cy = 215 + row * 140, cx = left ? 90 : 1410;
+  const el = document.createElement('div');
+  el.className = 'chip pop';
+  el.style.cssText = `left:${cx}px;top:${cy - 50}px;--d:${0.9 + i * 0.28}s`;
+  el.innerHTML = `<div class="ic" style="background:${col}">${ic}</div><div><b>${name}</b><span>${what}</span></div>`;
+  chips.appendChild(el);
+  // wire leaves the screen edge and curves out to the chip
+  const sx = left ? shot.l : shot.r, sy = shot.t + 70 + row * 80;
+  const ex = left ? cx + 420 : cx, ey = cy;
+  const mx = (sx + ex) / 2;
+  const d = `M${sx},${sy} C${mx},${sy} ${mx},${ey} ${ex},${ey}`;
+  const delay = 0.6 + i * 0.28;
+  wires.insertAdjacentHTML('beforeend',
+    `<path d="${d}" pathLength="1" style="--d:${delay}s"/>` +
+    `<circle r="7"><animateMotion dur="${2.2 + (i % 3) * 0.4}s" begin="${delay + 0.6}s" repeatCount="indefinite" path="${d}"/></circle>`);
+});
+
+/* ---------- autoplay loop ---------- */
+const slides = [...document.querySelectorAll('.slide')];
+const TIMES = [20000, 20000, 20000, 20000];
+const dots = document.getElementById('dots'), bar = document.getElementById('bar'), corner = document.getElementById('corner');
+slides.forEach(() => dots.appendChild(document.createElement('i')));
+let cur = -1, countTimer;
+
+function show(i) {
+  cur = i;
+  slides.forEach((s, j) => {
+    s.classList.toggle('on', j === i);
+    if (j === i) s.querySelectorAll('.pop, path, .door').forEach(el => { el.style.animation = 'none'; el.offsetWidth; el.style.animation = ''; });
+  });
+  [...dots.children].forEach((d, j) => d.classList.toggle('on', j === i));
+  corner.classList.toggle('hide', slides[i].id === 'play');
+  wires.querySelectorAll('animateMotion').forEach(a => a.beginElement && slides[i].id === 'stack' && a.beginElement());
+
+  clearInterval(countTimer);
+  if (slides[i].id === 'what') {
+    let n = 0; const out = document.getElementById('count'); out.textContent = 0;
+    setTimeout(() => { countTimer = setInterval(() => { out.textContent = ++n; if (n >= 21) clearInterval(countTimer); }, 110); }, 1600);
+  }
+  bar.style.transition = 'none'; bar.style.width = '0'; bar.offsetWidth;
+  bar.style.transition = `width ${TIMES[i]}ms linear`; bar.style.width = '100%';
+  setTimeout(() => show((i + 1) % slides.length), TIMES[i]);
+}
+
+function fit() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  document.getElementById('stage').style.transform = `translate(-50%, -50%) scale(${s})`;
+}
+addEventListener('resize', fit); fit();
+show(0);
+</script>
+</body>
+</html>
