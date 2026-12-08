@@ -256,6 +256,39 @@ const drawExit: Draw = (ctx, w, h) => {
  * Exit door centered on the North wall. It swings open when `solved`.
  * `lock` is drawn on the door near the handle (door-local origin at the handle) and disappears once solved.
  */
+/** The next room seen through an open exit: a warm hallway in one-point perspective with a lit door at the end. */
+const drawNextRoom: Draw = (ctx, w, h) => {
+  const cx = w / 2; const bw = w * 0.42; const bh = h * 0.5; const by = h * 0.3;
+  const back = { l: cx - bw / 2, r: cx + bw / 2, t: by, b: by + bh };
+  const quad = (pts: number[][], fill: string | CanvasGradient) => {
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); pts.slice(1).forEach(([x, y]) => ctx.lineTo(x, y)); ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+  };
+  quad([[0, 0], [w, 0], [back.r, back.t], [back.l, back.t]], '#e9dcc4');
+  const floor = ctx.createLinearGradient(0, h, 0, back.b);
+  floor.addColorStop(0, '#a8774a'); floor.addColorStop(1, '#d9b58a');
+  quad([[0, h], [w, h], [back.r, back.b], [back.l, back.b]], floor);
+  const side = (x0: number, x1: number) => { const g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, '#d8c7a6'); g.addColorStop(1, '#f2e6cf'); return g; };
+  quad([[0, 0], [back.l, back.t], [back.l, back.b], [0, h]], side(0, back.l));
+  quad([[w, 0], [back.r, back.t], [back.r, back.b], [w, h]], side(w, back.r));
+  ctx.fillStyle = '#fbf3e2'; ctx.fillRect(back.l, back.t, bw, bh);
+  // Floor boards
+  ctx.strokeStyle = '#8a5f3a55'; ctx.lineWidth = Math.max(1, w * 0.006);
+  for (let i = 1; i < 6; i += 1) { const fx = (i / 6) * w; const bx = back.l + (i / 6) * bw; ctx.beginPath(); ctx.moveTo(fx, h); ctx.lineTo(bx, back.b); ctx.stroke(); }
+  // Ceiling lights
+  ctx.fillStyle = '#fffbe8';
+  [0.12, 0.2].forEach((k) => { const y = k * h; const half = (w / 2) * (1 - k / 0.3 * 0.55) * 0.35; ctx.fillRect(cx - half, y, half * 2, h * 0.012); });
+  // The next door, lit and waiting
+  const dw = bw * 0.36; const dh = bh * 0.72;
+  ctx.fillStyle = '#5a3d2a'; ctx.fillRect(cx - dw / 2 - w * 0.012, back.b - dh - w * 0.012, dw + w * 0.024, dh + w * 0.012);
+  const glow = ctx.createLinearGradient(0, back.b - dh, 0, back.b);
+  glow.addColorStop(0, '#fff6d8'); glow.addColorStop(1, '#ffd98a');
+  ctx.fillStyle = glow; ctx.fillRect(cx - dw / 2, back.b - dh, dw, dh);
+  // Soft light falling into the room
+  const fall = ctx.createRadialGradient(cx, h, 0, cx, h, h * 0.7);
+  fall.addColorStop(0, '#fff3d044'); fall.addColorStop(1, '#fff3d000');
+  ctx.fillStyle = fall; ctx.fillRect(0, 0, w, h);
+};
+
 export function ExitDoor({ solved, color = '#5d7086', frame = '#39434f', lock, x = 0, bar = true }: { solved: boolean; color?: string; frame?: string; lock?: ReactNode; x?: number; bar?: boolean }) {
   const door = useRef<Group>(null);
   const game = useGameContext();
@@ -268,16 +301,19 @@ export function ExitDoor({ solved, color = '#5d7086', frame = '#39434f', lock, x
   return (
     <OnWall dir="North">
       <group position={[x, 0, 0]} userData={{ exitDoor: true }}>
-        {/* The doorway: once open, clicking it brings back the "next door / menu" choice. */}
+        {/* Through the doorway: a glimpse of the next room (a lit hallway). It sits in front of the wall's
+            lower band and chair rail, so the opening never shows this room's wall carrying on behind it. */}
+        <Picture draw={drawNextRoom} position={[0, 1.25, 0.06]} width={1.3} height={2.5} basic resolution={200} />
+        {/* Click target for the open doorway: brings back the "next door / menu" choice. */}
         <mesh
-          position={[0, 1.25, 0.004]}
+          position={[0, 1.25, 0.065]}
           userData={{ noShadow: true }}
           onClick={(e) => { if (!solved) return; e.stopPropagation(); game?.setShowComplete(true); }}
           onPointerOver={() => { if (solved) document.body.style.cursor = 'pointer'; }}
           onPointerOut={() => { document.body.style.cursor = ''; }}
         >
           <planeGeometry args={[1.3, 2.5]} />
-          <meshStandardMaterial color="#fff1cf" emissive="#fff1cf" emissiveIntensity={solved ? 3 : 0.6} toneMapped={false} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
         {([[-0.72, 1.3, 0.14, 2.62], [0.72, 1.3, 0.14, 2.62], [0, 2.58, 1.58, 0.14]] as const).map(([fx, fy, w, h], i) => (
           <Box key={i} size={[w, h, 0.14]} position={[fx, fy, 0.05]} color={frame} metal={0.5} rough={0.4} radius={0.015} />
@@ -334,23 +370,86 @@ export function PanelMesh({ color = '#20262e', screen = '#3ad27a' }: { color?: s
   );
 }
 
+/* A classic black-and-white ball: 12 pentagons centered on an icosahedron's corners, painted flat. */
+const PHI = (1 + Math.sqrt(5)) / 2;
+const ICOSA = [[0, 1, PHI], [0, 1, -PHI], [0, -1, PHI], [0, -1, -PHI], [1, PHI, 0], [1, -PHI, 0], [-1, PHI, 0], [-1, -PHI, 0], [PHI, 0, 1], [PHI, 0, -1], [-PHI, 0, 1], [-PHI, 0, -1]]
+  .map((v) => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; });
+const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const NEIGHBORS = ICOSA.map((c) => ICOSA.filter((n) => n !== c && dot(c, n) > 0.4));
+const PENTAGON = 0.34; // circumradius, as the sine of the angle from the pentagon's center
+const SEAM = 0.018;
+
+function soccerShade(v: number[]) {
+  let best = 0;
+  for (let i = 1; i < ICOSA.length; i += 1) if (dot(v, ICOSA[i]) > dot(v, ICOSA[best])) best = i;
+  const c = ICOSA[best];
+  const cv = dot(c, v);
+  const p = [v[0] - c[0] * cv, v[1] - c[1] * cv, v[2] - c[2] * cv];
+  const pl = Math.hypot(p[0], p[1], p[2]);
+  // Angle to the nearest pentagon corner; the corners point at the neighboring pentagons.
+  let nearest = -1;
+  for (const n of NEIGHBORS[best]) {
+    const nc = dot(c, n);
+    const q = [n[0] - c[0] * nc, n[1] - c[1] * nc, n[2] - c[2] * nc];
+    nearest = Math.max(nearest, pl ? dot(p, q) / (pl * Math.hypot(q[0], q[1], q[2])) : 1);
+  }
+  const off = Math.acos(Math.min(1, nearest));
+  const edge = pl * Math.cos(Math.PI / 5 - off) - PENTAGON * Math.cos(Math.PI / 5);
+  if (edge < -SEAM / 2) return 0; // pentagon
+  if (edge < SEAM / 2) return 1; // seam around it
+  // Seams between two hexagons run along the line joining neighboring pentagons.
+  for (const n of NEIGHBORS[best]) {
+    const axis = [c[1] * n[2] - c[2] * n[1], c[2] * n[0] - c[0] * n[2], c[0] * n[1] - c[1] * n[0]];
+    const al = Math.hypot(axis[0], axis[1], axis[2]);
+    if (Math.abs(dot(v, axis) / al) < SEAM / 2 && dot(v, n) > 0.5 && cv > 0.5) return 1;
+  }
+  return 2;
+}
+
+let soccerImage: ImageData | null = null;
+const drawSoccer: Draw = (ctx, w, h) => {
+  // Rooms have many soccer balls: paint the pattern once and reuse it.
+  if (soccerImage && soccerImage.width === w && soccerImage.height === h) { ctx.putImageData(soccerImage, 0, 0); return; }
+  const image = ctx.createImageData(w, h);
+  const colors = [[24, 24, 26], [120, 124, 130], [246, 247, 245]];
+  for (let row = 0; row < h; row += 1) {
+    const theta = (Math.PI * (row + 0.5)) / h;
+    for (let col = 0; col < w; col += 1) {
+      const phi = (2 * Math.PI * (col + 0.5)) / w;
+      // Same mapping as three's SphereGeometry, so the pattern wraps without stretching.
+      const v = [-Math.cos(phi) * Math.sin(theta), Math.cos(theta), Math.sin(phi) * Math.sin(theta)];
+      const [r, g, b] = colors[soccerShade(v)];
+      const k = (row * w + col) * 4;
+      image.data[k] = r; image.data[k + 1] = g; image.data[k + 2] = b; image.data[k + 3] = 255;
+    }
+  }
+  soccerImage = image;
+  ctx.putImageData(image, 0, 0);
+};
+
+function SoccerSkin({ radius }: { radius: number }) {
+  const texture = useCanvasTexture(drawSoccer, 512, 256);
+  return (
+    <mesh>
+      <sphereGeometry args={[radius, 40, 28]} />
+      <meshStandardMaterial map={texture} roughness={0.45} />
+    </mesh>
+  );
+}
+
 export function Ball({ position, color = '#d9692b', radius = 0.12, kind = 'plain' }: { position: Vec3; color?: string; radius?: number; kind?: 'plain' | 'basket' | 'soccer' | 'tennis' }) {
   return (
     <group position={position}>
-      <mesh>
-        <sphereGeometry args={[radius, 32, 24]} />
-        {kind === 'basket' ? <Mat surface="leather" color={color} /> : <meshStandardMaterial color={color} roughness={kind === 'tennis' ? 0.95 : 0.45} />}
-      </mesh>
+      {kind === 'soccer' ? <SoccerSkin radius={radius} /> : (
+        <mesh>
+          <sphereGeometry args={[radius, 32, 24]} />
+          {kind === 'basket' ? <Mat surface="leather" color={color} /> : <meshStandardMaterial color={color} roughness={kind === 'tennis' ? 0.95 : 0.45} />}
+        </mesh>
+      )}
       {kind === 'basket' && [0, Math.PI / 2].map((r) => (
         <mesh key={r} rotation={[0, r, 0]}><torusGeometry args={[radius * 1.003, radius * 0.025, 6, 48]} /><meshStandardMaterial color="#1b1b1b" /></mesh>
       ))}
       {kind === 'basket' && <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[radius * 1.003, radius * 0.025, 6, 48]} /><meshStandardMaterial color="#1b1b1b" /></mesh>}
-      {kind === 'soccer' && [[0, 1, 0], [0.9, 0.3, 0.3], [-0.9, 0.3, 0.3], [0.5, -0.8, 0.3], [-0.5, -0.8, 0.3], [0, 0.2, 1], [0, -0.3, -1]].map(([x, y, z], i) => (
-        <mesh key={i} position={[x * radius * 0.92, y * radius * 0.92, z * radius * 0.92]}>
-          <sphereGeometry args={[radius * 0.28, 10, 8]} />
-          <meshStandardMaterial color="#111" roughness={0.5} />
-        </mesh>
-      ))}
       {kind === 'tennis' && <mesh rotation={[0.6, 0, 0]}><torusGeometry args={[radius * 1.002, radius * 0.04, 6, 48]} /><meshStandardMaterial color="#f7f7f0" /></mesh>}
     </group>
   );

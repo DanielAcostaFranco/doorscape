@@ -12,7 +12,7 @@ The game has 21 doors. Each team member owns 4 of them, and door 21, the final d
 | `brynlee/` | Brynlee | 03 The Trophy Room · 08 Retro Console · 13 Penalty Shootout · 18 The Color Cube |
 | `andrew/` | Andrew | 04 The Arcade · 07 The Tactics Board · 14 The Tilt Maze · 17 Jersey Numbers |
 | `boston/` | Boston | 05 The Weight Room · 06 Roll the Dice · 15 The Boxing Ring · 16 Checkmate |
-| `team/` | Everyone | 21 The House at the End (final door) |
+| `team/` | Everyone | 21 The Midnight Fair (final door) |
 
 - **`registry.ts`** maps each door ID (`/doors/<id>`) to its room.
 - **Shared engine:** `src/game/rooms/daniel-theme/` holds the camera, the interactions, the props and the furniture. Import from it; don't copy it.

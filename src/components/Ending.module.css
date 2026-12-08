@@ -1,0 +1,285 @@
+.stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%, #1b2a4a 0%, #0a0f1d 60%, #05070d 100%);
+  color: #f6f1e4;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+.eyebrow {
+  margin: 0;
+  color: #ffd34d;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+}
+
+.note { margin: 0; color: #c9d3e6; font-size: 16px; }
+
+/* ---------- Act 1: the door ---------- */
+
+.doorScene {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 26px;
+  transition: opacity 600ms ease, transform 2200ms cubic-bezier(.6, 0, .4, 1);
+}
+.doorCaption {
+  margin: 0;
+  color: #ffd34d;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  opacity: 0;
+  animation: rise 700ms 200ms ease forwards;
+}
+.doorway {
+  position: relative;
+  width: min(34vw, 260px);
+  aspect-ratio: 1 / 1.9;
+  perspective: 900px;
+  border: 10px solid #c9a227;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  box-shadow: 0 0 60px #ffd34d44, inset 0 0 30px #000;
+  background: #05070d;
+}
+.light {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 60%, #fffbe8 0%, #ffe28a 35%, #ffb43033 70%, transparent 100%);
+  opacity: 0;
+  animation: glow 1400ms 1500ms ease forwards;
+}
+.leaf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background: linear-gradient(180deg, #7a1f2b, #5a1420);
+  box-shadow: inset 0 0 0 6px #4a0f19;
+  animation: swing 1500ms 1500ms cubic-bezier(.5, 0, .2, 1) forwards;
+}
+.leaf span {
+  position: absolute;
+  top: 52%;
+  width: 10px;
+  height: 34px;
+  border-radius: 5px;
+  background: #ffd34d;
+  box-shadow: 0 0 10px #ffd34d88;
+}
+.leafLeft { left: 0; transform-origin: left center; }
+.leafLeft span { right: 12px; }
+.leafRight { right: 0; transform-origin: right center; --dir: -1; }
+.leafRight span { left: 12px; }
+.leafLeft { --dir: 1; }
+
+.flash {
+  position: absolute;
+  inset: 0;
+  background: #fff6d6;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Into the light: zoom through the doorway, then flash. */
+.act_party .doorScene,
+.act_recap .doorScene,
+.act_credits .doorScene { transform: scale(9); opacity: 0; pointer-events: none; }
+.act_party .flash { animation: flash 900ms ease forwards; }
+
+/* ---------- Act 2: the champion ---------- */
+
+.fireworks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.party {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  transition: transform 900ms cubic-bezier(.5, 0, .2, 1);
+}
+.act_recap .party, .act_credits .party { transform: translateY(-34vh) scale(0.6); }
+.act_credits .party { opacity: 0; transition: transform 900ms, opacity 600ms; }
+
+.trophy {
+  font-size: clamp(70px, 14vw, 130px);
+  line-height: 1;
+  filter: drop-shadow(0 0 30px #ffd34d99);
+  animation: trophy 1100ms cubic-bezier(.3, 1.6, .5, 1) both, bob 2600ms 1100ms ease-in-out infinite;
+}
+.title { margin: 0; display: grid; line-height: 0.95; text-transform: uppercase; }
+.title span {
+  font-size: clamp(22px, 4vw, 38px);
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: #e9eef8;
+  animation: rise 700ms 300ms ease both;
+}
+.title strong {
+  font-size: clamp(54px, 12vw, 128px);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, #fff6cf 0%, #ffd34d 45%, #c98a12 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 6px 0 #5a3a00) drop-shadow(0 0 30px #ffd34d66);
+  animation: slam 800ms 450ms cubic-bezier(.3, 1.5, .5, 1) both;
+}
+.rank {
+  margin: 8px 0 0;
+  display: inline-grid;
+  gap: 2px;
+  padding: 10px 26px;
+  border: 2px solid #ffd34d;
+  border-radius: 999px;
+  background: #0d1424cc;
+  font-size: clamp(18px, 3vw, 26px);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  animation: rise 700ms 900ms ease both;
+}
+.rank span { color: #ffd34d; font-size: 11px; letter-spacing: 0.3em; font-weight: 800; }
+
+.eyebrow { animation: rise 600ms 150ms ease both; }
+
+/* ---------- Act 3: the recap ---------- */
+
+.recap {
+  position: absolute;
+  left: 50%;
+  top: 61%;
+  transform: translate(-50%, -50%);
+  width: min(920px, 92vw);
+  display: grid;
+  gap: 22px;
+  justify-items: center;
+  transition: opacity 600ms ease, transform 900ms ease;
+}
+.act_credits .recap { opacity: 0; transform: translate(-50%, -60%); pointer-events: none; }
+.recap .note { animation: rise 600ms ease both; }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%; }
+.card {
+  display: grid;
+  gap: 4px;
+  padding: 16px 10px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #16213b, #0e1628);
+  border: 1px solid #ffd34d44;
+  box-shadow: 0 10px 30px #0008;
+  animation: pop 600ms cubic-bezier(.3, 1.5, .5, 1) both;
+}
+.card b { font-size: clamp(24px, 4vw, 36px); font-weight: 900; color: #ffd34d; font-variant-numeric: tabular-nums; }
+.card span { font-size: 12px; color: #aab6cc; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 700; }
+
+.road { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.stop {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 900;
+  background: #2a3550;
+  color: #fff;
+  border: 2px solid #3d4c70;
+  animation: light 500ms ease both;
+}
+.gold { background: #ffd34d; color: #3a2a00; border-color: #fff1b0; box-shadow: 0 0 12px #ffd34d88; }
+.silver { background: #d5dbe6; color: #26303f; border-color: #f2f5fa; }
+.bronze { background: #cd8a4a; color: #2a1606; border-color: #f0b98a; }
+.finalStop { width: 42px; height: 42px; font-size: 20px; background: #6b3a8a; border-color: #ffd34d; box-shadow: 0 0 16px #b46bff88; }
+
+/* ---------- Act 4: credits ---------- */
+
+.credits {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  padding: 0 0 36px;
+}
+.roll {
+  align-self: center;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  animation: roll 2200ms cubic-bezier(.2, .7, .3, 1) both;
+}
+.roll h2 { margin: 18px 0 4px; font-size: clamp(26px, 5vw, 44px); font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; color: #fff; }
+.roll h2:last-child { color: #ffd34d; }
+.creditLine { margin: 0; display: grid; gap: 2px; }
+.creditLine strong { font-size: 22px; font-weight: 900; letter-spacing: 0.04em; }
+.creditLine span { font-size: 13px; color: #aab6cc; letter-spacing: 0.1em; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; animation: rise 700ms 1200ms ease both; }
+.primary, .secondary {
+  padding: 13px 24px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  cursor: pointer;
+}
+.primary { background: #ffd34d; color: #2a1d00; border: none; box-shadow: 0 6px 0 #a87a00, 0 10px 30px #ffd34d55; }
+.primary:hover { transform: translateY(-1px); }
+.secondary { background: transparent; color: #f6f1e4; border: 2px solid #f6f1e466; }
+.secondary:hover { border-color: #ffd34d; color: #ffd34d; }
+
+.skip {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid #ffffff33;
+  background: #0d1424aa;
+  color: #c9d3e6;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---------- Not finished yet ---------- */
+
+.locked { align-content: center; gap: 14px; }
+.lockedTitle { margin: 0; font-size: clamp(40px, 8vw, 80px); font-weight: 900; text-transform: uppercase; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes glow { to { opacity: 1; } }
+@keyframes swing { to { transform: rotateY(calc(var(--dir) * -105deg)); } }
+@keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes trophy { from { opacity: 0; transform: translateY(-60vh) rotate(-20deg); } to { opacity: 1; transform: none; } }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes slam { from { opacity: 0; transform: scale(2.4); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: scale(0.6) translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes light { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: none; } }
+@keyframes roll { from { opacity: 0; transform: translateY(40vh); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 640px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .recap { top: 60%; }
+  .stop { width: 28px; height: 28px; font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage *, .stage *::before, .stage *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
+}

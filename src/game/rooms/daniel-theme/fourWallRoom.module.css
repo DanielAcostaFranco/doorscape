@@ -36,7 +36,7 @@
 .menuActions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
 .primary { padding: 10px 18px; border-radius: 6px; border: none; background: #f08a3c; color: #141c28; font-weight: 700; font-size: 14px; }
 .primary:hover { background: #ffa25c; }
-.secondary { padding: 10px 16px; border-radius: 6px; border: 1px solid #ffffff2a; color: #f3ede3; font-size: 14px; }
+.secondary { background: none; font-family: inherit; cursor: pointer; padding: 10px 16px; border-radius: 6px; border: 1px solid #ffffff2a; color: #f3ede3; font-size: 14px; }
 .secondary:hover { border-color: #f08a3c; }
 
 @media (max-width: 700px) {
@@ -61,6 +61,8 @@
 .settings { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; color: #c3ccd8; }
 .settings input { accent-color: #f08a3c; margin-right: 4px; }
 .volume { margin-top: 14px; }
+.stylePicker { display: flex; align-items: center; gap: 8px; }
+.stylePicker select { padding: 4px 8px; border-radius: 6px; border: 1px solid #ffffff33; background: #0d1520; color: #f3ede3; font: inherit; }
 .controls { margin: 12px 0 0; font-size: 11px; color: #8592a5; }
 .whiteout { position: fixed; inset: 0; z-index: 30; background: #fff8e6; animation: whiteIn 1.2s ease-in forwards; pointer-events: none; }
 @keyframes whiteIn { from { opacity: 0; } to { opacity: 1; } }
