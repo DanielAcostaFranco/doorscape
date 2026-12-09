@@ -1,6 +1,6 @@
 # DoorScape cheat sheet: how to clear every door
 
-The game has **21 doors**: the 20 Sports & Games doors (`/doors/daniel-01` … `/doors/daniel-20`) plus the final door, **Door 21 · The Midnight Fair** (`/doors/daniel-21`), which opens after door 20.
+The game has **21 doors**: the 20 Sports & Games doors (`/doors/1` … `/doors/20`) plus the final door, **Door 21 · The Midnight Fair** (`/doors/21`), which opens after door 20.
 
 > While running `pnpm dev`, door locks are off, so any door can be opened directly. A production build makes you clear them in order.
 

@@ -12,6 +12,7 @@ import { CoachBubble, HoldMeter, InventoryBar, Timer, TitleCard, ToolBar } from 
 import { setQuality, useQuality } from './engine/stage';
 import { focusStore, INITIAL_VIEW, useStore, viewStore } from './engine/store';
 import type { RoomObject, RoomWall } from './types';
+import { restartRoom } from '@/components/RestartableRoom';
 import styles from './fourWallRoom.module.css';
 
 const Stage = dynamic(() => import('./engine/stage'), { ssr: false });
@@ -167,6 +168,7 @@ export function FourWallRoom({ game, walls, objects, scene, onSelectObject, insp
             <div className={styles.menuActions}>
               <button ref={resumeButton} type="button" data-hud-menu="primary" className={styles.primary} onClick={() => setMenuOpen(false)}>Resume</button>
               <button type="button" data-hud-menu="secondary" className={styles.secondary} onClick={() => { setMenuOpen(false); setTutorialOpen(true); }}>How to play</button>
+              <button type="button" data-hud-menu="secondary" className={styles.secondary} onClick={() => { setMenuOpen(false); restartRoom(); }}>Restart door</button>
               <Link href={exitHref} data-hud-menu="secondary" className={styles.secondary}>Leave room</Link>
             </div>
           </div>
