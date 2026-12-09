@@ -1,34 +1,556 @@
 'use client';
 
-import { useState } from 'react';
-import { hints, objects, SOLUTION, SYMBOLS, walls, type SymbolId } from '@/doors/boston/door-06/room';
-import { Interactive } from '@/game/rooms/daniel-theme/engine/interact';
-import { Box, ExitDoor, Framed, OnWall, RoomLights, RoomShell, Sign, Table, type Palette } from '@/game/rooms/daniel-theme/kit';
-import { Books, DeskLamp, Rug, Shelf } from '@/game/rooms/daniel-theme/props';
+import { useFrame } from '@react-three/fiber';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { Group, MeshBasicMaterial } from 'three';
+import type { DanielDoor } from '@/content/themes/daniel-theme/doors';
+import { Candle, Gramophone } from '@/doors/team/door-21/decor';
 import { PuzzleRoom, usePuzzle } from '@/game/rooms/daniel-theme/PuzzleRoom';
+import { sfx } from '@/game/rooms/daniel-theme/engine/audio';
+import { focusOn, Interactive, Label, Openable } from '@/game/rooms/daniel-theme/engine/interact';
+import type { NotePaper } from '@/game/rooms/daniel-theme/engine/note';
+import {
+  Box, ExitDoor, Framed, OnWall, Picture, RoomLights, RoomShell, Sign, Table, type Palette, type Vec3,
+} from '@/game/rooms/daniel-theme/kit';
+import { Books, Crate, Rug } from '@/game/rooms/daniel-theme/props';
+import type { Draw } from '@/game/rooms/daniel-theme/canvasTexture';
 import ui from '@/game/rooms/daniel-theme/ui.module.css';
+import {
+  door, drawerId, hints, keepsakeId, keepsakeIds, keepsakes, legacyDoor, makeSeance, matchesSeance,
+  objective, objects, photoId, spirits, stationId, stations, walls, type Keepsake,
+} from './room';
 
-const palette: Palette = { wall: '#201a2a', line: '#43334d', band: '#0e0b12', stripe: '#9975ad', floor: '#16121b', ceiling: '#1b1522', pattern: 'panels', wallSurface: 'plaster', bandSurface: 'wood' };
+const palette: Palette = {
+  wall: '#d8d0d5', line: '#b9aeb8', band: '#463746', stripe: '#9b789e',
+  floor: '#4a3d43', ceiling: '#c8bdc5', pattern: 'panels',
+  wallSurface: 'plaster', bandSurface: 'wood', floorSurface: 'wood',
+};
+const brass = '#b38b55';
+const wood = '#4b2e3a';
+const linen = '#e8d8bd';
+const par: [number, number] = [150, 360];
+const noteIds = new Set(['lenora', 'desk-notes', 'phonograph', ...spirits.map(photoId)]);
 
-function Scene({ solved, sequence }: { solved: boolean; sequence: SymbolId[] }) {
-  return <>
-    <RoomLights color="#bca0db" intensity={13} /><RoomShell palette={palette} floorDecor={<Rug position={[0, 0, 0]} size={[3.2, 2.4]} color="#24192d" border="#805b8f" />} /><ExitDoor solved={solved} color="#100c15" frame="#9975ad" />
-    <OnWall dir="North"><Sign lines={['THE LAST SEANCE', solved ? 'THE SPIRIT REMEMBERS' : 'DO NOT SPEAK']} position={[0, 2.65, 0.03]} width={2.5} height={0.65} bg="#100c15" fg="#cfb9d8" font="Georgia" /></OnWall>
-    <OnWall dir="West"><Table position={[0, 0, 0.9]} size={[2.5, 1.2]} color="#30202d" surface="wood" /><Interactive id="symbols" position={[0, 1.1, 0.55]}><Framed position={[0, 0, 0]} width={2.2} height={1.0} color="#6f4c63"><Sign lines={[...sequence, 'THE ORDER OF THE DEAD']} position={[0, 0, 0.02]} width={2.0} height={0.9} bg="#17111c" fg="#c9a9d5" font="Georgia" /></Framed></Interactive></OnWall>
-    <OnWall dir="East"><Box size={[2.8, 2.5, 0.08]} position={[0, 1.4, 0.05]} color="#141017" /><Shelf position={[-1.4, 0.55, 0.1]} width={1.0}><Books position={[-0.35, 0, -0.05]} count={7} seed={11} /></Shelf><Interactive id="photographs" position={[0.8, 1.7, 0.08]}><Sign lines={['EYE', 'BELL', 'CROW', 'KEY']} position={[0, 0, 0]} width={1.0} height={1.5} bg="#e3d8d0" fg="#261a28" font="Courier New" /></Interactive><DeskLamp position={[1.7, 0.6, 0.3]} on={!solved} /></OnWall>
-    <OnWall dir="South"><Interactive id="bell" position={[0, 0, 0.5]}><Box size={[1.3, 0.8, 0.7]} position={[0, 0.6, 0]} color="#3c2837" surface="wood" radius={0.03} /><Sign lines={['THE BELL', 'REMEMBERS']} position={[0, 1.35, 0.03]} width={1.4} height={0.45} bg="#1b1118" fg="#b78dbb" font="Georgia" /></Interactive></OnWall>
-  </>;
+type Inspect = (id: string) => void;
+
+function Target({ id, position, inspect, focus, children }: {
+  id: string; position: Vec3; inspect: Inspect; focus?: [number, number]; children: ReactNode;
+}) {
+  const anchor = useRef<Group>(null);
+
+  return (
+    <Interactive
+      id={id}
+      position={position}
+      focus={focus}
+      onSelect={inspect}
+      onUse={() => {
+        if (focus && anchor.current) focusOn(id, anchor.current, focus);
+        inspect(id);
+        return true;
+      }}
+    >
+      <group ref={anchor}>{children}</group>
+    </Interactive>
+  );
 }
 
-export default function SeanceSequence() {
-  const puzzle = usePuzzle(6, { par: [120, 300], coachIntro: 'The séance is still active. Recover the spirit\'s memory before it chooses one for you.' });
-  const [sequence, setSequence] = useState<SymbolId[]>([]);
-  const press = (symbol: SymbolId) => {
-    const next = [...sequence, symbol]; setSequence(next);
-    if (next.length === SOLUTION.length) {
-      if (next.join('|') === SOLUTION.join('|')) puzzle.solve();
-      else { puzzle.fail('The bell screams. That memory is false; the sigils reset.'); setSequence([]); }
-    }
+function HitBox({ size, position }: { size: Vec3; position?: Vec3 }) {
+  return (
+    <mesh position={position} userData={{ noShadow: true }}>
+      <boxGeometry args={size} />
+      <meshBasicMaterial visible={false} />
+    </mesh>
+  );
+}
+
+function BrassDisk({ position, radius = 0.14 }: { position: Vec3; radius?: number }) {
+  return (
+    <mesh position={position}>
+      <cylinderGeometry args={[radius, radius + 0.018, 0.045, 28]} />
+      <meshStandardMaterial color={brass} roughness={0.58} />
+    </mesh>
+  );
+}
+
+function Bell({ color = '#c6bdac' }: { color?: string }) {
+  return (
+    <>
+      <mesh position={[0, 0.081, 0]}>
+        <cylinderGeometry args={[0.073, 0.127, 0.14, 24]} />
+        <meshStandardMaterial color={color} roughness={0.42} />
+      </mesh>
+      <mesh position={[0, 0.175, 0]}>
+        <sphereGeometry args={[0.026, 12, 8]} />
+        <meshStandardMaterial color={color} />
+      </mesh>
+    </>
+  );
+}
+
+function KeepsakeModel({ item }: { item: Keepsake }) {
+  switch (item) {
+    case 'bell':
+      return <Bell />;
+    case 'eye':
+      return (
+        <group position={[0, 0.098, 0]}>
+          <mesh scale={[1.25, 0.93, 0.82]}>
+            <sphereGeometry args={[0.1, 24, 16]} />
+            <meshStandardMaterial color="#e1d9c5" roughness={0.25} />
+          </mesh>
+          <mesh position={[0, 0, 0.074]}>
+            <sphereGeometry args={[0.044, 20, 12]} />
+            <meshStandardMaterial color="#295963" roughness={0.27} />
+          </mesh>
+          <mesh position={[0, 0, 0.111]}>
+            <sphereGeometry args={[0.018, 12, 8]} />
+            <meshStandardMaterial color="#25252b" />
+          </mesh>
+        </group>
+      );
+    case 'key':
+      return (
+        <group position={[0, 0.13, 0.01]} rotation={[0, 0, -0.34]}>
+          <mesh position={[0, 0.077, 0]}>
+            <torusGeometry args={[0.052, 0.016, 10, 24]} />
+            <meshStandardMaterial color={brass} roughness={0.42} />
+          </mesh>
+          <Box size={[0.026, 0.15, 0.032]} position={[0, -0.035, 0]} color={brass} />
+          <Box size={[0.061, 0.025, 0.032]} position={[0.022, -0.09, 0]} color={brass} />
+        </group>
+      );
+    case 'figurine':
+      return (
+        <group rotation={[0, 0.4, 0]}>
+          <mesh position={[-0.014, 0.09, 0]} scale={[1.22, 0.86, 0.58]}>
+            <sphereGeometry args={[0.095, 16, 12]} />
+            <meshStandardMaterial color="#3a303a" />
+          </mesh>
+          <mesh position={[0.068, 0.163, 0]}>
+            <sphereGeometry args={[0.054, 14, 10]} />
+            <meshStandardMaterial color="#423441" />
+          </mesh>
+          <mesh position={[0.135, 0.162, 0]} rotation={[0, 0, -Math.PI / 2]}>
+            <coneGeometry args={[0.027, 0.08, 10]} />
+            <meshStandardMaterial color="#514352" />
+          </mesh>
+          <Box size={[0.11, 0.032, 0.052]} position={[-0.113, 0.055, 0]} rotation={[0, 0, 0.2]} color="#372d37" />
+        </group>
+      );
+  }
+}
+
+function drawPortrait(back: string, coat: string, hair: string, style: number): Draw {
+  return (ctx, width, height) => {
+    ctx.save();
+    ctx.scale(width / 100, height / 130);
+    ctx.fillStyle = back;
+    ctx.fillRect(0, 0, 100, 130);
+    const ellipse = (x: number, y: number, rx: number, ry: number, color: string) => {
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    };
+    ellipse(50, 116, 40, 37, coat);
+    ellipse(50, 53, 22, 28, hair);
+    ellipse(51, 61, 15, 22, '#c6a183');
+    ellipse(45, 53, 12, 11, hair);
+    if (style % 2) ellipse(57, 29, 11, 10, hair);
+    ellipse(47, 61, 1.8, 1.1, '#3b2928');
+    ellipse(57, 61, 1.8, 1.1, '#3b2928');
+    ellipse(53, 73, 3.8, 1.1, '#8b544c');
+    ellipse(51, 91, 4.4, 5.6, '#d7b97a');
+    ctx.strokeStyle = '#d9bb8b88';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(3, 3, 94, 124);
+    ctx.restore();
   };
-  return <PuzzleRoom puzzle={puzzle} walls={walls} objects={objects} objective={objective} hints={hints} par={[120, 300]} successText="Eye, bell, crow, key. The séance circle goes dark and the spirit releases the door." scene={<Scene solved={puzzle.solved} sequence={sequence} />} widgets={{ symbols: () => <><p style={{ fontSize: 13 }}>Sequence: {sequence.join('  ') || 'none'}</p><div className={ui.row}>{SYMBOLS.map((symbol) => <button key={symbol} type="button" className={ui.tile} onClick={() => press(symbol)}>{symbol}</button>)}</div><button type="button" className={ui.primary} onClick={() => setSequence([])}>Clear sigils</button></> }} />;
+}
+
+const portraits = [
+  drawPortrait('#665451', '#644149', '#312633', 0),
+  drawPortrait('#65535e', '#403440', '#62463d', 1),
+  drawPortrait('#56616a', '#595268', '#372f3c', 1),
+  drawPortrait('#6d6255', '#463a36', '#594135', 0),
+];
+const lenoraPortrait = drawPortrait('#564250', '#593b53', '#332731', 1);
+
+function drawMirror(top: string, bottom: string, reflection: string): Draw {
+  return (ctx, width, height) => {
+    const gradient = ctx.createLinearGradient(0, 0, width, height);
+    gradient.addColorStop(0, top);
+    gradient.addColorStop(1, bottom);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = reflection;
+    ctx.beginPath();
+    ctx.moveTo(width * 0.09, 0);
+    ctx.lineTo(width * 0.36, 0);
+    ctx.lineTo(width * 0.13, height);
+    ctx.lineTo(0, height);
+    ctx.lineTo(0, height * 0.56);
+    ctx.fill();
+    ctx.strokeStyle = '#af8b5b';
+    ctx.strokeRect(3, 3, width - 6, height - 6);
+  };
+}
+const closedMirror = drawMirror('#41404d', '#1e1c29', '#8c849626');
+const openMirror = drawMirror('#525975', '#26273a', '#aabaf04a');
+
+function MirrorGlass({ revealed, lines }: { revealed: boolean; lines: string[] }) {
+  const glint = useRef<MeshBasicMaterial>(null);
+  const animate = useRef(false);
+
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => { animate.current = !preference.matches; };
+    update();
+    preference.addEventListener('change', update);
+    return () => preference.removeEventListener('change', update);
+  }, []);
+
+  useFrame(({ clock }) => {
+    if (!glint.current) return;
+    const moment = clock.elapsedTime % 12;
+    glint.current.opacity = animate.current && moment < 1.4 ? 0.17 * Math.sin(Math.PI * moment / 1.4) ** 2 : 0;
+  });
+
+  return (
+    <Framed position={[0, 0, 0]} width={1.13} height={0.94} color={brass}>
+      <Picture draw={revealed ? openMirror : closedMirror} position={[0, 0, 0.02]} width={1.08} height={0.9} basic />
+      <mesh position={[0, 0, 0.025]}>
+        <planeGeometry args={[1.06, 0.88]} />
+        <meshBasicMaterial ref={glint} color="#b1c9ed" transparent opacity={0} depthWrite={false} />
+      </mesh>
+      <Label text={lines.join('\n')} position={[0, 0, 0.029]} width={0.96} size={0.112} color={revealed ? '#eee5ff' : '#e2d6d7'} font="Georgia" />
+    </Framed>
+  );
+}
+
+function Portrait({ draw, caption, width = 0.49 }: { draw: Draw; caption: string; width?: number }) {
+  return (
+    <Framed position={[0, 0, 0]} width={width} height={width * 1.49} color="#624655">
+      <Picture draw={draw} position={[0, width * 0.10, 0.015]} width={width * 0.94} height={width * 1.24} />
+      <Sign lines={[caption]} position={[0, -width * 0.64, 0.023]} width={width * 0.94} height={width * 0.24} fg="#382632" bg={linen} font="Georgia" basic />
+    </Framed>
+  );
+}
+
+function Candlestick({ position, height }: { position: Vec3; height: number }) {
+  return (
+    <group position={position}>
+      <BrassDisk position={[0, 0.023, 0]} radius={0.082} />
+      <Candle position={[0, 0.045, 0]} height={height} />
+    </group>
+  );
+}
+
+function Drawers({ inspect, opened, collected }: {
+  inspect: Inspect; opened: readonly Keepsake[]; collected: readonly Keepsake[];
+}) {
+  return (
+    <group position={[0.78, 0, 0]}>
+      <Box size={[1.31, 1.77, 0.48]} position={[0, 0.885, 0.25]} color={wood} surface="wood" radius={0.032} />
+      <Box size={[1.43, 0.085, 0.6]} position={[0, 1.8, 0.27]} color="#694454" surface="wood" radius={0.024} />
+      {keepsakeIds.map((item, index) => (
+        <group key={item} position={[(index % 2 - 0.5) * 0.61, 1.46 - Math.floor(index / 2) * 0.58, 0.5]}>
+          <Openable open={opened.includes(item)} kind="drawer" amount={0.33}>
+            <Target id={drawerId(item)} position={[0, -0.085, 0.048]} inspect={inspect}>
+              <Box size={[0.56, 0.23, 0.085]} position={[0, 0, 0]} color="#754957" surface="wood" radius={0.014} />
+              <Sign lines={[stations[index]]} position={[0, 0.042, 0.048]} width={0.15} height={0.07} bg="#b58a57" fg="#362623" basic />
+              <Box size={[0.17, 0.03, 0.045]} position={[0, -0.04, 0.061]} color={brass} radius={0.01} />
+            </Target>
+            <Box size={[0.53, 0.038, 0.32]} position={[0, -0.045, -0.13]} color="#653e4a" surface="wood" />
+            {opened.includes(item) && !collected.includes(item) && (
+              <Target id={keepsakeId(item)} position={[0, -0.01, -0.041]} inspect={inspect}>
+                <HitBox size={[0.48, 0.22, 0.25]} position={[0, 0.112, 0]} />
+                <KeepsakeModel item={item} />
+              </Target>
+            )}
+          </Openable>
+        </group>
+      ))}
+      <Candlestick position={[-0.38, 1.843, 0.32]} height={0.28} />
+      <Candlestick position={[0.39, 1.843, 0.32]} height={0.2} />
+      <Books position={[-0.09, 1.843, 0.31]} count={3} seed={9} />
+    </group>
+  );
+}
+
+function SouthTable({ inspect, slots }: { inspect: Inspect; slots: readonly (Keepsake | null)[] }) {
+  return (
+    <OnWall dir="South">
+      {spirits.map((guest, index) => (
+        <Target key={guest.name} id={photoId(guest)} position={[(index - 1.5) * 0.68, 2.28, 0.12]} inspect={inspect}>
+          <Portrait draw={portraits[index]} caption={`${guest.name} · ${guest.symbol}`} />
+        </Target>
+      ))}
+      <group position={[0, 0, 1.02]}>
+        <mesh position={[0, 0.82, 0]} scale={[1.53, 1, 0.68]}>
+          <cylinderGeometry args={[1, 0.97, 0.12, 40]} />
+          <meshStandardMaterial color={wood} roughness={0.83} />
+        </mesh>
+        {[-0.93, 0.93].map((x) => (
+          <group key={x} position={[x, 0, 0]}>
+            <mesh position={[0, 0.36, 0]}>
+              <cylinderGeometry args={[0.085, 0.11, 0.76, 16]} />
+              <meshStandardMaterial color={wood} />
+            </mesh>
+            <mesh position={[0, 0.58, 0]} scale={[0.84, 1.3, 0.84]}>
+              <sphereGeometry args={[0.13, 16, 10]} />
+              <meshStandardMaterial color="#6f4b54" />
+            </mesh>
+            <Box size={[0.21, 0.11, 0.73]} position={[0, 0.055, 0]} color={wood} radius={0.045} />
+          </group>
+        ))}
+        <mesh position={[0, 0.886, 0]} scale={[1.29, 1, 0.56]}>
+          <cylinderGeometry args={[1, 1, 0.014, 40]} />
+          <meshStandardMaterial color="#694d69" roughness={1} />
+        </mesh>
+      </group>
+      <Candlestick position={[-1.2, 0.9, 0.66]} height={0.3} />
+      <Candlestick position={[1.2, 0.9, 0.66]} height={0.23} />
+      {stations.map((station, index) => (
+        <Target key={station} id={stationId(index)} position={[(index - 1.5) * 0.61, 0.925, 1.25]} inspect={inspect}>
+          <HitBox size={[0.51, 0.29, 0.41]} position={[0, 0.13, 0.03]} />
+          <BrassDisk position={[0, 0, 0]} radius={0.17} />
+          <Sign lines={[station]} position={[0, -0.014, 0.225]} width={0.24} height={0.1} bg="#9a744c" fg="#241b21" font="Georgia" basic />
+          {slots[index] && <group position={[0, 0.023, 0]}><KeepsakeModel item={slots[index]} /></group>}
+        </Target>
+      ))}
+      <Target id="witness-bell" position={[0, 0.9, 0.66]} inspect={inspect}>
+        <HitBox size={[0.31, 0.24, 0.3]} position={[0, 0.12, 0]} />
+        <BrassDisk position={[0, 0.013, 0]} radius={0.15} />
+        <group position={[0, 0.035, 0]}><Bell color={brass} /></group>
+      </Target>
+      <Table position={[1.72, 0, 0.33]} height={0.92} size={[0.63, 0.61]} color={wood} />
+      <Target id="phonograph" position={[1.72, 0.955, 0.33]} inspect={inspect}>
+        <Gramophone position={[0, 0, 0]} />
+      </Target>
+    </OnWall>
+  );
+}
+
+function WritingDesk({ inspect }: { inspect: Inspect }) {
+  return (
+    <OnWall dir="West">
+      <Framed position={[-0.45, 2.42, 0.07]} width={1.3} height={1.32} color={wood}>
+        <Box size={[1.3, 1.32, 0.095]} position={[0, 0, 0.019]} color="#474552" />
+        <Box size={[0.035, 1.31, 0.04]} position={[0, 0, 0.077]} color="#916a61" />
+        <Box size={[1.29, 0.035, 0.04]} position={[0, 0, 0.077]} color="#916a61" />
+        <Box size={[0.02, 0.58, 0.02]} position={[0.32, 0.29, 0.079]} color="#8f859e" rotation={[0, 0, -0.54]} />
+        {[-0.66, 0.66].map((x) => (
+          <group key={x} position={[x, 0.13, 0.12]} rotation={[0, 0, x * 0.14]}>
+            {[0, 1, 2].map((fold) => <Box key={fold} size={[0.14, 1.32 - fold * 0.14, 0.11]} position={[(fold - 1) * 0.12, fold * 0.07, 0]} color={fold === 1 ? '#764958' : '#684052'} surface="fabric" radius={0.035} />)}
+          </group>
+        ))}
+      </Framed>
+      <Table position={[-0.45, 0, 0.71]} size={[1.71, 0.82]} height={0.84} color={wood} />
+      <Target id="desk-notes" position={[-0.44, 0.93, 0.92]} inspect={inspect}>
+        <Sign lines={['FOLLOW MY JOURNAL', 'I NEVER WROTE ONE']} position={[0, 0, 0]} width={0.62} height={0.38} bg={linen} fg="#4a3043" rotation={[-1.36, 0, 0.08]} font="Georgia" basic />
+      </Target>
+      <Candlestick position={[-1.06, 0.875, 0.62]} height={0.32} />
+      <group position={[0.83, 0, 1.03]}>
+        <Box size={[0.59, 0.53, 0.58]} position={[0, 0.265, 0]} color={wood} radius={0.035} />
+        <Box size={[0.64, 0.14, 0.62]} position={[0, 0.56, 0]} color="#704451" surface="fabric" radius={0.058} />
+        <Box size={[0.58, 0.74, 0.16]} position={[0, 0.96, -0.26]} color="#704451" surface="fabric" radius={0.064} />
+      </group>
+      <group position={[2.02, 0, 0.32]}>
+        <Box size={[1.03, 2.16, 0.5]} position={[0, 1.08, 0]} color={wood} surface="wood" radius={0.026} />
+        {[0.55, 1.12, 1.69].map((y, index) => (
+          <group key={y} position={[0, y, 0.18]}>
+            <Box size={[0.99, 0.07, 0.37]} position={[0, -0.035, 0]} color="#805665" surface="wood" />
+            <group scale={0.78}><Books position={[-0.38, 0, 0]} count={6} seed={index + 24} /></group>
+          </group>
+        ))}
+      </group>
+      <Crate position={[-1.83, 0, 0.42]} size={0.46} color="#684953" />
+    </OnWall>
+  );
+}
+
+function SeanceRoom({ metadata }: { metadata: DanielDoor }) {
+  const [seance] = useState(() => makeSeance());
+  const [mirrorSeen, setMirrorSeen] = useState(false);
+  const [opened, setOpened] = useState<Keepsake[]>([]);
+  const [collected, setCollected] = useState<Keepsake[]>([]);
+  const [slots, setSlots] = useState<(Keepsake | null)[]>(() => stations.map(() => null));
+  const [failed, setFailed] = useState(false);
+  const puzzle = usePuzzle(door.number, { door: metadata, items: keepsakes, par });
+
+  function place(index: number, item: Keepsake) {
+    if (puzzle.solved || slots[index] || !puzzle.inventory.includes(item)) return;
+    setSlots((current) => current.map((object, i) => i === index ? item : object));
+    puzzle.removeItem(item);
+    puzzle.close();
+    setFailed(false);
+  }
+
+  function takeBack(index: number) {
+    const item = slots[index];
+    if (!item || puzzle.solved) return;
+    setSlots((current) => current.map((object, i) => i === index ? null : object));
+    puzzle.addItem(item);
+    puzzle.hold(item);
+    puzzle.close();
+    setFailed(false);
+  }
+
+  function submit() {
+    if (puzzle.solved || puzzle.locked || slots.includes(null)) return;
+    sfx('ding');
+    if (matchesSeance(seance, slots)) {
+      puzzle.solve();
+    } else {
+      puzzle.fail('');
+      setFailed(true);
+    }
+  }
+
+  function inspect(id: string) {
+    const drawer = keepsakeIds.find((item) => drawerId(item) === id);
+    if (drawer) {
+      setOpened((current) => current.includes(drawer) ? current.filter((item) => item !== drawer) : [...current, drawer]);
+      puzzle.close();
+      return true;
+    }
+
+    const keepsake = keepsakeIds.find((item) => keepsakeId(item) === id);
+    if (keepsake && opened.includes(keepsake) && !collected.includes(keepsake)) {
+      setCollected((current) => [...current, keepsake]);
+      puzzle.addItem(keepsake);
+      puzzle.close();
+      return true;
+    }
+
+    if (id === 'mirror') setMirrorSeen(true);
+    const stand = stations.findIndex((_, index) => stationId(index) === id);
+    const held = keepsakeIds.find((item) => item === puzzle.inHand);
+    if (stand !== -1 && !slots[stand] && held && !puzzle.solved) {
+      place(stand, held);
+      return true;
+    }
+    return false;
+  }
+
+  const availableObjects = objects.filter(({ id }) => !id.startsWith('keepsake-') || opened.some(
+    (item) => keepsakeId(item) === id && !collected.includes(item),
+  ));
+  const notes: Record<string, NotePaper> = Object.fromEntries(objects.filter(({ id }) => noteIds.has(id)).map(({ id, title, text }) => {
+    const guest = spirits.find((spirit) => photoId(spirit) === id);
+    return [id, { headline: title, text: guest ? `Photograph mark: ${guest.symbol}.\n\n${text}` : text, color: linen }];
+  }));
+  const mirrorLines = mirrorSeen
+    ? seance.reflections.map(({ item, symbol }) => `${keepsakes[item].label} · ${symbol}`)
+    : ['THE BLACK MIRROR', 'Look closer'];
+
+  const widgets = {
+    journal: () => (
+      <>
+        <p>Lenora’s calling order</p>
+        <ol className={ui.orderList}>
+          {seance.guestOrder.map((guest, index) => <li key={guest.name}><b>{stations[index]}</b><span>{guest.name}</span></li>)}
+        </ol>
+        <p>Match the mark on each guest’s photograph to the mark on a keepsake in the mirror. Set the keepsakes on the numbered stands, then ring the witness bell.</p>
+      </>
+    ),
+    mirror: () => (
+      <dl className={ui.orderList} aria-label="Mirror reflections">
+        {seance.reflections.map(({ item, symbol }) => <div className={ui.row} key={item}><dt>{keepsakes[item].label}</dt><dd>{symbol}</dd></div>)}
+      </dl>
+    ),
+    seal: () => <p>{slots.filter(Boolean).length} of 4 stands filled. The witness bell at the séance table tests the seal.</p>,
+    'witness-bell': () => (
+      <>
+        <p role="status">{failed ? 'The seal held. Lift the keepsakes and try a different order.' : 'Ring once all four stands are filled.'}</p>
+        <button type="button" className={ui.primary} disabled={slots.includes(null)} onClick={submit}>Ring witness bell</button>
+      </>
+    ),
+    ...Object.fromEntries(stations.map((station, index) => [stationId(index), () => {
+      const item = slots[index];
+      return item ? (
+        <button type="button" className={ui.secondary} onClick={() => takeBack(index)}>Lift {keepsakes[item].label.toLowerCase()}</button>
+      ) : (
+        <>
+          <p>Stand {station}</p>
+          <div className={ui.row}>
+            {keepsakeIds.filter((id) => puzzle.inventory.includes(id)).map((id) => (
+              <button key={id} type="button" className={ui.tile} onClick={() => place(index, id)}>Place {keepsakes[id].label.toLowerCase()}</button>
+            ))}
+          </div>
+          {puzzle.inventory.length === 0 && <p>Find the keepsakes in Lenora’s cabinet.</p>}
+        </>
+      );
+    }])),
+  };
+
+  return (
+    <PuzzleRoom
+      puzzle={puzzle}
+      walls={walls}
+      objects={availableObjects}
+      objective={objective}
+      hints={hints}
+      par={par}
+      successText="The last echo leaves the glass. The brass seal falls quiet, and the door opens onto an empty hall."
+      intercept={inspect}
+      notes={notes}
+      widgets={widgets}
+      scene={
+        <>
+          <RoomLights color="#ffebd5" intensity={9} />
+          <RoomShell palette={palette} floorDecor={<Rug position={[0, 0, 0.22]} size={[3.7, 3.1]} color="#613f56" border="#b08b68" />} />
+          <ExitDoor
+            solved={puzzle.solved}
+            color="#584353"
+            frame="#58404b"
+            bar={false}
+            lock={
+              <Target id="seal" position={[-0.48, 0.34, 0]} inspect={puzzle.select}>
+                <Box size={[0.78, 0.21, 0.06]} position={[0, 0, 0]} color={brass} radius={0.02} />
+                {stations.map((station, index) => (
+                  <Sign key={station} lines={[station]} position={[(index - 1.5) * 0.18, 0, 0.035]} width={0.14} height={0.12} bg={slots[index] ? '#cda76d' : '#58424d'} fg={slots[index] ? '#2e2329' : linen} basic />
+                ))}
+              </Target>
+            }
+          />
+          <OnWall dir="North">
+            <Sign lines={['THE LAST SÉANCE', puzzle.solved ? 'THE SEAL IS BROKEN' : 'LEAVE THE SEAL UNDISTURBED']} position={[0, 3.43, 0.045]} width={2.35} height={0.43} bg="#4b3648" fg={linen} font="Georgia" basic />
+            <Target id="lenora" position={[-1.32, 1.85, 0.08]} inspect={puzzle.select}>
+              <Portrait draw={lenoraPortrait} caption="Lenora Vale" width={0.62} />
+            </Target>
+            <Table position={[1.35, 0, 0.47]} size={[0.7, 0.6]} height={0.82} color={wood} />
+            <Candlestick position={[1.23, 0.855, 0.52]} height={0.34} />
+            <Candlestick position={[1.48, 0.855, 0.52]} height={0.22} />
+            <Crate position={[2.22, 0, 0.39]} size={0.51} color="#664855" />
+          </OnWall>
+          <OnWall dir="East">
+            <Sign lines={['LENORA VALE · PRIVATE CABINET']} position={[0, 3.25, 0.055]} width={2.56} height={0.24} bg="#4b3648" fg={linen} font="Georgia" basic />
+            <Target id="mirror" position={[-0.85, 2.12, 0.1]} inspect={puzzle.select} focus={[1.35, 1.12]}>
+              <MirrorGlass revealed={mirrorSeen} lines={mirrorLines} />
+            </Target>
+            <Table position={[-0.85, 0, 0.5]} size={[1.2, 0.72]} height={0.84} color={wood} />
+            <Target id="journal" position={[-0.87, 0.99, 0.68]} inspect={puzzle.select}>
+              <Box size={[0.64, 0.39, 0.058]} position={[0, 0, 0]} color="#694353" rotation={[-0.78, 0, 0]} radius={0.016} />
+              <Sign lines={['FINAL SITTING', 'LENORA VALE']} position={[0, 0.028, 0.028]} width={0.55} height={0.31} bg={linen} fg="#4a3043" font="Georgia" rotation={[-0.78, 0, 0]} basic />
+            </Target>
+            <Drawers inspect={puzzle.select} opened={opened} collected={collected} />
+            <Crate position={[1.92, 0, 0.45]} size={0.58} color="#664855" />
+          </OnWall>
+          <SouthTable inspect={puzzle.select} slots={slots} />
+          <WritingDesk inspect={puzzle.select} />
+        </>
+      }
+    />
+  );
+}
+
+export function LegacySeance() {
+  return <SeanceRoom metadata={legacyDoor} />;
+}
+
+export default function LastSeance() {
+  return <SeanceRoom metadata={door} />;
 }

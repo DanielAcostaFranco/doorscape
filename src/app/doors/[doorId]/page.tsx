@@ -3,11 +3,12 @@ import { notFound } from 'next/navigation';
 import { danielDoors } from '@/content/themes/daniel-theme/doors';
 import { finalDoor } from '@/doors/team/door-21/house-data';
 import { door as boston05 } from '@/doors/boston/door-05/room';
+import { door as boston06, legacyDoor as legacyBoston06 } from '@/doors/boston/door-06/room';
 import { doorRooms } from '@/doors/registry';
 
 /** Playable rooms by door ID. Each theme adds its registry here. */
 const rooms = doorRooms;
-const doors = [...danielDoors, finalDoor, boston05];
+const doors = [boston05, boston06, legacyBoston06, ...danielDoors, finalDoor];
 
 export function generateStaticParams() {
   return Object.keys(rooms).map((doorId) => ({ doorId }));
