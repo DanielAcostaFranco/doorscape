@@ -142,28 +142,22 @@ export function PuzzleRoom({ puzzle: game, walls, objects, objective, nextStep, 
             revealedStepHints.includes(nextStep) ? (
               <p role="status"><b>Hint.</b> {nextStep}</p>
             ) : (
-              <button type="button" onClick={() => {
-                setRevealedStepHints((previous) => [...previous, nextStep]);
-                setHintsShown((n) => n + 1);
-              }}>Show next-step hint</button>
+              <button type="button" disabled={hintSecondsRemaining > 0} onClick={() => { if (revealHint()) setRevealedStepHints((previous) => [...previous, nextStep]); }}>
+                {hintSecondsRemaining > 0 ? `Next hint in ${formatTime(hintSecondsRemaining)}` : 'Show next-step hint'}
+              </button>
             )
           )
         ) : (
           <>
             {hints.slice(0, hintsShown).map((hint, i) => <p key={hint}><b>Hint {i + 1}.</b> {hint}</p>)}
             {hintsShown < hints.length && !solved && (
-              <button type="button" onClick={() => { setHintsShown((n) => n + 1); }}>
-                {hintsShown === 0 ? 'Need a hint?' : 'Another hint'} ({hints.length - hintsShown} left)
+              <button type="button" disabled={hintSecondsRemaining > 0} onClick={() => revealHint(hints.length)}>
+                {hintSecondsRemaining > 0
+                  ? `${hintsShown === 0 ? 'First' : 'Next'} hint in ${formatTime(hintSecondsRemaining)}`
+                  : `${hintsShown === 0 ? 'Need a hint?' : 'Another hint'} (${hints.length - hintsShown} left)`}
               </button>
             )}
           </>
-        {hints.slice(0, hintsShown).map((hint, i) => <p key={hint}><b>Hint {i + 1}.</b> {hint}</p>)}
-        {hintsShown < hints.length && !solved && (
-          <button type="button" disabled={hintSecondsRemaining > 0} onClick={() => revealHint(hints.length)}>
-            {hintSecondsRemaining > 0
-              ? `${hintsShown === 0 ? 'First' : 'Next'} hint in ${formatTime(hintSecondsRemaining)}`
-              : `${hintsShown === 0 ? 'Need a hint?' : 'Another hint'} (${hints.length - hintsShown} left)`}
-          </button>
         )}
       </div>
     </div>
