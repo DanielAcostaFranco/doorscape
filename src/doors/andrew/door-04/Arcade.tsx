@@ -150,10 +150,13 @@ function Scene({ solved, world, collect, drawers, toggleDrawer, inserted, insert
             </Openable>
           </Interactive>
         ))}
-        <ScratchCard position={[-1.2, 1.015, 0.45]} rotation={[-Math.PI / 2, 0, 0]} width={0.5} height={0.3} onReveal={onScratched}>
-          <Sign lines={['VENDING', VENDING_CODE]} position={[0, 0, 0]} width={0.5} height={0.3} bg="#fff7c2" fg="#c8433b" />
+        <Box size={[1.02, 0.018, 0.64]} position={[-1.2, 1.019, 0.45]} color="#ffd34d" radius={0.01} />
+        <ScratchCard position={[-1.2, 1.031, 0.45]} rotation={[-Math.PI / 2, 0, 0]} width={0.94} height={0.54} onReveal={onScratched}>
+          <Sign lines={['VENDING CODE', VENDING_CODE]} position={[0, 0, 0]} width={0.94} height={0.54} bg="#fff7c2" fg="#9d1b2d" basic />
         </ScratchCard>
-        <Interactive id="scratch" position={[-1.2, 1.25, 0.3]}><Label text="SCRATCH & WIN ↓" position={[0, 0, 0]} size={0.06} color="#ffd34d" /></Interactive>
+        <Interactive id="scratch" position={[-1.2, 1.34, 0.08]}>
+          <Sign lines={['SCRATCH CARD', 'DRAG TO WIN A PRIZE ↓']} position={[0, 0, 0]} width={1.45} height={0.42} bg="#17132c" fg="#ffd34d" basic />
+        </Interactive>
         <Interactive id="vending" position={[1.9, 0, 0.45]}>
           <VendingMachine position={[0, 0, 0]} items={['A1', 'A2', 'A3', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3']} />
         </Interactive>
@@ -236,7 +239,10 @@ export default function Arcade() {
       widgets={{
         claw: () => (clawWon
           ? null
-          : <button type="button" className={ui.primary} {...clawHold} style={{ touchAction: 'none' }}>▼</button>),
+          : <>
+              <p>Hold the button to lower the claw. Release when the meter is in the green zone to grab the token.</p>
+              <button type="button" className={ui.primary} {...clawHold} style={{ touchAction: 'none' }}>Hold to lower claw ▼</button>
+            </>),
         airhockey: () => (hockeyWon
           ? null
           : <AirHockey target={3} onWin={() => { setHockeyWon(true); setWorld((w) => [...w, 'hockey']); puzzle.say('You win! A token pops out onto the table.', 'success'); }} />),
@@ -244,6 +250,7 @@ export default function Arcade() {
           ? null
           : (
             <>
+              <p>Please enter a code to pick your item</p>
               <div className={ui.row}>
                 {['A', 'B', 'C', '1', '2', '3'].map((k) => <button key={k} type="button" className={ui.tile} onClick={() => setCode((c) => (c + k).slice(-2))}>{k}</button>)}
               </div>
@@ -254,7 +261,7 @@ export default function Arcade() {
               }}>Vend</button>
             </>
           )),
-        scratch: () => <p className={ui.quiet}>{scratched ? `Revealed: VENDING ${VENDING_CODE}` : 'Drag your mouse back and forth over the silver card on the counter.'}</p>,
+        scratch: () => <p>{scratched ? `Vending code revealed: ${VENDING_CODE}. Enter it at the vending machine.` : 'Drag across the silver scratch card on the counter to reveal the vending code.'}</p>,
       }}
     />
   );
