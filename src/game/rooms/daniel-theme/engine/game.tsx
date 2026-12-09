@@ -25,17 +25,26 @@ export interface GameOptions {
   startItems?: string[];
   /** A door outside the numbered list (e.g. the final door 21). */
   door?: DanielDoor;
+  /** The puzzle is solved at the exit itself (a keypad, seal or lock on the door), so the door opens straight away.
+   *  Otherwise solving the puzzle hands over the exit key, and the player opens the padlock with it. */
+  ownLock?: boolean;
 }
+
+/** Every room's last step: solving the puzzle earns this key, and the key opens the padlock on the exit. */
+export const EXIT_KEY = 'exit-key';
+const EXIT_KEY_ITEM: Item = { id: EXIT_KEY, label: 'Exit key', icon: '🗝️' };
 
 const LOCKOUT_AFTER = 3;
 const LOCKOUT_SECONDS = 8;
 
 /** Everything a room needs at runtime. Shared with the 3D scene through context. */
-export function useGame({ doorNumber, items = {}, recipes = [], par = [120, 300], startTools = ['hand'], lightsOn: lightsStart = true, startItems = [], door: doorOverride }: GameOptions) {
+export function useGame({ doorNumber, items: roomItems, recipes = [], par = [120, 300], startTools = ['hand'], lightsOn: lightsStart = true, startItems = [], door: doorOverride, ownLock = false }: GameOptions) {
   const door = doorOverride ?? danielDoors[doorNumber - 1];
+  const items = useMemo<Record<string, Item>>(() => ({ [EXIT_KEY]: EXIT_KEY_ITEM, ...roomItems }), [roomItems]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [examineId, setExamineId] = useState<string | null>(null);
   const [solved, setSolved] = useState(false);
+  const [opened, setOpened] = useState(false);
   const [attempts, setAttempts] = useState(0);
   const [streak, setStreak] = useState(0);
   const [locked, setLocked] = useState(false);
@@ -75,23 +84,41 @@ export function useGame({ doorNumber, items = {}, recipes = [], par = [120, 300]
   const setSelectRoute = useCallback((fn: ((id: string) => boolean) | null) => { selectRoute.current = fn; }, []);
   const close = useCallback(() => { setSelectedId(null); setMessage(null); }, []);
 
-  const solvedOnce = useRef(false);
-  const solve = useCallback(() => {
-    if (solved || solvedOnce.current) return;
-    solvedOnce.current = true;
+  /** The exit swings open and the door counts as cleared (time, stars and medal are saved here). */
+  const openedOnce = useRef(false);
+  const openDoor = useCallback(() => {
+    if (openedOnce.current) return;
+    openedOnce.current = true;
     const seconds = Math.round((performance.now() - startedAt.current) / 1000);
     const total = attempts + 1;
     const r: DoorResult = { stars: starsFor(hintsShown, total), bestSeconds: seconds, hints: hintsShown, attempts: total, medal: medalFor(seconds, par) };
     setSolved(true);
+    setOpened(true);
     setAttempts(total);
     setResult(r);
     setMessage(null);
     setInHand(null);
+    setInventory((list) => list.filter((x) => x !== EXIT_KEY));
     completeDoor(door.id, r);
     sfx('unlock');
     window.setTimeout(() => { sfx('success'); sfx('door'); confetti.set((n) => n + 1); }, 300);
     window.setTimeout(() => { setSelectedId(null); setExamineId(null); setShowComplete(true); sfx('cheer'); }, 1700);
-  }, [solved, attempts, hintsShown, par, door.id]);
+  }, [attempts, hintsShown, par, door.id]);
+
+  /** The puzzle is done. Rooms with their own lock on the door open now; the rest hand over the exit key. */
+  const solvedOnce = useRef(false);
+  const solve = useCallback(() => {
+    if (solved || solvedOnce.current) return;
+    solvedOnce.current = true;
+    if (ownLock) { openDoor(); return; }
+    setSolved(true);
+    setMessage(null);
+    setInHand(null);
+    setSelectedId(null);
+    setExamineId(null);
+    sfx('unlock');
+    window.setTimeout(() => { setInventory((list) => (list.includes(EXIT_KEY) ? list : [...list, EXIT_KEY])); sfx('pickup'); }, 500);
+  }, [solved, ownLock, openDoor]);
 
   const fail = useCallback((text: string) => {
     sfx('fail');
@@ -143,11 +170,11 @@ export function useGame({ doorNumber, items = {}, recipes = [], par = [120, 300]
   const toggleLights = useCallback(() => { setLightsOn((on) => !on); sfx('switch'); }, []);
 
   return useMemo(() => ({
-    door, doorNumber, items, selectedId, examineId, setExamineId, solved, attempts, hintsShown, setHintsShown, message,
+    door, doorNumber, items, selectedId, examineId, setExamineId, solved, opened, ownLock, openDoor, attempts, hintsShown, setHintsShown, message,
     showComplete, setShowComplete, inventory, inHand, tools, tool, setTool, lightsOn, setLightsOn, toggleLights, journal, note,
     coach, coachSay, result, exiting, setExiting, locked,
     select, setSelectRoute, close, solve, fail, say, addItem, removeItem, hold, combine, unlockTool,
-  }), [door, doorNumber, items, selectedId, examineId, solved, attempts, hintsShown, message, showComplete, inventory, inHand, tools, tool, lightsOn, toggleLights, journal, note, coach, coachSay, result, exiting, locked, select, setSelectRoute, close, solve, fail, say, addItem, removeItem, hold, combine, unlockTool]);
+  }), [door, doorNumber, items, selectedId, examineId, solved, opened, ownLock, openDoor, attempts, hintsShown, message, showComplete, inventory, inHand, tools, tool, lightsOn, toggleLights, journal, note, coach, coachSay, result, exiting, locked, select, setSelectRoute, close, solve, fail, say, addItem, removeItem, hold, combine, unlockTool]);
 }
 
 export type Game = ReturnType<typeof useGame>;

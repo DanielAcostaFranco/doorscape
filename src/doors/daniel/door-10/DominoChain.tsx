@@ -3,11 +3,12 @@
 import { useFrame } from '@react-three/fiber';
 import { Dressing } from '@/game/rooms/daniel-theme/dressing';
 import { BallCollider, CuboidCollider, CylinderCollider, Physics, RigidBody, type RapierRigidBody } from '@react-three/rapier';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Quaternion, Vector3 } from 'three';
 import { END, firstBreak, hints, objective, objects, orient, pile, SLOTS, START, walls, type Placed, type Tile } from '@/doors/daniel/door-10/room';
 import type { Draw } from '@/game/rooms/daniel-theme/canvasTexture';
 import { sfx } from '@/game/rooms/daniel-theme/engine/audio';
+import { shake } from '@/game/rooms/daniel-theme/engine/store';
 import { Draggable, DropZone, FocusArea, Interactive, Label } from '@/game/rooms/daniel-theme/engine/interact';
 import { Mat } from '@/game/rooms/daniel-theme/engine/materials';
 import { Box, ExitDoor, Framed, OnWall, Picture, RoomLights, RoomShell, Sign, Table, type Palette } from '@/game/rooms/daniel-theme/kit';
@@ -21,16 +22,20 @@ const palette: Palette = { wall: '#efe6d3', line: '#e0d4bb', band: '#2b2b2b', st
 const TABLE_Y = 0.835;
 const DW = 0.05;
 const DH = 0.3;
-const DD = 0.15;
-const RUN_X = [-1.6, -1.42, -1.24, -1.06, -0.88];
-/** Flat layout (before the push): tiles end to end so touching halves sit side by side. */
+const DD = 0.16;
+const RUN_X = [-1.66, -1.46, -1.26, -1.06, -0.86];
+/** Standing tiles turn their numbered face a little toward the player, like a photo of a real domino run. */
+const YAW = -0.45;
+/** Loose tiles lie flat on the table. */
 const FL = 0.26;
 const FW = 0.13;
 const FT = 0.035;
-const FLAT_X = [-1.62, -1.35, -1.08, -0.81, -0.54];
-const FLAT_Z = 1.08;
 const LOOSE_X = [-1.75, -1.47, -1.19, -0.91, -0.63, -0.35];
-const LOOSE_Z = 0.5;
+/** Loose tiles lie flat at the front edge of the table, in front of the standing run. */
+const LOOSE_Z = 1.08;
+const RUN_Z = 0.8;
+
+type Slots = (Placed | null)[];
 const BALL_X = -0.55;
 const PINS: [number, number][] = [[1.25, 0], [1.4, -0.09], [1.4, 0.09], [1.55, -0.18], [1.55, 0], [1.55, 0.18]];
 
@@ -73,8 +78,9 @@ function DominoMesh({ tile }: { tile: Tile }) {
   return (
     <group>
       <Box size={[DW, DH, DD]} position={[0, 0, 0]} color="#cfc9b8" radius={0.008} />
-      <Picture draw={draw} position={[0, 0, DD / 2 + 0.001]} width={DW * 0.9} height={DH * 0.95} resolution={600} />
-      <Picture draw={draw} position={[DW / 2 + 0.001, 0, 0]} rotation={[0, Math.PI / 2, 0]} width={DD * 0.9} height={DH * 0.95} resolution={400} />
+      {/* Numbered face (top | bottom), turned toward the player. */}
+      <Picture draw={draw} position={[DW / 2 + 0.001, 0, 0]} rotation={[0, Math.PI / 2, 0]} width={DD * 0.94} height={DH * 0.95} resolution={600} />
+      <Picture draw={draw} position={[0, 0, DD / 2 + 0.001]} width={DW * 0.9} height={DH * 0.95} resolution={300} />
     </group>
   );
 }
@@ -139,7 +145,7 @@ function PhysicsRun({ tiles, breakAt, onPinsDown }: { tiles: Tile[]; breakAt: nu
       </RigidBody>
       <RigidBody type="fixed" colliders={false} position={[0, -0.05, 0]}><CuboidCollider args={[5, 0.05, 5]} /></RigidBody>
       {tiles.map((tile, i) => (
-        <RigidBody key={i} ref={i === 0 ? first : i === tiles.length - 1 ? last : undefined} type={i > breakAt ? 'fixed' : 'dynamic'} colliders={false} position={toWorld(RUN_X[i], TABLE_Y + DH / 2, 0.8)} rotation={WALL_EULER} friction={0.6}>
+        <RigidBody key={i} ref={i === 0 ? first : i === tiles.length - 1 ? last : undefined} type={i > breakAt ? 'fixed' : 'dynamic'} colliders={false} position={toWorld(RUN_X[i], TABLE_Y + DH / 2, RUN_Z)} rotation={[0, WALL_EULER[1] + YAW, 0]} friction={0.6}>
           <CuboidCollider args={[DW / 2, DH / 2, DD / 2]} mass={0.15} />
           <DominoMesh tile={tile} />
         </RigidBody>
@@ -159,33 +165,42 @@ function PhysicsRun({ tiles, breakAt, onPinsDown }: { tiles: Tile[]; breakAt: nu
   );
 }
 
-function StaticRun({ chain, flip, place, push }: { chain: Placed[]; flip: (i: number) => void; place: (id: string, zone: string) => boolean; push: () => void }) {
+/** A standing tile on the run, turned like the physics run so nothing jumps when it starts. */
+function Standing({ x, children }: { x: number; children: ReactNode }) {
+  return <group position={[x, TABLE_Y + DH / 2, RUN_Z]} rotation={[0, YAW, 0]}>{children}</group>;
+}
+
+function StaticRun({ slots, place, push }: { slots: Slots; place: (id: string, zone: string) => boolean; push: () => void }) {
+  const loose = pile.filter((p) => !slots.some((c) => c?.id === p.id));
   return (
     <OnWall dir="West">
-      <FocusArea id="domino-table" center={[-1.05, TABLE_Y, 0.95]} size={[1.9, 1.0]} from={[0, 1.7, 0.9]}>
+      <FocusArea id="domino-table" center={[-1.05, TABLE_Y, 0.95]} size={[1.9, 1.0]} from={[0.45, 1.6, 1]}>
       {/* Invisible top so a click anywhere on the table zooms in. */}
       <mesh position={[-1.1, TABLE_Y + 0.001, 0.8]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[1.6, 1.0]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>
-      <Interactive id="first-domino" position={[FLAT_X[0], TABLE_Y, FLAT_Z]} onSelect={push} sound="wood"><FlatDomino tile={START} /></Interactive>
-      {/* Loose tiles waiting at the back of the table */}
-      {pile.filter((p) => !chain.some((c) => c.id === p.id)).map((p) => (
+      <Interactive id="first-domino" position={[RUN_X[0], 0, 0]} onSelect={push} sound="wood"><Standing x={0}><DominoMesh tile={START} /></Standing></Interactive>
+      {/* Loose tiles lie flat at the front of the table: drag one onto any gap, or tap it to fill the next gap. */}
+      {loose.map((p) => (
         <Draggable key={p.id} id={`loose-${p.id}`} position={[LOOSE_X[pile.indexOf(p)], TABLE_Y, LOOSE_Z]} onDrop={(z) => place(p.id, z)} sound="wood">
-          <FlatDomino tile={p.tile} />
+          <group rotation={[0, -Math.PI / 2, 0]}><FlatDomino tile={p.tile} /></group>
         </Draggable>
       ))}
       <DropZone id="pile" position={[-1.05, TABLE_Y + 0.05, LOOSE_Z]} radius={0.25} size={[1.7, 0.2]} rotation={[-Math.PI / 2, 0, 0]} visible={false} />
-      {Array.from({ length: SLOTS }, (_, i) => (
+      {slots.map((slot, i) => (
         <group key={i}>
-          <DropZone id={`gap-${i}`} position={[FLAT_X[i + 1], TABLE_Y + 0.05, FLAT_Z]} radius={0.13} size={[FL, FW]} rotation={[-Math.PI / 2, 0, 0]} accepts={(item) => i === chain.length && item.startsWith("loose-")} />
-          {chain[i] ? (
-            <Draggable id={`placed-${chain[i].id}`} position={[FLAT_X[i + 1], TABLE_Y, FLAT_Z]} onDrop={(z) => place(chain[i].id, z)}>
-              <group onDoubleClick={(e) => { e.stopPropagation(); flip(i); }}><FlatDomino tile={chain[i].tile} /></group>
+          <DropZone id={`gap-${i}`} position={[RUN_X[i + 1], TABLE_Y + DH / 2, RUN_Z]} radius={0.13} size={[0.16, DH]} accepts={(item) => item.startsWith('loose-') || item.startsWith('placed-')} />
+          {slot ? (
+            /* Tap a standing tile to flip it, drag it back to the front to take it out. */
+            <Draggable id={`placed-${slot.id}`} position={[RUN_X[i + 1], 0, 0]} onDrop={(z) => place(slot.id, z)}>
+              <Standing x={0}><DominoMesh tile={slot.tile} /></Standing>
             </Draggable>
           ) : (
-            <mesh position={[FLAT_X[i + 1], TABLE_Y + 0.002, FLAT_Z]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[FL, FW]} /><meshStandardMaterial color="#ffffff" transparent opacity={0.18} /></mesh>
+            <Standing x={RUN_X[i + 1]}>
+              <mesh><boxGeometry args={[DW, DH, DD]} /><meshStandardMaterial color="#ffffff" transparent opacity={0.16} depthWrite={false} /></mesh>
+            </Standing>
           )}
         </group>
       ))}
-      <group position={[FLAT_X[4], TABLE_Y, FLAT_Z]}><FlatDomino tile={END} /></group>
+      <Standing x={RUN_X[4]}><DominoMesh tile={END} /></Standing>
       <mesh position={[BALL_X, TABLE_Y + 0.07, 0.8]}><sphereGeometry args={[0.07, 32, 20]} /><Mat surface="plastic" color="#1a1a1a" /></mesh>
       {PINS.map(([x, dz], i) => (
         <group key={i} position={[x, 0.19, 0.8 + dz]}>
@@ -198,8 +213,8 @@ function StaticRun({ chain, flip, place, push }: { chain: Placed[]; flip: (i: nu
   );
 }
 
-function Scene({ solved, chain, running, breakAt, flip, place, push, onPinsDown }: { solved: boolean; chain: Placed[]; running: number; breakAt: number; flip: (i: number) => void; place: (id: string, zone: string) => boolean; push: () => void; onPinsDown: () => void }) {
-  const tiles: Tile[] = [START, ...chain.map((c) => c.tile), END];
+function Scene({ solved, slots, running, breakAt, place, push, onPinsDown }: { solved: boolean; slots: Slots; running: number; breakAt: number; place: (id: string, zone: string) => boolean; push: () => void; onPinsDown: () => void }) {
+  const tiles: Tile[] = [START, ...slots.map((c) => c?.tile ?? START), END];
   return (
     <>
       <RoomLights />
@@ -222,10 +237,10 @@ function Scene({ solved, chain, running, breakAt, flip, place, push, onPinsDown 
       </OnWall>
       {running > 0
         ? <Physics key={running} gravity={[0, -9.81, 0]}><PhysicsRun tiles={tiles} breakAt={breakAt} onPinsDown={onPinsDown} /></Physics>
-        : <StaticRun chain={chain} flip={flip} place={place} push={push} />}
+        : <StaticRun slots={slots} place={place} push={push} />}
       <OnWall dir="South">
         <Interactive id="note" position={[0, 2, 0.03]}>
-          <Framed position={[0, 0, 0]} width={2.1} height={1.1}><Sign lines={['Fill the gap with 3 tiles.', 'Touching halves must match.', 'Double-click to flip a tile.', 'Then push the first domino.']} position={[0, 0, 0]} width={2.1} height={1.1} bg="#fbf6ea" fg="#2b2b2b" font="Georgia" /></Framed>
+          <Framed position={[0, 0, 0]} width={2.1} height={1.1}><Sign lines={['Fill the gap with 3 tiles.', 'Side by side: tops match', 'or bottoms match.', 'Tap a tile to flip it.']} position={[0, 0, 0]} width={2.1} height={1.1} bg="#fbf6ea" fg="#2b2b2b" font="Georgia" /></Framed>
         </Interactive>
         <Interactive id="box" position={[0, 0, 0.9]}>
           <Crate position={[0, 0, 0]} size={0.5} />
@@ -275,33 +290,49 @@ const GAME_STACKS: [string, string, number][][] = [
 
 export default function DominoChain() {
   const puzzle = usePuzzle(10, { par: [150, 360], coachIntro: 'Finish the domino run, push it, and let physics do the rest. If the pins go down, so does the lock.' });
-  const [chain, setChain] = useState<Placed[]>([]);
+  const [slots, setSlots] = useState<Slots>(() => Array.from({ length: SLOTS }, () => null));
   const [running, setRunning] = useState(0);
   const [breakAt, setBreakAt] = useState(99);
+  const filled = slots.filter(Boolean).length;
 
-  function add(id: string) {
-    if (chain.length >= SLOTS || chain.some((c) => c.id === id)) return;
+  /** The tile standing just left of gap `i`. */
+  const leftOf = (list: Slots, i: number): Tile | null => (i === 0 ? START : list[i - 1]?.tile ?? null);
+
+  /** Puts a tile (from the pile or from another gap) into gap `i`. Whatever stood there goes back to the pile. */
+  function put(id: string, i: number) {
+    if (running > 0) return;
+    const next = slots.map((c) => (c?.id === id ? null : c));
     const tile = pile.find((p) => p.id === id)!.tile;
-    const end = chain.length ? chain[chain.length - 1].tile[1] : START[1];
-    setChain([...chain, { id, tile: orient(tile, end) }]);
+    next[i] = { id, tile: orient(tile, leftOf(next, i)) };
+    setSlots(next);
     sfx('wood');
   }
-  const flip = (index: number) => { setChain(chain.map((p, i) => (i === index ? { ...p, tile: [p.tile[1], p.tile[0]] } : p))); sfx('click'); };
+  const flip = (index: number) => {
+    setSlots(slots.map((p, i) => (i === index && p ? { ...p, tile: [p.tile[1], p.tile[0]] } : p)));
+    sfx('click');
+  };
   const place = (id: string, zone: string) => {
-    const inChain = chain.some((c) => c.id === id);
-    if (zone.startsWith('gap-') && !inChain) { add(id); return true; }
-    if ((zone === 'box' || zone === 'pile') && inChain) { setChain(chain.filter((c) => c.id !== id)); sfx('wood'); return true; }
+    if (zone.startsWith('gap-')) { put(id, Number(zone.slice(4))); return true; }
+    if ((zone === 'box' || zone === 'pile') && slots.some((c) => c?.id === id)) { setSlots(slots.map((c) => (c?.id === id ? null : c))); sfx('wood'); return true; }
+    return false;
+  };
+  /** Taps: a loose tile fills the first empty gap, a standing tile flips. */
+  const tap = (id: string) => {
+    if (id.startsWith('loose-')) { const free = slots.findIndex((c) => !c); if (free !== -1) put(id.slice(6), free); else sfx('buzz'); return true; }
+    if (id.startsWith('placed-')) { const i = slots.findIndex((c) => c?.id === id.slice(7)); if (i !== -1) flip(i); return true; }
     return false;
   };
 
+  /** Push the first domino. A broken run just stops and resets: try as often as you like. */
   function push() {
     if (running > 0 || puzzle.solved) return;
-    if (chain.length < SLOTS) { puzzle.fail(`The run has a gap. Place ${SLOTS - chain.length} more tile${SLOTS - chain.length > 1 ? 's' : ''}.`); return; }
+    if (slots.some((c) => !c)) { sfx('buzz'); shake.set(0.25); return; }
+    const chain = slots as Placed[];
     const broken = firstBreak(chain);
     setBreakAt(broken === -1 ? 99 : broken - 1);
     setRunning((n) => n + 1);
     puzzle.close();
-    if (broken !== -1) window.setTimeout(() => { puzzle.fail(`Clack, clack… the run stops at tile ${broken + 1}: those halves don't match. The run resets.`); setRunning(0); }, 3200);
+    if (broken !== -1) window.setTimeout(() => { sfx('fail'); setRunning(0); }, 3200);
     else window.setTimeout(() => puzzle.solve(), 6000);
   }
 
@@ -313,9 +344,10 @@ export default function DominoChain() {
       objective={objective}
       hints={hints}
       par={[150, 360]}
-      successText="[6|2] [2|5] [5|3] [3|4] [4|1]. Every domino falls, the ball rolls down the ramp, and STRIKE!"
-      hud={running ? '🎳 Running…' : `🁢 ${chain.length} / ${SLOTS} tiles`}
-      scene={<Scene solved={puzzle.solved} chain={chain} running={running} breakAt={breakAt} flip={flip} place={place} push={push} onPinsDown={() => puzzle.solve()} />}
+      successText="[6|2] [6|3] [0|3] [0|1] [4|1]. Every domino falls, the ball rolls down the ramp, and STRIKE!"
+      hud={running ? '🎳 Running…' : `🁢 ${filled} / ${SLOTS} tiles`}
+      intercept={tap}
+      scene={<Scene solved={puzzle.solved} slots={slots} running={running} breakAt={breakAt} place={place} push={push} onPinsDown={() => puzzle.solve()} />}
       widgets={{
         run: () => runControls(),
         box: () => runControls(),
@@ -326,10 +358,10 @@ export default function DominoChain() {
   function runControls() {
     return (
       <>
-        <div className={ui.row}>{chain.map((p, i) => <button key={p.id} type="button" className={ui.tile} onClick={() => flip(i)} aria-label={`Flip tile ${i + 1}`}>⇄ {p.tile[0]}|{p.tile[1]}</button>)}</div>
-        <div className={ui.row}>{pile.map((p) => <button key={p.id} type="button" className={ui.tile} disabled={chain.some((c) => c.id === p.id) || chain.length >= SLOTS || running > 0} onClick={() => add(p.id)}>{p.tile[0]}|{p.tile[1]}</button>)}</div>
+        <div className={ui.row}>{slots.map((p, i) => (p ? <button key={p.id} type="button" className={ui.tile} onClick={() => flip(i)} aria-label={`Flip tile ${i + 1}`}>⇄ {p.tile[0]}|{p.tile[1]}</button> : <span key={i} className={ui.tile}>·</span>))}</div>
+        <div className={ui.row}>{pile.map((p) => <button key={p.id} type="button" className={ui.tile} disabled={slots.some((c) => c?.id === p.id) || filled >= SLOTS || running > 0} onClick={() => tap(`loose-${p.id}`)}>{p.tile[0]}|{p.tile[1]}</button>)}</div>
         <div className={ui.row}>
-          <button type="button" className={ui.secondary} onClick={() => setChain(chain.slice(0, -1))} disabled={!chain.length || running > 0}>Undo</button>
+          <button type="button" className={ui.secondary} onClick={() => setSlots(Array.from({ length: SLOTS }, () => null))} disabled={!filled || running > 0}>Clear</button>
           <button type="button" className={ui.primary} onClick={push} disabled={running > 0}>Push the first domino</button>
         </div>
       </>

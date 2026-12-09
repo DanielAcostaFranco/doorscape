@@ -22,6 +22,7 @@ Each member owns 4 doors: they test them, present them and report bugs on them. 
 - **Turn:** the ‹ › arrows. **Look up or down:** the ^ ˅ arrows.
 - **Click** something to use it or zoom in. **Right-click** to examine it in 3D. **Scroll** to zoom.
 - **Inventory** is at the bottom: click an item to hold it, then click where to use it.
+- **Opening the exit:** solving a door's puzzle gives you the 🗝️ **exit key**. Tap the padlock on the exit door to open it; the door only counts as cleared then. Doors 01, 06, 19 and 21 have the lock on the door itself, so they open as soon as you solve them.
 - **Decoys:** laptops, TVs, lamps, wardrobes, side-table drawers and boxes react when clicked, but they're only decoration. They never hold a clue.
 
 ## The doors
@@ -37,7 +38,7 @@ Each member owns 4 doors: they test them, present them and report bugs on them. 
 | 07 | The Tactics Board | Andrew | Defense **2, 4** · Midfield **5, 7, 8** · Attack **10**. Then draw **4 → 7 → 10** in one stroke. |
 | 08 | Retro Console | Brynlee | Plug the cable into the TV, combine controller + batteries, and use them on the console. The cartridges are in the drawer, under the rug, behind a poster corner and on top of the shelf. Insert them in this order: **Rising Sun, Star Quest, Origins, Final Orbit**. |
 | 09 | The Referee | Jenna | Take the magnifier from the bag. The 5 differences are top left, top middle, top right, center and bottom middle (**flag, shirt number, missing defender, ball, cone**). |
-| 10 | Domino Chain | Daniel | Between **[6\|2]** and **[4\|1]**, place **[2\|5] [5\|3] [3\|4]**, then push the first domino. |
+| 10 | Domino Chain | Daniel | Dominoes stand in a row; neighbours connect when their **tops match or their bottoms match** (tap a tile to flip it). Between **[6\|2]** and **[4\|1]**, stand **[6\|3] [0\|3] [0\|1]**, then push the first domino. |
 | 11 | Stadium Lights | Daniel | Pull the breaker lever down, turn the dimmer to 100%, then flip **top-left, center, bottom-right**. |
 | 12 | Poker Face | Jenna | Sink the 8-ball → cipher wheel → shift 3. Pick the **3, 5, 6, 7, 9 of hearts**. |
 | 13 | Penalty Shootout | Brynlee | Read the scouting report, then shoot **Right, Center, Center, Left, Left**. |

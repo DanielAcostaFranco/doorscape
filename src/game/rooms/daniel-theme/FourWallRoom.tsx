@@ -117,7 +117,7 @@ export function FourWallRoom({ game, walls, objects, scene, onSelectObject, insp
       </div>
 
       <button type="button" data-hud-el="menu" className={styles.menuButton} onClick={() => setMenuOpen(true)} aria-label="Open menu">☰</button>
-      <Timer par={par} stopped={game.solved || tutorialOpen} />
+      <Timer par={par} stopped={game.opened || tutorialOpen} />
       {focused && <button type="button" className={styles.backButton} onClick={() => focusStore.set(null)}>← Back</button>}
       {view.zoom > 1.05 && <button type="button" className={styles.zoomReset} onClick={() => setView((v) => ({ ...v, zoom: 1 }))}>Zoom {view.zoom.toFixed(1)}× · reset</button>}
 
