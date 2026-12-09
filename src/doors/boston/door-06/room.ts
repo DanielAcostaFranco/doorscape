@@ -20,10 +20,10 @@ export const legacyDoor = { ...door, id: 'daniel-06' };
 export const symbols = ['Leo', 'Cancer', 'Gemini', 'Virgo'] as const;
 export type Symbol = typeof symbols[number];
 export const spirits = [
-  { name: 'Ada', symbol: 'Leo', memory: 'Ada turned toward the hall before the knock. “I saw someone’s shadow under the door,” she told me.' },
-  { name: 'Hugo', symbol: 'Cancer', memory: 'Hugo asked me to call each guest by name. A voice in the hall began practicing his name in my voice.' },
-  { name: 'Iris', symbol: 'Gemini', memory: 'Iris asked me to leave the black mirror uncovered. When she bowed her head, her reflection kept looking at me.' },
-  { name: 'Silas', symbol: 'Virgo', memory: 'Silas said he heard the witness bell ring from the hall. I could still see it sitting untouched on our table.' },
+  { name: 'Ada', symbol: 'Leo', memory: 'Before the knock, Ada saw a shadow under the door.' },
+  { name: 'Hugo', symbol: 'Cancer', memory: 'Hugo heard someone in the hall saying his name in my voice.' },
+  { name: 'Iris', symbol: 'Gemini', memory: 'Iris left the mirror uncovered. She bowed her head. Her reflection kept looking at me.' },
+  { name: 'Silas', symbol: 'Virgo', memory: 'Silas heard the bell in the hall. Ours sat untouched on the table.' },
 ] as const satisfies readonly { name: string; symbol: Symbol; memory: string }[];
 type Spirit = typeof spirits[number];
 
@@ -79,7 +79,7 @@ export const walls: RoomWall[] = [
 
 export const objects: RoomObject[] = [
   { id: 'seal', wallId: 'north', label: 'Ritual seal', title: 'Ritual seal', text: 'Four brass windows are linked to the séance table.' },
-  { id: 'lenora', wallId: 'north', label: 'Lenora’s portrait', title: 'Lenora Vale', text: 'Their hostess. The portrait was warm to the touch when the other guests vanished.' },
+  { id: 'lenora', wallId: 'north', label: 'Lenora’s portrait', title: 'Lenora Vale', text: 'The hostess’s portrait stayed warm after the guests vanished.' },
   { id: 'mirror', wallId: 'east', label: 'Black mirror', title: 'The black mirror', text: 'Each keepsake casts a reflection with one zodiac sign.' },
   { id: 'journal', wallId: 'east', label: 'Séance journal', title: 'Lenora’s séance journal', text: 'Lenora numbered the names in the order she called them.' },
   ...keepsakeIds.flatMap((item, index): RoomObject[] => [
@@ -89,8 +89,8 @@ export const objects: RoomObject[] = [
   ...spirits.map((guest) => ({ id: photoId(guest), wallId: 'south', label: `${guest.name}’s photograph`, title: guest.name, text: guest.memory })),
   ...stations.map((station, index) => ({ id: stationId(index), wallId: 'south', label: `Ritual stand ${station}`, title: `Ritual stand ${station}`, text: 'A brass stand for one keepsake.' })),
   { id: 'witness-bell', wallId: 'south', label: 'Witness bell', title: 'Witness bell', text: 'Ring after all four stands are filled.' },
-  { id: 'phonograph', wallId: 'south', label: 'Phonograph', title: 'Wax cylinder transcript', text: 'Lenora: “Please wait outside.” A chair scrapes as the door opens. Another voice answers in her exact tone: “You may all come in now.”' },
-  { id: 'desk-notes', wallId: 'west', label: 'Lenora’s desk note', title: 'The voice in the hall', text: 'When the voice in the hall called them in, I hadn’t opened the door.\n\nMy Journal on the east table records the order I called them. I stamped their photographs with the signs I saw in the mirror.' },
+  { id: 'phonograph', wallId: 'south', label: 'Phonograph', title: 'Wax cylinder transcript', text: 'Lenora: “Wait outside.” The door opens. A second voice, identical to hers: “Come in.”' },
+  { id: 'desk-notes', wallId: 'west', label: 'Lenora’s desk note', title: 'The voice in the hall', text: 'It called them in before I opened the door.\n\nMy Journal on the east table has the true calling order. Each photograph’s sign matches one in the mirror.' },
 ];
 
 export const objective = 'Restore Lenora’s final sitting and ring the witness bell to open the door.';

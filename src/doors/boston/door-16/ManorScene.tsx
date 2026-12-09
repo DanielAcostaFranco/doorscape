@@ -60,6 +60,42 @@ const drawRain: Draw = (ctx, w, h) => {
   ctx.lineTo(w * 0.7, h * 0.5); ctx.lineTo(w * 0.58, h * 0.72); ctx.stroke();
 };
 
+const drawPassage: Draw = (ctx, w, h) => {
+  const light = ctx.createRadialGradient(w * 0.52, h * 0.32, 0, w * 0.5, h * 0.48, h * 0.62);
+  light.addColorStop(0, '#6f687e');
+  light.addColorStop(1, '#1c1725');
+  ctx.fillStyle = light;
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#28222e';
+  ctx.beginPath();
+  ctx.moveTo(0, 0); ctx.lineTo(w * 0.42, h * 0.24); ctx.lineTo(w * 0.42, h * 0.55); ctx.lineTo(0, h); ctx.fill();
+  ctx.fillStyle = '#35303d';
+  ctx.beginPath();
+  ctx.moveTo(w, 0); ctx.lineTo(w * 0.61, h * 0.24); ctx.lineTo(w * 0.61, h * 0.55); ctx.lineTo(w, h); ctx.fill();
+  ctx.strokeStyle = '#97838380';
+  ctx.strokeRect(w * 0.42, h * 0.24, w * 0.19, h * 0.31);
+  ctx.fillStyle = '#4b4046';
+  ctx.beginPath();
+  ctx.moveTo(0, h); ctx.lineTo(w * 0.42, h * 0.54);
+  ctx.lineTo(w * 0.61, h * 0.54); ctx.lineTo(w, h); ctx.fill();
+  ctx.strokeStyle = '#a18d8258';
+  for (let i = 0; i < 6; i++) {
+    const depth = (i / 5) ** 2;
+    const y = h * (0.56 + depth * 0.43);
+    ctx.beginPath(); ctx.moveTo(w * (0.4 - 0.4 * depth), y);
+    ctx.lineTo(w * (0.63 + 0.37 * depth), y); ctx.stroke();
+  }
+  ctx.fillStyle = '#292129';
+  for (let i = 0; i < 4; i++) {
+    const depth = (i / 3) ** 1.5;
+    const x = w * (i % 2 ? 0.58 : 0.45);
+    const y = h * (0.62 + depth * 0.34);
+    ctx.beginPath();
+    ctx.ellipse(x, y, w * (0.03 + depth * 0.025), h * (0.009 + depth * 0.013), i % 2 ? -0.2 : 0.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+};
+
 function StormGlow() {
   const glass = useRef<MeshBasicMaterial>(null);
   const reduced = useRef(false);
@@ -112,20 +148,30 @@ function Portrait({ witness, accepted }: { witness: Witness; accepted: boolean }
       ctx.strokeRect(38, 50, 11, 8); ctx.strokeRect(53, 50, 11, 8);
       ctx.beginPath(); ctx.moveTo(49, 54); ctx.lineTo(53, 54); ctx.stroke();
     }
+    if (witness.id === 'ruth') {
+      ctx.fillStyle = '#d0ad7c';
+      ctx.beginPath(); ctx.ellipse(51, 91, 4.6, 5.8, 0, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = '#6e534e';
+      ctx.beginPath(); ctx.ellipse(51, 91, 2.4, 3.4, 0, 0, 2 * Math.PI); ctx.fill();
+    }
+    ctx.strokeStyle = '#c9a475a6';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(4, 4, 92, 112);
+    ctx.strokeRect(7, 7, 86, 106);
   }, [witness]);
   return (
-    <Framed position={[0, 0, 0]} width={0.68} height={0.91} color={accepted ? '#c9a376' : trim}>
-      <Picture draw={draw} position={[0, 0, 0]} width={0.68} height={0.91} basic />
-      <Sign position={[0, -0.36, 0.008]} width={0.62} height={0.14} lines={[witness.name]} bg={paper} fg={ink} font="Georgia" basic />
+    <Framed position={[0, 0, 0]} width={0.71} height={0.97} color={accepted ? '#c9a376' : trim}>
+      <Picture draw={draw} position={[0, 0.075, 0]} width={0.65} height={0.8} basic resolution={384} />
+      <Sign position={[0, -0.36, 0.013]} width={0.64} height={0.21} lines={[witness.name, witness.role]} bg={accepted ? '#e8c18a' : paper} fg={ink} font="Georgia" basic />
     </Framed>
   );
 }
 
-function ClockBoard({ clockTimes, solved }: { clockTimes: (number | null)[]; solved: boolean }) {
+function ClockBoard({ clockTimes, solved, opened }: { clockTimes: (number | null)[]; solved: boolean; opened: boolean }) {
   return (
     <Interactive id="clocks" position={[1.31, 1.76, 0.10]} sound="metal" disabled={solved}>
       <Box size={[0.96, 1.61, 0.16]} position={[0, 0, 0]} color={wood} surface="wood" radius={0.04} />
-      <Sign position={[0, 0.65, 0.09]} width={0.86} height={0.17} lines={[solved ? 'RELEASED' : 'THREE-CLOCK SEAL']} bg={ink} fg={paper} font="Georgia" basic />
+      <Sign position={[0, 0.65, 0.09]} width={0.86} height={0.17} lines={[opened ? 'RELEASED' : solved ? 'USE EXIT KEY ON PADLOCK' : 'THREE-CLOCK SEAL']} bg={ink} fg={paper} font="Georgia" basic />
       {clockTimes.map((time, i) => {
         const y = 0.34 - 0.46 * i;
         return (
@@ -221,7 +267,9 @@ function Notebook({ id, position, diary = false, open = true }: { id: string; po
                 lines={x < 0 ? [diary ? 'EYEWITNESS' : 'FIRST PASS', '────────', '────────'] : [diary ? 'PASSAGE SEEN' : 'VERIFIED', '────────', '────────']}
                 bg={paper} fg={ink} font="Georgia" basic />
             ))}
-            {diary && <Box position={[0.28, -0.18, 0.041]} rotation={[0, 0, 0.21]} size={[0.15, 0.03, 0.006]} color="#99595a" radius={0.008} />}
+            {diary
+              ? <Box position={[0.28, -0.18, 0.041]} rotation={[0, 0, 0.21]} size={[0.15, 0.03, 0.006]} color="#99595a" radius={0.008} />
+              : <Sign position={[0, -0.242, 0.05]} width={0.76} height={0.102} lines={['DETECTIVE’S NOTEBOOK']} bg={ink} fg={paper} font="Georgia" basic />}
           </>
         ) : <Sign position={[0, 0.03, 0.039]} width={0.37} height={0.18} lines={['DIARY']} bg="#74464d" fg={paper} font="Georgia" basic />}
       </group>
@@ -237,7 +285,7 @@ function DeskDrawer({ open, onUse }: { open: boolean; onUse: (item: string) => b
         <Box position={[0, -0.085, -0.15]} size={[0.94, 0.055, 0.4]} color={wood} surface="wood" />
         <Box position={[0, 0, 0.025]} size={[1, 0.22, 0.09]} color={trim} surface="wood" radius={0.015} />
         <Box position={[0, 0.047, 0.084]} size={[0.22, 0.037, 0.046]} color={brass} radius={0.012} />
-        <Sign position={[0, -0.037, 0.073]} width={0.39} height={0.087} lines={[open ? 'RECORDS' : 'EVIDENCE']} bg={ink} fg={paper} basic />
+        <Sign position={[0, -0.037, 0.073]} width={0.61} height={0.10} lines={['EVIDENCE DRAWER']} bg={ink} fg={paper} basic />
         {open && (
           <>
             <Sign position={[-0.2, 0.027, -0.151]} rotation={[-Math.PI / 2, 0, 0.1]} width={0.44} height={0.21} lines={['HOUSEHOLD REGISTER']} bg={paper} fg={ink} basic />
@@ -269,7 +317,12 @@ function Passage({ open }: { open: boolean }) {
     <group>
       <Box position={[0, 1.25, 0.02]} size={[0.86, 2.5, 0.06]} color="#514450" surface="wood" radius={0.015} />
       <Box position={[0, 1.24, 0.058]} size={[0.72, 2.36, 0.025]} color="#262431" />
-      {open && <Sign position={[0, 0.41, 0.08]} width={0.62} height={0.24} lines={['SEALED PASSAGE', 'STUDY ACCESS']} bg="#2e2a37" fg={paper} font="Georgia" basic />}
+      {open && (
+        <>
+          <Picture draw={drawPassage} position={[0, 1.24, 0.076]} width={0.69} height={2.29} basic resolution={384} />
+          <Sign position={[0, 2.55, 0.085]} width={0.89} height={0.18} lines={['STUDY PASSAGE']} bg={ink} fg={paper} font="Georgia" basic />
+        </>
+      )}
       <Openable open={open} kind="hinge" amount={-1.1} position={[-0.37, 0, 0.085]}>
         <Box position={[0.365, 1.24, 0]} size={[0.74, 2.36, 0.11]} color="#585265" surface="wood" radius={0.01} />
         <Sign position={[0.365, 1.8, 0.062]} width={0.715} height={1.2} lines={[]} bg="#565773" basic />
@@ -280,9 +333,9 @@ function Passage({ open }: { open: boolean }) {
   );
 }
 
-export function ManorScene({ eastChanged, southChanged, keyTaken, drawerOpen, onUseKey, witness, clockTimes, solved }: {
+export function ManorScene({ eastChanged, southChanged, keyTaken, drawerOpen, onUseKey, witness, clockTimes, solved, opened }: {
   eastChanged: boolean; southChanged: boolean; keyTaken: boolean; drawerOpen: boolean;
-  onUseKey: (item: string) => boolean; witness: WitnessId | null; clockTimes: (number | null)[]; solved: boolean;
+  onUseKey: (item: string) => boolean; witness: WitnessId | null; clockTimes: (number | null)[]; solved: boolean; opened: boolean;
 }) {
   return (
     <>
@@ -295,9 +348,9 @@ export function ManorScene({ eastChanged, southChanged, keyTaken, drawerOpen, on
       } />
       <ExitDoor solved={solved} color="#574450" frame="#8a6b71" />
       <OnWall dir="North">
-        <ClockBoard clockTimes={clockTimes} solved={solved} />
-        <Framed position={[-1.47, 2.17, 0.063]} width={0.81} height={0.53} color={trim}>
-          <Sign position={[0, 0, 0]} width={0.81} height={0.53} lines={['BLACKWOOD MANOR', 'PRIVATE STUDY']} bg={paper} fg={ink} font="Georgia" basic />
+        <ClockBoard clockTimes={clockTimes} solved={solved} opened={opened} />
+        <Framed position={[-1.47, 2.17, 0.063]} width={1.04} height={0.53} color={trim}>
+          <Sign position={[0, 0, 0.012]} width={1.04} height={0.53} lines={['BLACKWOOD INQUEST', 'NOTEBOOK · WEST GALLERY']} bg={paper} fg={ink} font="Georgia" basic />
         </Framed>
         <Shelf position={[-1.49, 1.18, 0]} width={1.01}>
           <Candlestick position={[0.06, 0, -0.13]} />
@@ -307,6 +360,7 @@ export function ManorScene({ eastChanged, southChanged, keyTaken, drawerOpen, on
         <Crate position={[2.37, 0, 0.51]} size={0.46} color="#65515a" />
       </OnWall>
       <OnWall dir="East">
+        <Sign position={[0.54, 2.93, 0.057]} width={1.68} height={0.25} lines={['ELEANOR’S PRIVATE STUDY']} bg={ink} fg={paper} font="Georgia" basic />
         <Coat changed={eastChanged} keyTaken={keyTaken} />
         <Table position={[0.51, 0, 0.68]} size={[2.18, 0.97]} height={1.05} color={wood} />
         <DeskDrawer open={drawerOpen} onUse={onUseKey} />
@@ -335,7 +389,7 @@ export function ManorScene({ eastChanged, southChanged, keyTaken, drawerOpen, on
           <Passage open={!!witness} />
         </Interactive>
         {witnesses.map((person, i) => (
-          <Interactive key={person.id} id={portraitId(person.id)} position={[(i - 1) * 0.83, 2.17, 0.065]} sound="wood">
+          <Interactive key={person.id} id={portraitId(person.id)} position={[(i - 1) * 0.87, 2.17, 0.065]} sound="wood">
             <Portrait witness={person} accepted={person.id === witness} />
           </Interactive>
         ))}
@@ -348,11 +402,9 @@ export function ManorScene({ eastChanged, southChanged, keyTaken, drawerOpen, on
         </Shelf>
         <Newspaper position={[1.84, 2.5, 0.033]} width={0.57} rotation={[0, 0, 0.08]} headline="BLACKWOOD INQUEST" body="Who saw the final hour?" />
         <Crate position={[1.9, 0, 0.43]} size={0.45} color="#6a535b" />
-        {drawerOpen && (
-          <Framed position={[0, 2.94, 0.066]} width={1.37} height={0.22} color={trim}>
-            <Sign position={[0, 0, 0]} width={1.37} height={0.22} lines={['HOUSEHOLD WITNESSES']} bg={ink} fg={paper} font="Georgia" basic />
-          </Framed>
-        )}
+        <Framed position={[0, 2.94, 0.066]} width={1.96} height={0.23} color={trim}>
+          <Sign position={[0, 0, 0.012]} width={1.96} height={0.23} lines={['BLACKWOOD HOUSEHOLD']} bg={ink} fg={paper} font="Georgia" basic />
+        </Framed>
       </OnWall>
     </>
   );

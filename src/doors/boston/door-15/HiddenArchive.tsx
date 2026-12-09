@@ -14,10 +14,11 @@ import { Books, Crate, DeskLamp, Newspaper, Shelf, WallClock } from '@/game/room
 import type { Draw } from '@/game/rooms/daniel-theme/canvasTexture';
 import { PuzzleRoom, usePuzzle } from '@/game/rooms/daniel-theme/PuzzleRoom';
 import ui from '@/game/rooms/daniel-theme/ui.module.css';
+import dossier from '../dossier.module.css';
 import {
-  door, fileId, files, hints, legacyDoor, makeArchive, matchesArchive,
-  objects, objective, otherSide, sides, stages, walls,
-  type Archive, type Cylinder, type FileId, type Latch,
+  deskRecords, door, fileId, files, hints, legacyDoor, makeArchive, matchesArchive,
+  objects, objective, otherSide, sides, walls,
+  type Archive, type Cylinder, type FileId, type SealSettings,
 } from './room';
 
 const palette: Palette = {
@@ -91,11 +92,16 @@ const sigils: Record<FileId, Draw> = {
   },
 };
 
-function Sigil({ id, position }: { id: FileId; position: Vec3 }) {
+function Sigil({ id, position, size = 0.28 }: { id: FileId; position: Vec3; size?: number }) {
   const draw = useMemo<Draw>(() => (ctx, w, h) => {
     ctx.scale(w / 100, h / 100);
+    ctx.beginPath();
+    ctx.arc(50, 50, 46, 0, Math.PI * 2);
     ctx.fillStyle = ink;
-    ctx.fillRect(0, 0, 100, 100);
+    ctx.fill();
+    ctx.strokeStyle = brass;
+    ctx.lineWidth = 3;
+    ctx.stroke();
     ctx.strokeStyle = paper;
     ctx.lineWidth = 5;
     ctx.lineCap = 'round';
@@ -104,7 +110,7 @@ function Sigil({ id, position }: { id: FileId; position: Vec3 }) {
     sigils[id](ctx, w, h);
     ctx.stroke();
   }, [id]);
-  return <Picture draw={draw} position={position} width={0.28} height={0.28} basic />;
+  return <Picture draw={draw} position={position} width={size} height={size} transparent basic resolution={512} />;
 }
 
 const tornNotice: Draw = (ctx, w, h) => {
@@ -244,7 +250,8 @@ function FilingShelves({ archive, shifted }: { archive: Archive; shifted: boolea
             <group position={[boxPosition(archive, file.id, shifted) === 'Left' ? -0.52 : 0.52, 0, -0.018]}>
               <Box position={[0, 0, 0]} size={[0.75, 0.29, 0.38]} color={file.color} surface="plaster" radius={0.01} />
               <Box position={[0, 0.15, 0]} size={[0.8, 0.044, 0.42]} color={file.color} surface="plaster" radius={0.006} />
-              <Sign position={[0, 0.012, 0.196]} width={0.52} height={0.134} lines={[file.name]} bg={paper} fg={ink} basic />
+              <Sigil id={file.id} position={[-0.2, 0.013, 0.197]} size={0.14} />
+              <Sign position={[0.066, 0.012, 0.196]} width={0.34} height={0.134} lines={[file.name.toUpperCase()]} bg={paper} fg={ink} basic />
             </group>
           </group>
         );
@@ -253,35 +260,37 @@ function FilingShelves({ archive, shifted }: { archive: Archive; shifted: boolea
   );
 }
 
-function SealPanel({ latched, solved }: { latched: Latch[]; solved: boolean }) {
+function SealPanel({ settings, solved }: { settings: SealSettings; solved: boolean }) {
+  const configured = files.filter(({ id }) => settings[id]).length;
   return (
     <Interactive id="seal" position={[1.36, 1.57, 0.12]} sound="metal" disabled={solved}>
       <Box position={[0, 0, 0]} size={[0.99, 1.34, 0.19]} color="#66534b" surface="brushed" radius={0.038} />
       <Box position={[0, 0, 0.11]} size={[0.9, 1.23, 0.054]} color={ink} surface="brushed" radius={0.016} />
       <Sign position={[0, 0.48, 0.14]} width={0.79} height={0.22} lines={['ARCHIVE SEAL']} bg={ink} fg={paper} font="Georgia" basic />
       {files.map((file, i) => {
-        const current = latched.find((latch) => latch.id === file.id);
+        const setting = settings[file.id];
         const x = i % 2 ? 0.21 : -0.21;
         const y = i < 2 ? 0.19 : -0.20;
         return (
           <group key={file.id} position={[x, y, 0.155]}>
             <Sign position={[0, 0.133, -0.01]} width={0.38} height={0.1} lines={[file.control]} bg={ink} fg={paper} basic />
             {file.settings.length === 2
-              ? <Box position={[0, -0.016, 0]} rotation={[0, current?.setting === 'Pass' ? 0.22 : -0.22, 0]} size={[0.23, 0.145, 0.072]} color={current ? file.color : brass} radius={0.015} />
+              ? <Box position={[0, -0.016, 0]} rotation={[0, setting === 'Pass' ? 0.22 : -0.22, 0]} size={[0.23, 0.145, 0.072]} color={setting ? file.color : brass} radius={0.015} />
               : <mesh position={[0, -0.016, 0]} rotation={[Math.PI / 2, 0, 0]}>
                 <cylinderGeometry args={[0.11, 0.12, 0.082, 24]} />
-                <meshStandardMaterial color={current ? file.color : brass} />
+                <meshStandardMaterial color={setting ? file.color : brass} />
               </mesh>}
-            <Sign position={[0, -0.016, 0.069]} width={0.16} height={0.092} lines={[current?.setting ?? '–']} bg={ink} fg={paper} basic />
+            <Sign position={[0, -0.016, 0.069]} width={0.16} height={0.092} lines={[setting || '–']} bg={ink} fg={paper} basic />
           </group>
         );
       })}
-      <Sign position={[0, -0.48, 0.15]} width={0.76} height={0.145} lines={[solved ? 'RELEASED' : `${latched.length} / 4 LATCHED`]} bg={ink} fg={paper} basic />
+      <Sign position={[0, -0.48, 0.15]} width={0.76} height={0.145} lines={[solved ? 'RELEASED' : `${configured} / ${files.length} SET`]} bg={ink} fg={paper} basic />
     </Interactive>
   );
 }
 
-function Scene({ archive, shifted, latched, solved }: { archive: Archive; shifted: boolean; latched: Latch[]; solved: boolean }) {
+function Scene({ archive, shifted, settings, solved, cylinder }: { archive: Archive; shifted: boolean; settings: SealSettings; solved: boolean; cylinder: Cylinder | null }) {
+  const recording = cylinder && files.find((file) => file.id === cylinder.id);
   return (
     <>
       <RoomLights color="#f2e2d4" intensity={10} />
@@ -301,7 +310,7 @@ function Scene({ archive, shifted, latched, solved }: { archive: Archive; shifte
         <Crate position={[-2.15, 0, 0.47]} size={0.56} color="#624b40" />
         <Crate position={[2.19, 0, 0.53]} size={0.54} rotation={[0, -0.17, 0]} color="#57463e" />
         <DriedPlant position={[2.79, 0, 0.59]} scale={0.85} />
-        <SealPanel latched={latched} solved={solved} />
+        <SealPanel settings={settings} solved={solved} />
       </OnWall>
       <OnWall dir="East">
         <FilingShelves archive={archive} shifted={shifted} />
@@ -317,15 +326,16 @@ function Scene({ archive, shifted, latched, solved }: { archive: Archive; shifte
       </OnWall>
       <OnWall dir="South">
         <Fluorescent position={[0, 3.43, 0.25]} />
+        <Sign position={[0, 2.86, 0.045]} width={1.94} height={0.27} lines={['ELIAS WREN · TRANSFER DESK']} bg={ink} fg={paper} font="Georgia" basic />
         <Picture draw={paintFissures} position={[-1.86, 2.85, 0.018]} width={1.34} height={1.98} transparent basic />
         <Table position={[0, 0, 0.69]} size={[3.08, 0.94]} height={1.02} color="#5d4238" />
         <Interactive id="phonograph" position={[-0.64, 1.02, 0.76]} sound="metal">
           <Gramophone position={[0, 0, 0]} />
           <mesh position={[0, 0.215, 0.09]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.057, 0.057, 0.26, 20]} />
-            <meshStandardMaterial color="#372b33" />
+            <cylinderGeometry args={cylinder ? [0.057, 0.057, 0.26, 20] : [0.021, 0.021, 0.28, 12]} />
+            <meshStandardMaterial color={cylinder ? '#372b33' : brass} />
           </mesh>
-          <Sign position={[0, -0.088, 0.43]} width={0.8} height={0.15} lines={['CYLINDER PLAYER']} bg={ink} fg={paper} basic />
+          <Sign position={[0, -0.088, 0.43]} width={0.8} height={0.15} lines={[recording && cylinder ? `${recording.name.toUpperCase()} · ${cylinder.side.toUpperCase()}` : 'PHONOGRAPH']} bg={ink} fg={paper} basic />
         </Interactive>
         <Interactive id="memo" position={[-0.57, 2.25, 0.045]} sound="paper">
           <Sign position={[0, 0, 0]} width={0.95} height={0.5} lines={['SOCIETY MEMO', 'FIRST SIGHTING']} bg={paper} fg={ink} basic />
@@ -355,8 +365,11 @@ function Scene({ archive, shifted, latched, solved }: { archive: Archive; shifte
         {files.map((file, index) => (
           <Interactive key={file.id} id={fileId(file)} position={[index % 2 ? 0.57 : -0.57, index < 2 ? 1.89 : 1.05, 0.165]} sound="paper">
             <Box position={[0, 0, 0]} size={[0.98, 0.68, 0.031]} color={file.color} radius={0.013} />
-            <Sigil id={file.id} position={[0, 0.13, 0.019]} />
-            <Sign position={[0, -0.14, 0.019]} width={0.85} height={0.22} lines={[file.name.toUpperCase(), 'LEFT   |   RIGHT']} bg={file.color} fg={ink} basic />
+            <Sigil id={file.id} position={[-0.28, 0.132, 0.022]} size={0.23} />
+            <Sign position={[0.111, 0.132, 0.021]} width={0.56} height={0.22} lines={[file.name.toUpperCase(), file.record.toUpperCase()]} bg={ink} fg={paper} basic />
+            {sides.map((side, i) => (
+              <Sign key={side} position={[(i - 0.5) * 0.44, -0.138, 0.025]} width={0.4} height={0.19} lines={[`${side.toUpperCase()} COPY`]} bg={paper} fg={ink} basic />
+            ))}
           </Interactive>
         ))}
       </OnWall>
@@ -370,24 +383,25 @@ function ArchiveRoom({ metadata }: { metadata: typeof door }) {
   const shifted = useShelfShift();
   const [cylinder, setCylinder] = useState<Cylinder | null>(null);
   const [transcript, setTranscript] = useState<{ cylinder: Cylinder; text: string } | null>(null);
-  const [settings, setSettings] = useState<Partial<Record<FileId, string>>>({});
-  const [latched, setLatched] = useState<Latch[]>([]);
+  const [settings, setSettings] = useState<SealSettings>({});
   const [failed, setFailed] = useState(false);
   const { selectedId } = puzzle;
   const tallyRead = puzzle.journal.some(({ title }) => title === 'Transfer shelves after the shift');
   const foliosRead = files.filter(({ name }) => puzzle.journal.some(({ title }) => title === `${name} folios`)).length;
   const smudgeRecovered = puzzle.journal.some(({ title }) => title === 'Recovered cylinder setting');
+  const readyToTest = files.every(({ id }) => settings[id]);
 
   function getNextStep() {
     if (!shifted) return 'Read Wren’s penciled note on the south desk. Visit the east shelves, then turn to a different wall.';
     if (!tallyRead) return 'Return to the east shelves and inspect them. Their tally shows where each box moved.';
     if (foliosRead < files.length) return `Read the west folios. For each name, use the copy from the box’s new shelf (${foliosRead} of ${files.length} folios read).`;
-    if (!smudgeRecovered) return 'Queue the smudged folio copy’s cylinder on the west wall, then play it at the south phonograph.';
-    if (latched.length < files.length) return 'Check the west wiring chart, then set and latch the north controls in folio stamp order I–IV.';
-    return 'Select Test archive seal on the north panel. Use Undo last latch if you need to change a setting or the order.';
+    if (!smudgeRecovered) return 'Queue the smudged west folio copy’s recording, then play it at the south phonograph.';
+    if (!readyToTest) return 'Use the west wiring chart to enter each authentic folio’s setting on the matching north control.';
+    return 'Select Test archive seal on the north panel. You can revise any entry if the seal holds.';
   }
 
   function recordClue(id: string) {
+    if (id === 'memo' || id === 'margin') puzzle.note(deskRecords[id].title, deskRecords[id].text);
     if (id === 'shelves' && shifted) {
       puzzle.note('Transfer shelves after the shift', files.map((file) => `${file.name}: ${boxPosition(archive, file.id, false)} → ${boxPosition(archive, file.id, true)}`).join(' · '));
     }
@@ -395,7 +409,7 @@ function ArchiveRoom({ metadata }: { metadata: typeof door }) {
     if (file) {
       const copies = sides.map((side) => {
         const copy = archive[file.id].copies[side];
-        return `${side} copy: stamp ${stages[copy.stage]}, ${copy.smudged ? 'setting smudged' : `setting ${copy.setting}`}`;
+        return `${side} copy: ${copy.smudged ? 'setting smudged' : `setting ${copy.setting}`}`;
       });
       puzzle.note(`${file.name} folios`, copies.join(' · '));
     }
@@ -413,13 +427,11 @@ function ArchiveRoom({ metadata }: { metadata: typeof door }) {
     const file = files.find((entry) => entry.id === cylinder.id)!;
     const copy = archive[file.id].copies[cylinder.side];
     const genuine = cylinder.side === archive[file.id].destination;
-    const text = `${file.name}. ${cylinder.side} shelf. ${file.control}, ${copy.setting}. ${
-      genuine
-        ? 'The archive moved this record after I looked away. Keep this setting for the release seal. The other copy is bait.'
-        : 'This cylinder was planted before the shelves shifted. It remembers the first sighting, not the record the archive accepted.'
-    }`;
+    const text = genuine
+      ? `Wren speaking. ${file.name} folio, ${cylinder.side} copy. At the north seal, set ${file.control} to ${copy.setting}.`
+      : `${file.name} folio, ${cylinder.side} copy. This is the first-sighting duplicate. It has no valid setting for the seal. Play the recording for the box’s new shelf.`;
     setTranscript({ cylinder, text });
-    if (genuine && copy.smudged) puzzle.note('Recovered cylinder setting', `${file.name}, ${cylinder.side} copy: ${file.control} = ${copy.setting}.`);
+    if (genuine && copy.smudged) puzzle.note('Recovered cylinder setting', `At the north seal, set ${file.control} to ${copy.setting}.`);
     sfx('scratch');
     if (isMuted() || getVolume() === 0 || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
     window.speechSynthesis.cancel();
@@ -431,17 +443,15 @@ function ArchiveRoom({ metadata }: { metadata: typeof door }) {
     window.speechSynthesis.speak(clip);
   }
 
-  function latch(id: FileId) {
-    const setting = settings[id];
-    if (!setting || latched.some((entry) => entry.id === id)) return;
-    setLatched([...latched, { id, setting }]);
+  function updateSetting(id: FileId, setting: string) {
+    setSettings((current) => ({ ...current, [id]: setting }));
     setFailed(false);
     sfx('switch');
   }
 
   function testSeal() {
-    if (!shifted || latched.length !== files.length) return;
-    if (matchesArchive(archive, latched)) puzzle.solve();
+    if (!shifted || !readyToTest) return;
+    if (matchesArchive(archive, settings)) puzzle.solve();
     else {
       setFailed(true);
       puzzle.fail('');
@@ -451,7 +461,8 @@ function ArchiveRoom({ metadata }: { metadata: typeof door }) {
   const widgets = {
     shelves: () => (
       <>
-        <p>{shifted ? 'Each line reads old shelf → new shelf. Use the new shelf to select that box’s copy on the west wall.' : 'These are the starting positions. Turn to another wall and return to see where the boxes moved.'}</p>
+        <h3 className={dossier.heading}>Transfer tally</h3>
+        <p>{shifted ? 'Old shelf → new shelf. Use the new shelf to choose the west-wall copy.' : 'First positions. Turn away and return to see where the boxes moved.'}</p>
         <ul className={ui.orderList}>
           {files.map((file) => (
             <li key={file.id}>
@@ -462,44 +473,54 @@ function ArchiveRoom({ metadata }: { metadata: typeof door }) {
         </ul>
       </>
     ),
-    memo: () => <p>{objects.find(({ id }) => id === 'memo')?.text}</p>,
-    margin: () => <p>{objects.find(({ id }) => id === 'margin')?.text}</p>,
+    ...Object.fromEntries(Object.entries(deskRecords).map(([id, record]) => [id, () => (
+      <section className={dossier.record}>
+        <small>{record.author}</small>
+        <h3>{record.title}</h3>
+        <blockquote>{record.text}</blockquote>
+      </section>
+    )])),
     ...Object.fromEntries(files.map((file) => [
       fileId(file),
       () => (
         <>
-          <p>Use the shelf tally to choose the matching copy. Record its Roman numeral and setting.</p>
+          <h3 className={dossier.heading}>{file.name} folios · {file.record}</h3>
+          <p>Use the shelf tally to choose the matching copy and read its setting.</p>
           {sides.map((side) => {
             const copy = archive[file.id].copies[side];
             const isQueued = cylinder?.id === file.id && cylinder.side === side;
             return (
-              <div key={side}>
-                <p><strong>{side} copy</strong> · Stamp {stages[copy.stage]} · {copy.smudged ? 'Setting smudged' : `Setting ${copy.setting}`}</p>
+              <section className={dossier.record} key={side} data-queued={isQueued}>
+                <h3>{side} copy</h3>
+                <dl className={dossier.fields}>
+                  <div><dt>Setting</dt><dd>{copy.smudged ? 'Smudged' : copy.setting}</dd></div>
+                </dl>
                 <button type="button" className={ui.tile} aria-pressed={isQueued} onClick={() => setCylinder({ id: file.id, side })}>
-                  {isQueued ? `${side} cylinder queued` : `Queue ${side} cylinder`}
+                  Queue {side} recording
                 </button>
-              </div>
+              </section>
             );
           })}
-          {cylinder?.id === file.id && <p role="status">Take the queued cylinder to the south phonograph and select Play cylinder.</p>}
+          {cylinder?.id === file.id && <p role="status">{cylinder.side} recording queued at the south phonograph.</p>}
         </>
       ),
     ])),
     phonograph: () => (
       <>
+        <h3 className={dossier.heading}>Phonograph</h3>
         <p>{cylinder
-          ? `${files.find((file) => file.id === cylinder.id)?.name} · ${cylinder.side} cylinder`
-          : 'The spindle is bare. Queue a cylinder from one of the paired folios on the west wall.'}</p>
-        {cylinder && <button type="button" className={ui.primary} onClick={playCylinder}>Play cylinder</button>}
+          ? `${files.find((file) => file.id === cylinder.id)?.name} · ${cylinder.side} recording`
+          : 'Queue a recording from a west-wall folio.'}</p>
+        {cylinder && <button type="button" className={ui.primary} onClick={playCylinder}>Play recording</button>}
         {transcript && cylinder?.id === transcript.cylinder.id && cylinder.side === transcript.cylinder.side &&
-          <p role="status">{transcript.text}</p>}
+          <div className={dossier.record} role="status"><small>Recording transcript</small><blockquote>{transcript.text}</blockquote></div>}
       </>
     ),
     wiring: () => (
       <>
         <ul className={ui.orderList}>{files.map((file) => <li key={file.id}><span>{file.name}</span> {file.control}</li>)}</ul>
-        <p>On the north panel, choose each control’s setting from its authentic folio. Press Latch for the control stamped I first, then II, III and IV.</p>
-        <p>Your room menu’s Journal keeps the shelf tally, folio copies, and recovered setting.</p>
+        <p>Enter each authentic folio’s setting on the matching north-panel control.</p>
+        <p>The room menu’s Journal keeps the shelf tally, folio copies, and recovered answer.</p>
       </>
     ),
     seal: () => (
@@ -507,36 +528,24 @@ function ArchiveRoom({ metadata }: { metadata: typeof door }) {
         {!shifted ? (
           <p>Visit the east transfer shelves, turn away, and return to see the second shelf reading.</p>
         ) : (
-          <p>Set the controls using the west folios. The order you press Latch matters. Follow the stamps I–IV, regardless of the rows’ order here.</p>
+          <p>Choose a setting for each control. You can edit any entry before testing the seal.</p>
         )}
-        {files.map((file) => {
-          const entry = latched.findIndex(({ id }) => id === file.id);
-          return (
-            <div key={file.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', width: '100%', gap: 8 }}>
-              <select
-                className={ui.tile}
-                aria-label={`${file.control} setting`}
-                value={settings[file.id] ?? ''}
-                disabled={entry !== -1}
-                onChange={(event) => setSettings((current) => ({ ...current, [file.id]: event.target.value }))}
-              >
-                <option value="">{file.control}</option>
-                {file.settings.map((setting) => <option key={setting} value={setting}>{setting}</option>)}
-              </select>
-              <button type="button" className={ui.tile} disabled={entry !== -1 || !settings[file.id]} onClick={() => latch(file.id)}>
-                {entry === -1 ? `Latch ${file.control}` : `${file.control} · ${stages[entry]}`}
-              </button>
-            </div>
-          );
-        })}
-        {!!latched.length && (
-          <button type="button" className={ui.secondary} onClick={() => {
-            setLatched(latched.slice(0, -1));
-            setFailed(false);
-          }}>Undo last latch</button>
-        )}
-        <button type="button" className={ui.primary} disabled={!shifted || latched.length !== files.length} onClick={testSeal}>Test archive seal</button>
-        {failed && <p role="status">The seal held. Compare each latched setting and position with the folio for its box’s new shelf. Use Undo last latch to make changes.</p>}
+        {files.map((file) => (
+          <label className={`${dossier.record} ${dossier.sealSetting}`} key={file.id}>
+            <span>{file.control}</span>
+            <select
+              className={ui.tile}
+              aria-label={`${file.control} setting`}
+              value={settings[file.id] ?? ''}
+              onChange={(event) => updateSetting(file.id, event.target.value)}
+            >
+              <option value="">Choose</option>
+              {file.settings.map((setting) => <option key={setting} value={setting}>{setting}</option>)}
+            </select>
+          </label>
+        ))}
+        <button type="button" className={ui.primary} disabled={!shifted || !readyToTest} onClick={testSeal}>Test archive seal</button>
+        {failed && <p role="status">The seal held. Check each setting against the copy for its box’s new shelf, then edit your entries here.</p>}
       </>
     ),
   };
@@ -550,13 +559,15 @@ function ArchiveRoom({ metadata }: { metadata: typeof door }) {
       nextStep={getNextStep()}
       hints={hints}
       par={par}
-      successText="For the first time all night, the writing stays still. The archive seal releases."
-      scene={<Scene archive={archive} shifted={shifted} latched={latched} solved={puzzle.solved} />}
+      successText="The seal records Wren’s second entries. On the desk, the spare signature fades from the register."
+      scene={<Scene archive={archive} shifted={shifted} settings={settings} solved={puzzle.solved} cylinder={cylinder} />}
       intercept={recordClue}
       widgets={widgets}
     />
   );
 }
 
-export function LegacyArchive() { return <ArchiveRoom metadata={legacyDoor} />; }
-export default function HiddenArchive() { return <ArchiveRoom metadata={door} />; }
+// Start a fresh round if Fast Refresh is replacing the previous seal controls.
+const sealVersion = 'settings-only';
+export function LegacyArchive() { return <ArchiveRoom key={sealVersion} metadata={legacyDoor} />; }
+export default function HiddenArchive() { return <ArchiveRoom key={sealVersion} metadata={door} />; }

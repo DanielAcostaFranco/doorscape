@@ -38,15 +38,19 @@ export function Dials({ count, onSubmit, max = 9, button = 'Try the code', disab
 export interface OrderItem { id: string; label: string }
 
 /** Reorderable list. The player moves items up and down, then submits the order. */
-export function OrderList({ items, onSubmit, button = 'Confirm order' }: { items: OrderItem[]; onSubmit: (ids: string[]) => void; button?: string }) {
-  const [order, setOrder] = useState(items);
+export function OrderList({ items, onSubmit, onOrderChange, button = 'Confirm order' }: {
+  items: OrderItem[]; onSubmit: (ids: string[]) => void; onOrderChange?: (items: OrderItem[]) => void; button?: string;
+}) {
+  const [localOrder, setLocalOrder] = useState(items);
+  const order = onOrderChange ? items : localOrder;
 
   function move(index: number, step: number) {
     const target = index + step;
     if (target < 0 || target >= order.length) return;
     const next = [...order];
     [next[index], next[target]] = [next[target], next[index]];
-    setOrder(next);
+    if (onOrderChange) onOrderChange(next);
+    else setLocalOrder(next);
   }
 
   return (

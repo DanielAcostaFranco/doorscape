@@ -132,37 +132,31 @@ export function PuzzleRoom({ puzzle: game, walls, objects, objective, nextStep, 
     </article>
   ) : null;
 
+  const nextStepRevealed = nextStep !== undefined && revealedStepHints.includes(nextStep);
+  const hasHint = nextStep ? !nextStepRevealed : hintsShown < hints.length;
+  const hintLabel = nextStep ? 'Show next-step hint' : `${hintsShown === 0 ? 'Need a hint?' : 'Another hint'} (${hints.length - hintsShown} left)`;
+
+  function requestHint() {
+    if (!nextStep) {
+      revealHint(hints.length);
+    } else if (!nextStepRevealed && revealHint()) {
+      setRevealedStepHints((previous) => [...previous, nextStep]);
+    }
+  }
+
   const menuContent = (
     <div className={ui.menuBody}>
       {nextStep && <p>{objective}</p>}
       {completed.includes(progressId) && <p className={ui.success}>You already cleared this door{savedResult ? ` (${'★'.repeat(savedResult.stars)} · best ${formatTime(savedResult.bestSeconds)})` : ''}.</p>}
       <div className={ui.hints}>
-        {nextStep ? (
-          !solved && (
-            revealedStepHints.includes(nextStep) ? (
-              <p role="status"><b>Hint.</b> {nextStep}</p>
-            ) : (
-              <button type="button" onClick={() => {
-                setRevealedStepHints((previous) => [...previous, nextStep]);
-                setHintsShown((n) => n + 1);
-              }}>Show next-step hint</button>
-            )
-          )
-        ) : (
-          <>
-            {hints.slice(0, hintsShown).map((hint, i) => <p key={hint}><b>Hint {i + 1}.</b> {hint}</p>)}
-            {hintsShown < hints.length && !solved && (
-              <button type="button" onClick={() => { setHintsShown((n) => n + 1); }}>
-                {hintsShown === 0 ? 'Need a hint?' : 'Another hint'} ({hints.length - hintsShown} left)
-              </button>
-            )}
-          </>
-        {hints.slice(0, hintsShown).map((hint, i) => <p key={hint}><b>Hint {i + 1}.</b> {hint}</p>)}
-        {hintsShown < hints.length && !solved && (
-          <button type="button" disabled={hintSecondsRemaining > 0} onClick={() => revealHint(hints.length)}>
+        {nextStep
+          ? !solved && nextStepRevealed && <p role="status"><b>Hint.</b> {nextStep}</p>
+          : hints.slice(0, hintsShown).map((hint, i) => <p key={hint}><b>Hint {i + 1}.</b> {hint}</p>)}
+        {hasHint && !solved && (
+          <button type="button" disabled={hintSecondsRemaining > 0} onClick={requestHint}>
             {hintSecondsRemaining > 0
               ? `${hintsShown === 0 ? 'First' : 'Next'} hint in ${formatTime(hintSecondsRemaining)}`
-              : `${hintsShown === 0 ? 'Need a hint?' : 'Another hint'} (${hints.length - hintsShown} left)`}
+              : hintLabel}
           </button>
         )}
       </div>
