@@ -17,13 +17,13 @@ export const door = {
 // The main door list still uses the original route and completion ID.
 export const legacyDoor = { ...door, id: 'daniel-06' };
 
-export const symbols = ['Crow', 'Key', 'Eye', 'Bell'] as const;
+export const symbols = ['Leo', 'Cancer', 'Gemini', 'Virgo'] as const;
 export type Symbol = typeof symbols[number];
 export const spirits = [
-  { name: 'Ada', symbol: 'Crow', memory: 'Ada always turned to the window before anyone knocked.' },
-  { name: 'Hugo', symbol: 'Key', memory: 'Hugo returned every borrowed thing except the key to his own room.' },
-  { name: 'Iris', symbol: 'Eye', memory: 'Iris asked us to leave the mirror uncovered.' },
-  { name: 'Silas', symbol: 'Bell', memory: 'Silas stayed after the other guests and rang for Lenora twice.' },
+  { name: 'Ada', symbol: 'Leo', memory: 'Ada turned toward the hall before the knock. “I saw someone’s shadow under the door,” she told me.' },
+  { name: 'Hugo', symbol: 'Cancer', memory: 'Hugo asked me to call each guest by name. A voice in the hall began practicing his name in my voice.' },
+  { name: 'Iris', symbol: 'Gemini', memory: 'Iris asked me to leave the black mirror uncovered. When she bowed her head, her reflection kept looking at me.' },
+  { name: 'Silas', symbol: 'Virgo', memory: 'Silas said he heard the witness bell ring from the hall. I could still see it sitting untouched on our table.' },
 ] as const satisfies readonly { name: string; symbol: Symbol; memory: string }[];
 type Spirit = typeof spirits[number];
 
@@ -52,10 +52,10 @@ export interface Seance {
 }
 
 export function makeSeance(random = Math.random): Seance {
-  const marks = shuffle(symbols, random);
+  const signs = shuffle(symbols, random);
   return {
     guestOrder: shuffle(spirits, random),
-    reflections: keepsakeIds.map((item, i) => ({ item, symbol: marks[i] })),
+    reflections: keepsakeIds.map((item, i) => ({ item, symbol: signs[i] })),
   };
 }
 
@@ -74,13 +74,13 @@ export const walls: RoomWall[] = [
   { id: 'north', direction: 'North', name: 'The sealed door', description: 'Four brass windows in the door respond to the ritual table.' },
   { id: 'east', direction: 'East', name: 'Lenora’s cabinet', description: 'Four small drawers and a black mirror stand beside an open journal.' },
   { id: 'south', direction: 'South', name: 'The séance table', description: 'Four numbered brass stands face the guests’ photographs.' },
-  { id: 'west', direction: 'West', name: 'Lenora’s writing desk', description: 'Two half-written accounts sit beneath a torn curtain.' },
+  { id: 'west', direction: 'West', name: 'Lenora’s writing desk', description: 'A signed note rests on the writing desk beneath a torn curtain.' },
 ];
 
 export const objects: RoomObject[] = [
   { id: 'seal', wallId: 'north', label: 'Ritual seal', title: 'Ritual seal', text: 'Four brass windows are linked to the séance table.' },
   { id: 'lenora', wallId: 'north', label: 'Lenora’s portrait', title: 'Lenora Vale', text: 'Their hostess. The portrait was warm to the touch when the other guests vanished.' },
-  { id: 'mirror', wallId: 'east', label: 'Black mirror', title: 'The black mirror', text: 'The glass reveals which mark belongs to each keepsake.' },
+  { id: 'mirror', wallId: 'east', label: 'Black mirror', title: 'The black mirror', text: 'Each keepsake casts a reflection with one zodiac sign.' },
   { id: 'journal', wallId: 'east', label: 'Séance journal', title: 'Lenora’s séance journal', text: 'Lenora numbered the names in the order she called them.' },
   ...keepsakeIds.flatMap((item, index): RoomObject[] => [
     { id: drawerId(item), wallId: 'east', label: `Drawer ${stations[index]}`, title: `Drawer ${stations[index]}`, text: 'One of Lenora’s keepsake drawers.' },
@@ -90,12 +90,12 @@ export const objects: RoomObject[] = [
   ...stations.map((station, index) => ({ id: stationId(index), wallId: 'south', label: `Ritual stand ${station}`, title: `Ritual stand ${station}`, text: 'A brass stand for one keepsake.' })),
   { id: 'witness-bell', wallId: 'south', label: 'Witness bell', title: 'Witness bell', text: 'Ring after all four stands are filled.' },
   { id: 'phonograph', wallId: 'south', label: 'Phonograph', title: 'Wax cylinder transcript', text: 'Lenora: “Please wait outside.” A chair scrapes as the door opens. Another voice answers in her exact tone: “You may all come in now.”' },
-  { id: 'desk-notes', wallId: 'west', label: 'Writing desk notes', title: 'Two hands', text: 'In ink: “Follow my numbered journal. Match the photographs to the mirror.” Across it, in a shakier hand: “I never wrote a journal.”' },
+  { id: 'desk-notes', wallId: 'west', label: 'Lenora’s desk note', title: 'The voice in the hall', text: 'When the voice in the hall called them in, I hadn’t opened the door.\n\nMy Journal on the east table records the order I called them. I stamped their photographs with the signs I saw in the mirror.' },
 ];
 
 export const objective = 'Restore Lenora’s final sitting and ring the witness bell to open the door.';
 export const hints = [
   'Start at the east cabinet. Collect the four keepsakes and read the numbered names in Lenora’s journal.',
-  'Each photograph shows a guest’s mark. Look into the black mirror to find the keepsake with that same mark.',
+  'Read the zodiac sign on a guest’s photograph. Find that same sign in the black mirror and pick the keepsake listed beside it.',
   'Place the keepsakes on stands I to IV in the journal’s guest order, then ring the witness bell at the center of the table.',
 ];

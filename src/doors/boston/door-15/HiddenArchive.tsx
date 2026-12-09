@@ -373,8 +373,35 @@ function ArchiveRoom({ metadata }: { metadata: typeof door }) {
   const [settings, setSettings] = useState<Partial<Record<FileId, string>>>({});
   const [latched, setLatched] = useState<Latch[]>([]);
   const [failed, setFailed] = useState(false);
-  const [checked, setChecked] = useState(false);
   const { selectedId } = puzzle;
+  const tallyRead = puzzle.journal.some(({ title }) => title === 'Transfer shelves after the shift');
+  const foliosRead = files.filter(({ name }) => puzzle.journal.some(({ title }) => title === `${name} folios`)).length;
+  const smudgeRecovered = puzzle.journal.some(({ title }) => title === 'Recovered cylinder setting');
+
+  function getNextStep() {
+    if (!shifted) return 'Read Wren’s penciled note on the south desk. Visit the east shelves, then turn to a different wall.';
+    if (!tallyRead) return 'Return to the east shelves and inspect them. Their tally shows where each box moved.';
+    if (foliosRead < files.length) return `Read the west folios. For each name, use the copy from the box’s new shelf (${foliosRead} of ${files.length} folios read).`;
+    if (!smudgeRecovered) return 'Queue the smudged folio copy’s cylinder on the west wall, then play it at the south phonograph.';
+    if (latched.length < files.length) return 'Check the west wiring chart, then set and latch the north controls in folio stamp order I–IV.';
+    return 'Select Test archive seal on the north panel. Use Undo last latch if you need to change a setting or the order.';
+  }
+
+  function recordClue(id: string) {
+    if (id === 'shelves' && shifted) {
+      puzzle.note('Transfer shelves after the shift', files.map((file) => `${file.name}: ${boxPosition(archive, file.id, false)} → ${boxPosition(archive, file.id, true)}`).join(' · '));
+    }
+    const file = files.find((entry) => id === fileId(entry));
+    if (file) {
+      const copies = sides.map((side) => {
+        const copy = archive[file.id].copies[side];
+        return `${side} copy: stamp ${stages[copy.stage]}, ${copy.smudged ? 'setting smudged' : `setting ${copy.setting}`}`;
+      });
+      puzzle.note(`${file.name} folios`, copies.join(' · '));
+    }
+    if (id === 'wiring') puzzle.note('Society wiring chart', files.map((file) => `${file.name} → ${file.control}`).join(' · '));
+    return false;
+  }
 
   useEffect(() => {
     if (selectedId !== 'phonograph') return;
@@ -392,6 +419,7 @@ function ArchiveRoom({ metadata }: { metadata: typeof door }) {
         : 'This cylinder was planted before the shelves shifted. It remembers the first sighting, not the record the archive accepted.'
     }`;
     setTranscript({ cylinder, text });
+    if (genuine && copy.smudged) puzzle.note('Recovered cylinder setting', `${file.name}, ${cylinder.side} copy: ${file.control} = ${copy.setting}.`);
     sfx('scratch');
     if (isMuted() || getVolume() === 0 || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
     window.speechSynthesis.cancel();
@@ -423,7 +451,7 @@ function ArchiveRoom({ metadata }: { metadata: typeof door }) {
   const widgets = {
     shelves: () => (
       <>
-        <p>{shifted ? 'The boxes moved. The shelf stamps stayed put.' : 'First sighting. The Left and Right stamps are riveted to the shelves.'}</p>
+        <p>{shifted ? 'Each line reads old shelf → new shelf. Use the new shelf to select that box’s copy on the west wall.' : 'These are the starting positions. Turn to another wall and return to see where the boxes moved.'}</p>
         <ul className={ui.orderList}>
           {files.map((file) => (
             <li key={file.id}>
@@ -440,6 +468,7 @@ function ArchiveRoom({ metadata }: { metadata: typeof door }) {
       fileId(file),
       () => (
         <>
+          <p>Use the shelf tally to choose the matching copy. Record its Roman numeral and setting.</p>
           {sides.map((side) => {
             const copy = archive[file.id].copies[side];
             const isQueued = cylinder?.id === file.id && cylinder.side === side;
@@ -452,6 +481,7 @@ function ArchiveRoom({ metadata }: { metadata: typeof door }) {
               </div>
             );
           })}
+          {cylinder?.id === file.id && <p role="status">Take the queued cylinder to the south phonograph and select Play cylinder.</p>}
         </>
       ),
     ])),
@@ -468,11 +498,17 @@ function ArchiveRoom({ metadata }: { metadata: typeof door }) {
     wiring: () => (
       <>
         <ul className={ui.orderList}>{files.map((file) => <li key={file.id}><span>{file.name}</span> {file.control}</li>)}</ul>
-        <p>Use the setting on each authentic folio. Latch its control in stamp order, I through IV, then test the seal.</p>
+        <p>On the north panel, choose each control’s setting from its authentic folio. Press Latch for the control stamped I first, then II, III and IV.</p>
+        <p>Your room menu’s Journal keeps the shelf tally, folio copies, and recovered setting.</p>
       </>
     ),
     seal: () => (
       <>
+        {!shifted ? (
+          <p>Visit the east transfer shelves, turn away, and return to see the second shelf reading.</p>
+        ) : (
+          <p>Set the controls using the west folios. The order you press Latch matters. Follow the stamps I–IV, regardless of the rows’ order here.</p>
+        )}
         {files.map((file) => {
           const entry = latched.findIndex(({ id }) => id === file.id);
           return (
@@ -499,9 +535,8 @@ function ArchiveRoom({ metadata }: { metadata: typeof door }) {
             setFailed(false);
           }}>Undo last latch</button>
         )}
-        <button type="button" className={ui.primary} disabled={latched.length !== files.length} onClick={() => { setChecked(true); testSeal(); }}>Test archive seal</button>
-        {checked && !shifted && <p role="status">The seal is waiting for a second shelf reading.</p>}
-        {failed && <p role="status">The seal held. Recheck the shelf copies, settings, and stamp order.</p>}
+        <button type="button" className={ui.primary} disabled={!shifted || latched.length !== files.length} onClick={testSeal}>Test archive seal</button>
+        {failed && <p role="status">The seal held. Compare each latched setting and position with the folio for its box’s new shelf. Use Undo last latch to make changes.</p>}
       </>
     ),
   };
@@ -512,10 +547,12 @@ function ArchiveRoom({ metadata }: { metadata: typeof door }) {
       walls={walls}
       objects={objects}
       objective={objective}
+      nextStep={getNextStep()}
       hints={hints}
       par={par}
       successText="For the first time all night, the writing stays still. The archive seal releases."
       scene={<Scene archive={archive} shifted={shifted} latched={latched} solved={puzzle.solved} />}
+      intercept={recordClue}
       widgets={widgets}
     />
   );

@@ -34,6 +34,8 @@ interface PuzzleRoomProps {
   walls: RoomWall[];
   objects: RoomObject[];
   objective: string;
+  /** Optional hint for the current step, shown only on request in the room menu. */
+  nextStep?: string;
   hints: string[];
   successText: string;
   scene: ReactNode;
@@ -57,7 +59,7 @@ function formatTime(s: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-export function PuzzleRoom({ puzzle: game, walls, objects, hints, successText, scene, widgets = {}, examine = {}, notes = {}, art = 'storybook', intercept, par = [120, 300], dust }: PuzzleRoomProps) {
+export function PuzzleRoom({ puzzle: game, walls, objects, objective, nextStep, hints, successText, scene, widgets = {}, examine = {}, notes = {}, art = 'storybook', intercept, par = [120, 300], dust }: PuzzleRoomProps) {
   const { door, selectedId, solved, hintsShown, hintSecondsRemaining, revealHint, showComplete, setShowComplete, select, close, result } = game;
   // After door 20 comes the final door, 21 (the house).
   const next = door.number === danielDoors.length ? finalDoor : danielDoors[door.number];
@@ -68,6 +70,7 @@ export function PuzzleRoom({ puzzle: game, walls, objects, hints, successText, s
   const { doorId: routeId } = useParams<{ doorId: string }>();
   const [before] = useState(earnedAchievementIds);
   const [noteId, setNoteId] = useState<string | null>(null);
+  const [revealedStepHints, setRevealedStepHints] = useState<string[]>([]);
   const progressId = progressDoorId(door.id);
   const savedResult = stats[progressId];
   const locked = LOCKS_ENABLED && !!door.prerequisiteDoorId && !completed.includes(progressDoorId(door.prerequisiteDoorId));
@@ -129,16 +132,31 @@ export function PuzzleRoom({ puzzle: game, walls, objects, hints, successText, s
     </article>
   ) : null;
 
+  const nextStepRevealed = nextStep !== undefined && revealedStepHints.includes(nextStep);
+  const hasHint = nextStep ? !nextStepRevealed : hintsShown < hints.length;
+  const hintLabel = nextStep ? 'Show next-step hint' : `${hintsShown === 0 ? 'Need a hint?' : 'Another hint'} (${hints.length - hintsShown} left)`;
+
+  function requestHint() {
+    if (!nextStep) {
+      revealHint(hints.length);
+    } else if (!nextStepRevealed && revealHint()) {
+      setRevealedStepHints((previous) => [...previous, nextStep]);
+    }
+  }
+
   const menuContent = (
     <div className={ui.menuBody}>
+      {nextStep && <p>{objective}</p>}
       {completed.includes(progressId) && <p className={ui.success}>You already cleared this door{savedResult ? ` (${'★'.repeat(savedResult.stars)} · best ${formatTime(savedResult.bestSeconds)})` : ''}.</p>}
       <div className={ui.hints}>
-        {hints.slice(0, hintsShown).map((hint, i) => <p key={hint}><b>Hint {i + 1}.</b> {hint}</p>)}
-        {hintsShown < hints.length && !solved && (
-          <button type="button" disabled={hintSecondsRemaining > 0} onClick={() => revealHint(hints.length)}>
+        {nextStep
+          ? !solved && nextStepRevealed && <p role="status"><b>Hint.</b> {nextStep}</p>
+          : hints.slice(0, hintsShown).map((hint, i) => <p key={hint}><b>Hint {i + 1}.</b> {hint}</p>)}
+        {hasHint && !solved && (
+          <button type="button" disabled={hintSecondsRemaining > 0} onClick={requestHint}>
             {hintSecondsRemaining > 0
               ? `${hintsShown === 0 ? 'First' : 'Next'} hint in ${formatTime(hintSecondsRemaining)}`
-              : `${hintsShown === 0 ? 'Need a hint?' : 'Another hint'} (${hints.length - hintsShown} left)`}
+              : hintLabel}
           </button>
         )}
       </div>

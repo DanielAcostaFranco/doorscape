@@ -82,13 +82,15 @@ export function useGame({ doorNumber, items: roomItems, recipes = [], par = [120
     return () => window.clearInterval(timer);
   }, [hintsShown, solved]);
 
-  const revealHint = useCallback((hintCount: number) => {
+  // Contextual hints have no fixed list. Either kind of hint uses the same timer and score.
+  const revealHint = useCallback((hintCount = Infinity) => {
     const now = performance.now();
-    if (solved || hintsShown >= hintCount || nextHintAt.current === null || now < nextHintAt.current) return;
+    if (solved || hintsShown >= hintCount || nextHintAt.current === null || now < nextHintAt.current) return false;
     // Update the deadline immediately so rapid clicks cannot reveal multiple hints.
     nextHintAt.current = now + NEXT_HINT_WAIT_SECONDS * 1000;
     setHintSecondsRemaining(NEXT_HINT_WAIT_SECONDS);
     setHintsShown((n) => n + 1);
+    return true;
   }, [hintsShown, solved]);
 
   /** The coach stays quiet: no instructions in an escape room. Kept so rooms can call it safely. */

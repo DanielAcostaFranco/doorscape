@@ -49,7 +49,7 @@ export function timelineCode(caseFile: CaseFile) {
   return [...evidenceIds].sort((a, b) => caseFile[a] - caseFile[b]).map((id) => evidence[id].tag).join('');
 }
 
-export const autopsyInk = 'The body arrived at 11:30 PM. When I reached for the wrist tag, something under the sheet reached back. I sealed the north door after Pike found the prints.\n\nThe photograph and print report use hospital time. The ledger recorder runs 20 minutes fast. Subtract 20 minutes from its stamp, then enter the three evidence tag numbers from earliest to latest.\n\nIf you hear my voice on the other side of the door, remember: I sealed it from in here.';
+export const autopsyInk = 'The body arrived at 11:30 PM. Something under the sheet grabbed my wrist. I sealed the north door.\n\nOn the west board, subtract 20 minutes from the timestamp on the TORN LEDGER clipboard only, even if that takes it back before midnight. Use the PHOTOGRAPH and BOOT PRINT timestamps exactly as written.\n\nEnter the three tag digits at the north keypad in time order, earliest first.\n\nIf you hear my voice beyond the door, remember: I sealed it from in here.';
 
 export const walls: RoomWall[] = [
   { id: 'north', direction: 'North', name: 'The sealed morgue exit', description: 'A steel door and the panel that controls its seal.' },
