@@ -278,6 +278,10 @@
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .recap { top: 60%; }
   .stop { width: 28px; height: 28px; font-size: 11px; }
+  .credits { padding: 0 16px 28px; }
+  .credits .eyebrow { letter-spacing: 0.16em; font-size: 11px; text-align: center; }
+  .actions { gap: 8px; }
+  .primary, .secondary { padding: 11px 18px; font-size: 13px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

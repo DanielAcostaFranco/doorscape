@@ -245,7 +245,7 @@ export function ShooterBall({ hoop, disabled }: { hoop: HoopState; disabled: boo
 
   function start() {
     if (!view.current) return;
-    focusOn(FOCUS_ID, view.current, [6.2, 3.6], [0, 0.1, 1]);
+    focusOn(FOCUS_ID, view.current, [5.2, 3.6], [0, 0.1, 1]);
     sfx('bounce');
   }
 

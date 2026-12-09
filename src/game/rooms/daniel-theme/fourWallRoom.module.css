@@ -66,6 +66,7 @@
 .controls { margin: 12px 0 0; font-size: 11px; color: #8592a5; }
 .whiteout { position: fixed; inset: 0; z-index: 30; background: #fff8e6; animation: whiteIn 1.2s ease-in forwards; pointer-events: none; }
 @keyframes whiteIn { from { opacity: 0; } to { opacity: 1; } }
-@media (max-width: 700px) { .lookDown { bottom: 150px; } }
+/* Phones: tuck "look down" into the corner so it never covers the middle of a wall. */
+@media (max-width: 700px), (max-height: 500px) { .lookDown { bottom: 14px; left: auto; right: 14px; transform: none; } }
 .backButton { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 4; padding: 9px 18px; border-radius: 999px; border: 1px solid #ffffff44; background: #0d1520dd; color: #f3ede3; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 6px 20px #0008; }
 .backButton:hover { background: #1b2738; }

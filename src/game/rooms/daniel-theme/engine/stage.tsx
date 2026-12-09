@@ -10,6 +10,7 @@ import { GameContext, type Game } from './game';
 import { artStyle, confetti, createStore, focusStore, shake, useStore } from './store';
 import { ToonEffect } from './toon';
 import { checkLayout } from './debugLayout';
+import { ROOM_SIZE } from '../types';
 
 /* ---------- Quality setting ---------- */
 
@@ -31,6 +32,7 @@ export interface View { turn: number; pitch: number; zoom: number }
 
 const EYE = 1.75;
 const FOCUS_FOV = 45;
+const PORTRAIT_STEP_BACK = 3.2;
 
 function CameraRig({ view, reducedMotion, exiting, lens }: { view: View; reducedMotion: boolean; exiting: boolean; lens: boolean }) {
   const yaw = useRef(0);
@@ -38,7 +40,9 @@ function CameraRig({ view, reducedMotion, exiting, lens }: { view: View; reduced
   const dolly = useRef(0);
   const t = useRef(0);
   const blend = useRef(0);
-  const last = useRef<{ pos: Vector3; quat: Quaternion }>({ pos: new Vector3(), quat: new Quaternion() });
+  const stepBack = useRef(0);
+  const focusFov = useRef(FOCUS_FOV);
+  const last =useRef<{ pos: Vector3; quat: Quaternion }>({ pos: new Vector3(), quat: new Quaternion() });
 
   useFrame((state, delta) => {
     const { pointer, size } = state;
@@ -60,27 +64,41 @@ function CameraRig({ view, reducedMotion, exiting, lens }: { view: View; reduced
 
     dolly.current = MathUtils.lerp(dolly.current, exiting ? 3.6 : 0, Math.min(delta * (exiting ? 1.4 : 6), 1));
     const forward = new Vector3(0, 0, -1).applyAxisAngle(new Vector3(0, 1, 0), -view.turn * (Math.PI / 2));
-    const basePos = new Vector3(forward.x * dolly.current, EYE, forward.z * dolly.current);
+    // Portrait screens: step back toward the opposite wall so the whole wall still fits across.
+    const aspect = size.width / Math.max(size.height, 1);
+    const target = MathUtils.clamp((1 - aspect) / 0.45, 0, 1) * PORTRAIT_STEP_BACK;
+    stepBack.current = MathUtils.lerp(stepBack.current, target, k);
+    const move = dolly.current - stepBack.current;
+    const basePos = new Vector3(forward.x * move, EYE, forward.z * move);
 
     // Close-up: fly to the focused object and look straight at it.
     const f = focusStore.get();
     blend.current = MathUtils.lerp(blend.current, f && !exiting ? 1 : 0, Math.min(delta * 4, 1));
     if (f) {
       const point = new Vector3(...f.point);
+      const normal = new Vector3(...f.normal).normalize();
       const half = Math.tan(MathUtils.degToRad(FOCUS_FOV / 2));
-      const aspectNow = size.width / Math.max(size.height, 1);
-      const dist = Math.max(f.size[1] / 2 / half, f.size[0] / 2 / (half * aspectNow)) * 1.12;
-      last.current.pos.copy(point).addScaledVector(new Vector3(...f.normal).normalize(), dist);
+      // Half the view the object needs at 1 m; narrow screens need more because the width limits.
+      const reach = Math.max(f.size[1] / 2, f.size[0] / 2 / aspect) * 1.12;
+      // Stay inside the room: if the ideal spot is past a wall, stop short and widen the lens instead.
+      const inside = ROOM_SIZE / 2 - 0.3;
+      const limit = Math.min(
+        Math.abs(normal.x) > 1e-3 ? (Math.sign(normal.x) * inside - point.x) / normal.x : Infinity,
+        Math.abs(normal.z) > 1e-3 ? (Math.sign(normal.z) * inside - point.z) / normal.z : Infinity,
+      );
+      const dist = Math.min(reach / half, Math.max(limit, 0.5));
+      focusFov.current = MathUtils.clamp(MathUtils.radToDeg(2 * Math.atan(reach / dist)), FOCUS_FOV, 100);
+      last.current.pos.copy(point).addScaledVector(normal, dist);
       last.current.quat.setFromRotationMatrix(new Matrix4().lookAt(last.current.pos, point, new Vector3(0, 1, 0)));
     }
     const b = MathUtils.smoothstep(blend.current, 0, 1);
     camera.position.lerpVectors(basePos, last.current.pos, b);
     camera.quaternion.slerpQuaternions(baseQuat, last.current.quat, b);
 
-    const aspect = size.width / Math.max(size.height, 1);
-    const fit = MathUtils.radToDeg(2 * Math.atan(0.95 / aspect));
+    const wallDist = ROOM_SIZE / 2;
+    const fit = MathUtils.radToDeg(2 * Math.atan((0.95 * wallDist) / ((wallDist + stepBack.current) * aspect)));
     const base = MathUtils.clamp(fit, 62, 95);
-    const fov = MathUtils.lerp(lens ? 22 : base / view.zoom, FOCUS_FOV, b);
+    const fov = MathUtils.lerp(lens ? 22 : base / view.zoom, focusFov.current, b);
     if (Math.abs(camera.fov - fov) > 0.05) {
       camera.fov = MathUtils.lerp(camera.fov, fov, Math.min(delta * 6, 1));
       camera.updateProjectionMatrix();

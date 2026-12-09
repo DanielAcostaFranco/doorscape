@@ -1,8 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { sfx } from '@/game/rooms/daniel-theme/engine/audio';
 import styles from './IntroSplash.module.css';
+
+const TOUCH = '(pointer: coarse)';
+const watchTouch = (onChange: () => void) => { const q = window.matchMedia(TOUCH); q.addEventListener('change', onChange); return () => q.removeEventListener('change', onChange); };
+/** True on phones and tablets, where "click or press a key" makes no sense. */
+const useTouchScreen = () => useSyncExternalStore(watchTouch, () => window.matchMedia(TOUCH).matches, () => false);
 
 const SHOWN_KEY = 'doorscape-intro-shown';
 const LINES = ['Locking the doors', 'Hiding the keys', 'Scrambling the codes', 'Polishing the trophies', 'Starting the clock'];
@@ -13,6 +18,7 @@ type Phase = 'loading' | 'ready' | 'opening' | 'done';
 export function IntroSplash() {
   const [phase, setPhase] = useState<Phase>('loading');
   const [progress, setProgress] = useState(0);
+  const touch = useTouchScreen();
 
   useEffect(() => {
     let skip = false;
@@ -83,7 +89,7 @@ export function IntroSplash() {
             <p>{line}…<b>{Math.round(progress * 100)}%</b></p>
           </div>
         ) : (
-          <p className={styles.enter}>Click or press any key to enter</p>
+          <p className={styles.enter}>{touch ? 'Tap to enter' : 'Click or press any key to enter'}</p>
         )}
       </div>
     </div>
