@@ -11,6 +11,8 @@ const BALLS = [
   { emoji: '🎾', start: 0.12, bounce: 0.8 },
 ];
 const FLOOR = 0.86; // fraction of the scene height where balls rest
+/** Phones stand the doors lower, so the balls rest nearer the bottom to stay clear of the labels. */
+const floorFor = (width: number) => (width <= 720 ? 0.95 : FLOOR);
 const GRAVITY = 0.0028; // px per ms²
 
 /** A click without a drag pops the ball up and a little to one side. */
@@ -34,7 +36,7 @@ export function ThrowableBalls() {
     const { w, h } = size();
     bodies.current = BALLS.map((ball, i) => {
       const r = (els.current[i]?.offsetWidth ?? 40) / 2;
-      return { x: Math.min(w - r, Math.max(r, ball.start * w)), y: FLOOR * h - r, vx: 0, vy: 0, angle: 0, r, held: false, trail: [] };
+      return { x: Math.min(w - r, Math.max(r, ball.start * w)), y: floorFor(w) * h - r, vx: 0, vy: 0, angle: 0, r, held: false, trail: [] };
     });
 
     const draw = () => bodies.current.forEach((b, i) => {
@@ -50,7 +52,7 @@ export function ThrowableBalls() {
       let moving = false;
       bodies.current.forEach((b, i) => {
         if (b.held) { moving = true; return; }
-        const floor = FLOOR * height - b.r;
+        const floor = floorFor(width) * height - b.r;
         b.vy += GRAVITY * dt;
         b.x += b.vx * dt;
         b.y += b.vy * dt;
@@ -83,7 +85,7 @@ export function ThrowableBalls() {
     draw();
     const onResize = () => {
       const { w: width, h: height } = size();
-      bodies.current.forEach((b) => { b.x = Math.min(width - b.r, b.x); b.y = Math.min(FLOOR * height - b.r, b.y); });
+      bodies.current.forEach((b) => { b.x = Math.min(width - b.r, b.x); b.y = Math.min(floorFor(width) * height - b.r, b.y); });
       wake.current();
     };
     window.addEventListener('resize', onResize);

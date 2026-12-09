@@ -188,16 +188,19 @@ body:has(.room) { overflow: hidden; }
 .explore-page { padding-top: 2rem; }
 .explore-intro { margin: .5rem 0 2rem; font-size: 1.05rem; }
 @media (max-width: 720px) {
-  .home-menu-scene { min-height: 690px; padding-top: 6.8rem; }
-  .home-menu-copy { left: 1rem; right: 1rem; transform: none; }
-  .home-menu-copy h1 { white-space: normal; font-size: 1.8rem; }
+  .home-menu-scene { min-height: max(620px, calc(100svh - 1.5rem)); padding-top: 6.8rem; }
+  /* Leave the top-right corner for the help/settings buttons. */
+  .home-menu-copy { left: 1rem; right: 6.2rem; transform: none; text-align: left; }
+  .home-menu-copy h1 { white-space: nowrap; font-size: 1.6rem; padding: .5rem .9rem .6rem; border-width: .25rem; }
   .scoreboard { left: 1rem; top: 5.5rem; transform: scale(.7); transform-origin: left top; }
   .scoreboard::after { display: none; }
   .trophy, .pennant { display: none; }
   .settings-menu { top: 1rem; right: 1rem; }
-  .door-selection { gap: .45rem; margin-top: 4.2rem; }
-  .menu-door, .menu-door-side, .menu-door-play { min-height: 17rem; border-width: .45rem; }
-  .menu-door-play { min-height: 19rem; }
+  /* Stand the doors on the floor line, whatever the phone's height. */
+  .door-selection { position: absolute; left: .75rem; right: .75rem; bottom: 13%; margin: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+  .menu-door .door-handle { width: 38%; height: .45rem; }
+  .menu-door, .menu-door-side, .menu-door-play { min-height: min(19rem, 42svh); border-width: .45rem; }
+  .menu-door-play { min-height: min(21rem, 46svh); }
   .choice-label { min-width: 100%; padding: .4rem .2rem; font-size: .78rem; }
   .menu-arrows { bottom: 40%; }
 }

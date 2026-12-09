@@ -20,6 +20,8 @@
     position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; overflow: hidden;
     background: radial-gradient(ellipse at 50% 35%, var(--navy2), var(--navy) 55%, var(--ink));
     transform-origin: center;
+    /* start tiny so phones never widen the page before fit() runs */
+    transform: translate(-50%, -50%) scale(.1);
   }
   #stage::before { /* soft court lines */
     content: ""; position: absolute; inset: 0; opacity: .07;
@@ -319,7 +321,8 @@ function show(i) {
 }
 
 function fit() {
-  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  const root = document.documentElement;
+  const s = Math.min(root.clientWidth / 1920, root.clientHeight / 1080);
   document.getElementById('stage').style.transform = `translate(-50%, -50%) scale(${s})`;
 }
 addEventListener('resize', fit); fit();
