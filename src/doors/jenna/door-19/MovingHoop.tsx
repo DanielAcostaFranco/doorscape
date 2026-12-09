@@ -429,7 +429,7 @@ function Scene({ select, solved, distance, streak, hoop, keyDrop, onTakeKey, onU
 const ITEMS = { 'exit-key': { id: 'exit-key', label: 'Door key', icon: '🗝️' } };
 
 export default function MovingHoop() {
-  const puzzle = usePuzzle(19, { par: [120, 300], items: ITEMS });
+  const puzzle = usePuzzle(19, { par: [120, 300], items: ITEMS, ownLock: true });
   // Three in a row drops a key out of the net. Take it to the padlock on the exit door.
   const [keyDrop, setKeyDrop] = useState<{ x: number; at: number } | null>(null);
   const [won, setWon] = useState(false);

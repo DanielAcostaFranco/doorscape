@@ -3,9 +3,10 @@
 import { RoundedBox } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef, type ReactNode } from 'react';
-import { Color, DoubleSide, FrontSide, type AmbientLight, type DirectionalLight, type Group, type HemisphereLight, type PointLight } from 'three';
+import { Color, DoubleSide, FrontSide, type AmbientLight, type DirectionalLight, type Group, type HemisphereLight, type Mesh, type PointLight } from 'three';
 import { useCanvasTexture, type Draw } from './canvasTexture';
-import { useGameContext } from './engine/game';
+import { sfx } from './engine/audio';
+import { EXIT_KEY, useGameContext } from './engine/game';
 import { Mat, type Surface } from './engine/materials';
 import { artStyle, useStore } from './engine/store';
 import { ROOM_HEIGHT, ROOM_SIZE, wallPoses, type WallDirection } from './types';
@@ -292,9 +293,14 @@ const drawNextRoom: Draw = (ctx, w, h) => {
 export function ExitDoor({ solved, color = '#5d7086', frame = '#39434f', lock, x = 0, bar = true }: { solved: boolean; color?: string; frame?: string; lock?: ReactNode; x?: number; bar?: boolean }) {
   const door = useRef<Group>(null);
   const game = useGameContext();
+  // Solving the puzzle is not enough: the door only swings once it is unlocked.
+  const open = solved && (game ? game.opened : true);
+  // Rooms whose puzzle lives on the door keep their own lock; every other exit has a padlock for the key.
+  const keyLock = !!game && !game.ownLock;
+  const lockNode = open ? null : keyLock && (solved || !lock) ? <KeyPadlock /> : lock;
   useFrame((_, delta) => {
     if (!door.current) return;
-    const target = solved ? -1.35 : 0;
+    const target = open ? -1.35 : 0;
     door.current.rotation.y += (target - door.current.rotation.y) * Math.min(delta * 2, 1);
   });
 
@@ -308,8 +314,8 @@ export function ExitDoor({ solved, color = '#5d7086', frame = '#39434f', lock, x
         <mesh
           position={[0, 1.25, 0.065]}
           userData={{ noShadow: true }}
-          onClick={(e) => { if (!solved) return; e.stopPropagation(); game?.setShowComplete(true); }}
-          onPointerOver={() => { if (solved) document.body.style.cursor = 'pointer'; }}
+          onClick={(e) => { if (!open) return; e.stopPropagation(); game?.setShowComplete(true); }}
+          onPointerOver={() => { if (open) document.body.style.cursor = 'pointer'; }}
           onPointerOut={() => { document.body.style.cursor = ''; }}
         >
           <planeGeometry args={[1.3, 2.5]} />
@@ -327,7 +333,7 @@ export function ExitDoor({ solved, color = '#5d7086', frame = '#39434f', lock, x
           </mesh>
           {bar && <Box size={[0.9, 0.07, 0.07]} position={[0.65, 1.1, 0.09]} color="#c9ced6" metal={0.9} rough={0.2} radius={0.03} />}
           {bar && [0.25, 1.05].map((bx) => <Box key={bx} size={[0.05, 0.05, 0.06]} position={[bx, 1.1, 0.06]} color="#9aa1aa" metal={0.9} rough={0.3} />)}
-          {!solved && lock && <group position={[1.12, 0.92, 0.12]}>{lock}</group>}
+          {lockNode && <group position={[1.12, 0.92, 0.12]}>{lockNode}</group>}
         </group>
         <group position={[0, 2.92, 0.06]}>
           <Box size={[0.86, 0.34, 0.08]} position={[0, 0, -0.03]} color="#222" radius={0.02} />
@@ -339,6 +345,41 @@ export function ExitDoor({ solved, color = '#5d7086', frame = '#39434f', lock, x
         </mesh>
       </group>
     </OnWall>
+  );
+}
+
+/** The padlock on every exit. It glows once the player has the key, and a tap with the key opens the door. */
+function KeyPadlock() {
+  const game = useGameContext();
+  const glow = useRef<Mesh>(null);
+  const hasKey = !!game?.inventory.includes(EXIT_KEY);
+  useFrame(({ clock }) => {
+    if (!glow.current) return;
+    glow.current.visible = hasKey;
+    glow.current.scale.setScalar(1 + Math.sin(clock.elapsedTime * 4) * 0.08);
+  });
+  return (
+    <group
+      onClick={(e) => {
+        e.stopPropagation();
+        if (!game) return;
+        if (game.inventory.includes(EXIT_KEY)) game.openDoor();
+        else sfx('buzz');
+      }}
+      onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
+      onPointerOut={() => { document.body.style.cursor = ''; }}
+    >
+      <PadlockMesh />
+      <mesh ref={glow} position={[0, 0.03, -0.01]} visible={false} userData={{ noShadow: true }}>
+        <circleGeometry args={[0.2, 32]} />
+        <meshBasicMaterial color="#ffd34d" transparent opacity={0.45} toneMapped={false} depthWrite={false} />
+      </mesh>
+      {/* A bigger invisible target so the padlock is easy to tap on a phone. */}
+      <mesh position={[0, 0.03, 0.05]} userData={{ noShadow: true }}>
+        <planeGeometry args={[0.45, 0.5]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+    </group>
   );
 }
 

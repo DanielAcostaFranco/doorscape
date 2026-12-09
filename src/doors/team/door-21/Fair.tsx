@@ -517,7 +517,7 @@ function GalleryScene({ go, loaded, onGun, hits, shoot, done, ticketTaken, ballT
 const RETURN_FACING: Partial<Record<FairArea, number>> = { balloons: 1, ducks: 2, gallery: 3 };
 
 export default function Fair() {
-  const puzzle = usePuzzle(21, { door: finalDoor, items: ITEMS, par: [900, 1800] });
+  const puzzle = usePuzzle(21, { door: finalDoor, items: ITEMS, ownLock: true, par: [900, 1800] });
   const [area, setArea] = useState<FairArea>('midway');
   const [fading, setFading] = useState(false);
   const [taken, setTaken] = useState<string[]>([]);

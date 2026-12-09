@@ -295,7 +295,7 @@ STACK.forEach(([name, what, ic, col], i) => {
 
 /* ---------- autoplay loop ---------- */
 const slides = [...document.querySelectorAll('.slide')];
-const TIMES = [20000, 20000, 20000, 20000];
+const TIMES = [10000, 10000, 10000, 10000];
 const dots = document.getElementById('dots'), bar = document.getElementById('bar'), corner = document.getElementById('corner');
 slides.forEach(() => dots.appendChild(document.createElement('i')));
 let cur = -1, countTimer;

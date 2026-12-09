@@ -378,7 +378,7 @@ function SeanceRoom({ metadata }: { metadata: DanielDoor }) {
   const [collected, setCollected] = useState<Keepsake[]>([]);
   const [slots, setSlots] = useState<(Keepsake | null)[]>(() => stations.map(() => null));
   const [failed, setFailed] = useState(false);
-  const puzzle = usePuzzle(door.number, { door: metadata, items: keepsakes, par });
+  const puzzle = usePuzzle(door.number, { door: metadata, items: keepsakes, par, ownLock: true });
 
   function place(index: number, item: Keepsake) {
     if (puzzle.solved || slots[index] || !puzzle.inventory.includes(item)) return;

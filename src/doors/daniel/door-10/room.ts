@@ -6,28 +6,32 @@ export const START: Tile = [6, 2];
 export const END: Tile = [4, 1];
 export const SLOTS = 3;
 
+/** Only one run works: [6|2] [6|3] [0|3] [0|1] [4|1]. */
 export const pile: { id: string; tile: Tile }[] = [
-  { id: 'a', tile: [2, 3] },
-  { id: 'b', tile: [5, 3] },
-  { id: 'c', tile: [6, 4] },
-  { id: 'd', tile: [2, 5] },
-  { id: 'e', tile: [5, 1] },
-  { id: 'f', tile: [3, 4] },
+  { id: 'a', tile: [0, 3] },
+  { id: 'b', tile: [3, 6] },
+  { id: 'c', tile: [2, 3] },
+  { id: 'd', tile: [1, 0] },
+  { id: 'e', tile: [5, 0] },
+  { id: 'f', tile: [2, 5] },
 ];
+
+/** Standing side by side, two tiles connect when their tops match or their bottoms match. */
+export const connects = (a: Tile, b: Tile) => a[0] === b[0] || a[1] === b[1];
 
 export interface Placed { id: string; tile: Tile }
 
-/** Orients a tile so its left half matches `end` when possible. */
-export function orient(tile: Tile, end: number): Tile {
-  if (tile[0] === end) return tile;
-  if (tile[1] === end) return [tile[1], tile[0]];
-  return tile;
+/** Turns a tile so it connects with the one standing to its left, when either way up does. */
+export function orient(tile: Tile, left: Tile | null): Tile {
+  if (!left || connects(left, tile)) return tile;
+  const flipped: Tile = [tile[1], tile[0]];
+  return connects(left, flipped) ? flipped : tile;
 }
 
 /** Index of the first link that breaks, or -1 if the whole chain connects start → end. */
 export function firstBreak(chain: Placed[]) {
   const tiles = [START, ...chain.map((p) => p.tile), END];
-  for (let i = 1; i < tiles.length; i += 1) if (tiles[i - 1][1] !== tiles[i][0]) return i;
+  for (let i = 1; i < tiles.length; i += 1) if (!connects(tiles[i - 1], tiles[i])) return i;
   return -1;
 }
 
@@ -39,14 +43,14 @@ export const walls: RoomWall[] = [
 ];
 
 export const objects: RoomObject[] = [
-  { id: 'run', wallId: 'west', label: 'Domino run', title: 'The domino run', text: 'It starts with [6|2] and ends with [4|1] next to the lever. Three tiles are missing in between. Touching halves must match.' },
-  { id: 'note', wallId: 'south', label: 'Framed note', title: 'Framed note', text: '"Fill the gap with exactly three tiles. Every touching pair of halves must show the same number. Then push the first domino."' },
+  { id: 'run', wallId: 'west', label: 'Domino run', title: 'The domino run', text: 'It starts with [6|2] and ends with [4|1] next to the lever. Three tiles are missing in between. Next to each other, the top numbers or the bottom numbers must match.' },
+  { id: 'note', wallId: 'south', label: 'Framed note', title: 'Framed note', text: '"Fill the gap with exactly three tiles. Side by side, the tops must match or the bottoms must match. Then push the first domino."' },
 ];
 
 export const objective = 'Complete the domino run with three tiles so it can knock the lever and open the exit.';
 
 export const hints = [
-  'The run starts with a 2 showing and must end on a 4, right before [4|1].',
-  'You need a path 2 → ? → ? → 4 using exactly three tiles. Tiles can be flipped.',
-  'Try [2|5] first.',
+  'Two standing tiles connect if their tops match or their bottoms match. Tap a tile to flip it.',
+  'The last tile must have a 4 on top or a 1 on the bottom to reach [4|1].',
+  'From left to right: [6|3], [0|3], [0|1].',
 ];
