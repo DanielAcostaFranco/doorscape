@@ -5,10 +5,11 @@ import { Dressing } from '@/game/rooms/daniel-theme/dressing';
 import { useEffect, useRef, useState } from 'react';
 import type { Group } from 'three';
 import { CHEAT_SHEET, G, hints, HOOP_DISTANCES, landing, objective, objects, RELEASE_HEIGHT, RIM_HEIGHT, STREAK, TOLERANCE, walls } from '@/doors/jenna/door-19/room';
-import { useCursor } from '@react-three/drei';
+import { Line, useCursor } from '@react-three/drei';
 import { Interactive, Label, useHold } from '@/game/rooms/daniel-theme/engine/interact';
-import { Bleachers, TeamPoster, Towel, WaterBottle } from '@/game/rooms/daniel-theme/props';
-import { Ball, Box, ExitDoor, OnWall, RoomLights, RoomShell, Sign, type Palette } from '@/game/rooms/daniel-theme/kit';
+import { Bleachers, Medal, TeamPoster, Towel, WaterBottle } from '@/game/rooms/daniel-theme/props';
+import { Box, ExitDoor, OnWall, RoomLights, RoomShell, Sign, type Palette, type Vec3 } from '@/game/rooms/daniel-theme/kit';
+import { useCanvasTexture, type Draw } from '@/game/rooms/daniel-theme/canvasTexture';
 import { PuzzleRoom, usePuzzle } from '@/game/rooms/daniel-theme/PuzzleRoom';
 import ui from '@/game/rooms/daniel-theme/ui.module.css';
 import { beep } from '@/game/rooms/daniel-theme/widgets';
@@ -114,6 +115,58 @@ export function HoopShot({ hoop }: { hoop: HoopState }) {
 
 /* ---------- Room ---------- */
 
+const basketballLeather: Draw = (ctx, w, h) => {
+  ctx.fillStyle = '#c96827'; ctx.fillRect(0, 0, w, h);
+  for (let row = 0; row < h / 5; row += 1) {
+    for (let col = 0; col < w / 5; col += 1) {
+      const x = col * 5 + (row % 2) * 2.5;
+      const y = row * 5;
+      ctx.fillStyle = '#9e471c'; ctx.beginPath(); ctx.arc(x, y, 1.65, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e68b40'; ctx.beginPath(); ctx.arc(x - 0.35, y - 0.45, 1, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+};
+
+function Basketball({ position = [0, 0, 0] }: { position?: Vec3 }) {
+  const leather = useCanvasTexture(basketballLeather);
+  const r = 0.12;
+  return (
+    <group position={position} rotation={[0.25, 0.4, -0.3]}>
+      <mesh castShadow receiveShadow><sphereGeometry args={[r, 48, 32]} /><meshStandardMaterial map={leather} bumpMap={leather} bumpScale={0.0007} roughness={0.88} /></mesh>
+      {[0, Math.PI / 2].map((y) => (
+        <mesh key={y} rotation={[0, y, 0]}><torusGeometry args={[r, 0.0022, 8, 64]} /><meshStandardMaterial color="#21160e" roughness={0.95} /></mesh>
+      ))}
+      {[-1, 1].map((s) => (
+        <mesh key={s} position={[s * r * 0.52, 0, 0]} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[r * Math.sqrt(1 - 0.52 ** 2), 0.002, 8, 64]} /><meshStandardMaterial color="#21160e" roughness={0.95} /></mesh>
+      ))}
+    </group>
+  );
+}
+
+function AimGuide({ angle, distance, active }: { angle: number; distance: number; active: boolean }) {
+  const radians = angle * Math.PI / 180;
+  const targetX = (distance - 5.5) * 1.6 - 0.6;
+  const yaw = Math.atan2(-targetX, 2.25);
+  const length = active ? 1.25 : 0.65;
+  const arc: Vec3[] = Array.from({ length: 25 }, (_, i) => {
+    const a = radians * i / 24;
+    return [0, Math.sin(a) * 0.48, -Math.cos(a) * 0.48];
+  });
+  return (
+    <group rotation={[0, yaw, 0]}>
+      {active && <>
+        <Line points={[[0, 0, -0.16], [0, 0, -0.72]]} color="#ffffff" lineWidth={1.5} dashed dashSize={0.05} gapSize={0.04} raycast={() => null} />
+        <Line points={arc} color="#ffffff" lineWidth={2} raycast={() => null} />
+      </>}
+      <group rotation={[radians, 0, 0]}>
+        <Line points={[[0, 0, -0.16], [0, 0, -length]]} color="#352511" lineWidth={active ? 8 : 6} raycast={() => null} />
+        <Line points={[[0, 0, -0.16], [0, 0, -length]]} color="#ffd34d" lineWidth={active ? 4 : 3} raycast={() => null} />
+        <mesh position={[0, 0, -length]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}><coneGeometry args={[0.045, 0.13, 16]} /><meshBasicMaterial color="#ffd34d" toneMapped={false} /></mesh>
+      </group>
+    </group>
+  );
+}
+
 export function Hoop({ distance }: { distance: number }) {
   const ref = useRef<Group>(null);
   useFrame((_, delta) => {
@@ -144,8 +197,7 @@ export function Hoop({ distance }: { distance: number }) {
 export function ShooterBall({ hoop, disabled }: { hoop: HoopState; disabled: boolean }) {
   const [hovered, setHovered] = useState(false);
   useCursor(hovered && !disabled, 'grab');
-  const aim = useRef<Group>(null);
-  const press = useRef<{ y: number; angle: number } | null>(null);
+  const press = useRef<{ y: number; angle: number; startAngle: number } | null>(null);
   const [aimAngle, setAimAngle] = useState<number | null>(null);
   const hold = useHold({
     label: 'Power',
@@ -153,21 +205,18 @@ export function ShooterBall({ hoop, disabled }: { hoop: HoopState; disabled: boo
     pingPong: true,
     onRelease: (v) => { if (!disabled) hoop.shoot({ power: Number((5 + v * 6).toFixed(1)), angle: press.current?.angle ?? hoop.angle }); press.current = null; setAimAngle(null); },
   });
-  useFrame(() => { if (aim.current) aim.current.rotation.x = -((press.current?.angle ?? hoop.angle) * Math.PI) / 180; });
   return (
     <group
       position={[0.6, 1.35, 2.7]}
-      onPointerDown={(e) => { if (disabled) return; e.stopPropagation(); (e.target as unknown as { setPointerCapture: (id: number) => void }).setPointerCapture(e.pointerId); press.current = { y: e.nativeEvent.clientY, angle: hoop.angle }; hold.onPointerDown(e); }}
-      onPointerMove={(e) => { if (!press.current) return; press.current.angle = Math.max(35, Math.min(70, Math.round(hoop.angle - (e.nativeEvent.clientY - press.current.y) / 6))); setAimAngle(press.current.angle); }}
+      onPointerDown={(e) => { if (disabled) return; e.stopPropagation(); (e.target as unknown as { setPointerCapture: (id: number) => void }).setPointerCapture(e.pointerId); press.current = { y: e.nativeEvent.clientY, angle: hoop.angle, startAngle: hoop.angle }; setAimAngle(hoop.angle); hold.onPointerDown(e); }}
+      onPointerMove={(e) => { if (!press.current) return; e.stopPropagation(); press.current.angle = Math.max(35, Math.min(70, Math.round(press.current.startAngle - (e.nativeEvent.clientY - press.current.y) / 6))); setAimAngle(press.current.angle); }}
       onPointerUp={(e) => hold.onPointerUp(e)}
       onPointerOver={() => setHovered(true)}
       onPointerOut={() => setHovered(false)}
     >
-      <Ball position={[0, 0, 0]} kind="basket" color="#d9692b" radius={0.12} />
-      <group ref={aim}>
-        <mesh position={[0, 0, -0.25]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.008, 0.008, 0.3, 6]} /><meshBasicMaterial color="#ffd34d" toneMapped={false} /></mesh>
-      </group>
-      <Label text={`${aimAngle ?? hoop.angle}°`} position={[0, 0.22, 0]} size={0.06} color="#ffd34d" />
+      <Basketball />
+      {!disabled && <AimGuide angle={aimAngle ?? hoop.angle} distance={hoop.distance} active={aimAngle !== null} />}
+      <Label text={`${aimAngle ?? hoop.angle}°`} position={[0, 0.4, 0.1]} size={0.1} color="#ffd34d" />
     </group>
   );
 }
@@ -190,7 +239,7 @@ export function FlightBall({ hoop }: { hoop: HoopState }) {
     ref.current.visible = t < 1;
     ref.current.position.set(x, f.made && t > 0.85 ? y - (t - 0.85) * 2 : y, z);
   });
-  return <group ref={ref}><Ball position={[0, 0, 0]} kind="basket" color="#d9692b" radius={0.12} /></group>;
+  return <group ref={ref}><Basketball /></group>;
 }
 
 function Scene({ select, solved, distance, streak, hoop }: { select: (id: string) => void; solved: boolean; distance: number; streak: number; hoop: HoopState }) {
@@ -198,7 +247,7 @@ function Scene({ select, solved, distance, streak, hoop }: { select: (id: string
     <>
       <RoomLights />
       <RoomShell palette={palette} />
-      <Dressing theme="stadium" skip={['North.highL', 'West.sideL', 'West.sideR']} />
+      <Dressing theme="stadium" athleticEquipment cabinetDoorsOutward skip={['East', 'South.highL', 'South.sideL', 'North.highL', 'West.sideL', 'West.sideR']} />
       <ExitDoor solved={solved} color="#c8433b" />
       <OnWall dir="North">
         {Array.from({ length: STREAK }, (_, i) => (
@@ -213,6 +262,12 @@ function Scene({ select, solved, distance, streak, hoop }: { select: (id: string
         <FlightBall hoop={hoop} />
       </OnWall>
       <OnWall dir="South">
+        <Sign lines={['BASKET STREAK', `${streak} / ${STREAK}`]} position={[-3.07, 3.05, 0.04]} width={1.3} height={0.55} bg="#263241" fg="#ffd34d" />
+        {Array.from({ length: streak }, (_, i) => (
+          <group key={i} position={[-3.45 + i * 0.38, 2.3, 0.08]} scale={1.5}>
+            <Medal position={[0, 0, 0]} ribbon="#c8433b" label={String(i + 1)} />
+          </group>
+        ))}
         <Interactive id="sheet" position={[0, 2.0, 0.04]}>
           <Box size={[2.2, 1.9, 0.03]} position={[0, 0, -0.01]} color="#8a5a33" surface="wood" radius={0.02} />
           <Sign lines={['AT 55°', ...CHEAT_SHEET.map(([d, p]) => `${d} m  →  ${p.toFixed(1)}`)]} position={[0, -0.05, 0.01]} width={1.9} height={1.6} bg="#ffffff" fg="#222" font="Courier New" />
@@ -220,9 +275,14 @@ function Scene({ select, solved, distance, streak, hoop }: { select: (id: string
         <Bleachers position={[0, 0, 0.4]} width={2} rows={2} />
       </OnWall>
       <OnWall dir="West">
+        {[-1.15, 1.15].map((x) => (
+          <group key={x}>
+            {[0.22, 0.58].map((z) => <Box key={z} size={[0.05, 1.15, 0.05]} position={[x, 0.575, z]} color="#444" metal={0.6} />)}
+          </group>
+        ))}
         <Box size={[2.4, 0.06, 0.5]} position={[0, 0.6, 0.4]} color="#555" metal={0.6} />
         <Box size={[2.4, 0.06, 0.5]} position={[0, 1.1, 0.4]} color="#555" metal={0.6} />
-        {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <Ball key={i} position={[-1 + (i % 4) * 0.66, 0.78 + Math.floor(i / 4) * 0.5, 0.4]} radius={0.12} kind="basket" />)}
+        {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <Basketball key={i} position={[-1 + (i % 4) * 0.66, 0.75 + Math.floor(i / 4) * 0.5, 0.4]} />)}
         <WaterBottle position={[1.6, 0, 0.6]} />
         <Towel position={[2.0, 0, 0.6]} color="#c8433b" />
       </OnWall>

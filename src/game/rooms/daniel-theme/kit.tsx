@@ -5,6 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef, type ReactNode } from 'react';
 import { Color, DoubleSide, FrontSide, type AmbientLight, type DirectionalLight, type Group, type HemisphereLight, type PointLight } from 'three';
 import { useCanvasTexture, type Draw } from './canvasTexture';
+import { SoccerBall } from './soccer-ball';
 import { useGameContext } from './engine/game';
 import { Mat, type Surface } from './engine/materials';
 import { artStyle, useStore } from './engine/store';
@@ -335,6 +336,7 @@ export function PanelMesh({ color = '#20262e', screen = '#3ad27a' }: { color?: s
 }
 
 export function Ball({ position, color = '#d9692b', radius = 0.12, kind = 'plain' }: { position: Vec3; color?: string; radius?: number; kind?: 'plain' | 'basket' | 'soccer' | 'tennis' }) {
+  if (kind === 'soccer') return <SoccerBall position={position} color={color} radius={radius} />;
   return (
     <group position={position}>
       <mesh>
@@ -345,12 +347,6 @@ export function Ball({ position, color = '#d9692b', radius = 0.12, kind = 'plain
         <mesh key={r} rotation={[0, r, 0]}><torusGeometry args={[radius * 1.003, radius * 0.025, 6, 48]} /><meshStandardMaterial color="#1b1b1b" /></mesh>
       ))}
       {kind === 'basket' && <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[radius * 1.003, radius * 0.025, 6, 48]} /><meshStandardMaterial color="#1b1b1b" /></mesh>}
-      {kind === 'soccer' && [[0, 1, 0], [0.9, 0.3, 0.3], [-0.9, 0.3, 0.3], [0.5, -0.8, 0.3], [-0.5, -0.8, 0.3], [0, 0.2, 1], [0, -0.3, -1]].map(([x, y, z], i) => (
-        <mesh key={i} position={[x * radius * 0.92, y * radius * 0.92, z * radius * 0.92]}>
-          <sphereGeometry args={[radius * 0.28, 10, 8]} />
-          <meshStandardMaterial color="#111" roughness={0.5} />
-        </mesh>
-      ))}
       {kind === 'tennis' && <mesh rotation={[0.6, 0, 0]}><torusGeometry args={[radius * 1.002, radius * 0.04, 6, 48]} /><meshStandardMaterial color="#f7f7f0" /></mesh>}
     </group>
   );

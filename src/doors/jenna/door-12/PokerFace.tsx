@@ -35,6 +35,17 @@ const cardBack: Draw = (ctx, w, h) => {
   for (let i = -h; i < w + h; i += 14) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + h, h); ctx.stroke(); }
 };
 
+const eightBallEmblem: Draw = (ctx, w, h) => {
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#111111';
+  ctx.beginPath(); ctx.arc(w / 2, h / 2, w * 0.46, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#d4af37'; ctx.lineWidth = w * 0.025; ctx.stroke();
+  ctx.fillStyle = '#fbfbf7';
+  ctx.beginPath(); ctx.arc(w / 2, h / 2, w * 0.27, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#111111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `bold ${h * 0.44}px Arial`; ctx.fillText('8', w / 2, h * 0.52);
+};
+
 function cardFace(card: Card): Draw {
   return (ctx, w, h) => {
     ctx.fillStyle = '#fbfbf7'; ctx.fillRect(0, 0, w, h);
@@ -71,7 +82,7 @@ function Scene({ solved, faceUp, picked, clickCard, flipBack, wheel, setWheel, d
     <>
       <RoomLights color="#ffe3c4" />
       <RoomShell palette={palette} floorDecor={<Rug position={[0, 0, 0]} size={[3, 2]} color="#5a1f2b" border="#d4af37" />} />
-      <Dressing theme="casino" skip={['West.sideL', 'West.sideR', 'North.sideL', 'South.floorR', 'West.floorR']} />
+      <Dressing theme="casino" cabinetDoorsOutward skip={['West.sideL', 'West.sideR', 'North.sideL', 'South.floorR', 'West.floorR']} />
       <ExitDoor solved={solved} color="#6b6f78" frame="#d4af37" />
       <OnWall dir="North">
         <group position={[1.35, 1.3, 0.05]}><PanelMesh screen={solved ? '#3ad27a' : '#d4af37'} /></group>
@@ -107,6 +118,7 @@ function Scene({ solved, faceUp, picked, clickCard, flipBack, wheel, setWheel, d
         <Openable open={drawerOpen} kind="drawer" position={[0.6, 0.6, 0.6]} amount={0.35}>
           <Box size={[0.8, 0.25, 0.45]} position={[0, 0, -0.22]} color="#5a2a1a" surface="wood" />
           <Box size={[0.2, 0.04, 0.04]} position={[0, 0, 0.02]} color="#d4af37" metal={0.9} />
+          <Picture draw={eightBallEmblem} position={[-0.24, 0, 0.012]} width={0.2} height={0.2} transparent resolution={256} />
           {drawerOpen && !wheelFound && (
             <Interactive id="pick-wheel" position={[0, 0.15, -0.2]} onSelect={takeWheel} sound={null}>
               <mesh rotation={[-Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.12, 0.12, 0.02, 32]} /><meshStandardMaterial color="#d4af37" metalness={0.9} roughness={0.25} /></mesh>

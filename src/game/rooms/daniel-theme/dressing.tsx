@@ -4,7 +4,8 @@ import { useState, type ReactNode } from 'react';
 import type { WallDirection } from './types';
 import { fitFont, type Draw } from './canvasTexture';
 import { Interactive, Openable } from './engine/interact';
-import { Box, Framed, OnWall, Picture, type Vec3 } from './kit';
+import { Mat } from './engine/materials';
+import { Box, Framed, OnWall, Picture, Sign, type Vec3 } from './kit';
 import { BallProp, Books, Cone, Crate, Dumbbell, Helmet, Kettlebell, Pennant, Plant, Shelf, Sneaker, SportsBag, TeamPoster, Towel, TrashCan, Trophy, WaterBottle } from './props';
 import { JerseyModel } from './jersey';
 import type { AmbientTheme } from './engine/audio';
@@ -158,18 +159,73 @@ export function CoatRack({ position, shirts = [{ color: '#c8433b', name: 'HOME',
   );
 }
 
-/** A wardrobe whose doors open to show hanging shirts. Floor-standing, 1.9 m tall. */
-export function Wardrobe({ id, position, rotation, color = '#8a5a34', shirts = ['#c8433b', '#f2f2f2', '#2d63c8', '#3fae5a'] }: { id: string; position: Vec3; rotation?: Vec3; color?: string; shirts?: string[] }) {
+/** An upright pool cue, with its rubber bumper resting at the origin. */
+function PoolCue({ position, color }: { position: Vec3; color: string }) {
+  return (
+    <group position={position}>
+      <mesh position={[0, 0.012, 0]}><cylinderGeometry args={[0.021, 0.021, 0.024, 16]} /><Mat surface="rubber" color="#191919" /></mesh>
+      <mesh position={[0, 0.31, 0]}><cylinderGeometry args={[0.015, 0.02, 0.572, 16]} /><Mat surface="wood" color={color} /></mesh>
+      <mesh position={[0, 0.28, 0]}><cylinderGeometry args={[0.019, 0.02, 0.3, 16]} /><Mat surface="fabric" color="#28251f" /></mesh>
+      {[0.11, 0.45, 0.59].map((y) => (
+        <mesh key={y} position={[0, y, 0]}><cylinderGeometry args={[0.019, 0.019, 0.012, 16]} /><meshStandardMaterial color="#d4bd82" metalness={0.6} roughness={0.3} /></mesh>
+      ))}
+      <mesh position={[0, 1.03, 0]}><cylinderGeometry args={[0.007, 0.015, 0.86, 16]} /><Mat surface="wood" color="#e7c995" /></mesh>
+      <mesh position={[0, 1.475, 0]}><cylinderGeometry args={[0.007, 0.007, 0.03, 16]} /><meshStandardMaterial color="#f2ead8" roughness={0.4} /></mesh>
+      <mesh position={[0, 1.495, 0]}><cylinderGeometry args={[0.007, 0.007, 0.01, 16]} /><meshStandardMaterial color="#4c91ad" roughness={0.9} /></mesh>
+    </group>
+  );
+}
+
+/** A wardrobe whose doors open to show shirts or a rack of pool cues. Floor-standing, 1.9 m tall. */
+export function Wardrobe({ id, position, rotation, color = '#8a5a34', shirts = ['#c8433b', '#f2f2f2', '#2d63c8', '#3fae5a'], poolCues = false, equipment = false, boardGames = false, doorsOutward = false }: { id: string; position: Vec3; rotation?: Vec3; color?: string; shirts?: string[]; poolCues?: boolean; equipment?: boolean; boardGames?: boolean; doorsOutward?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <group position={position} rotation={rotation}>
-      <Box size={[1.0, 1.9, 0.5]} position={[0, 0.95, 0]} color={color} surface="wood" radius={0.02} />
-      <Box size={[0.9, 1.75, 0.02]} position={[0, 0.95, 0.24]} color="#2a2420" />
-      <Box size={[0.86, 0.02, 0.02]} position={[0, 1.65, 0.12]} color="#c0c6cf" metal={0.6} />
-      {shirts.map((c, i) => <Box key={i} size={[0.05, 0.55, 0.32]} position={[-0.3 + i * 0.2, 1.35, 0.1]} color={c} surface="fabric" radius={0.02} />)}
+      {poolCues || equipment || boardGames ? (
+        <>
+          <Box size={[1.0, 1.9, 0.04]} position={[0, 0.95, -0.23]} color={color} surface="wood" />
+          {[-0.48, 0.48].map((x) => <Box key={x} size={[0.04, 1.9, 0.5]} position={[x, 0.95, 0]} color={color} surface="wood" />)}
+          {[0.04, 1.86].map((y) => <Box key={y} size={[0.96, 0.08, 0.5]} position={[0, y, 0]} color={color} surface="wood" />)}
+          {boardGames ? (
+            <>
+              {[0.12, 0.68, 1.24].map((y) => <Box key={y} size={[0.92, 0.04, 0.44]} position={[0, y, 0]} color="#926239" surface="wood" />)}
+              {[
+                ['CHECKMATE', '#293c64'], ['WORD PLAY', '#8c345c'],
+                ['TRAIL QUEST', '#346647'], ['DICE DASH', '#994524'],
+                ['STAR TRADERS', '#53437c'], ['COLOR MATCH', '#946b20'],
+              ].map(([title, boxColor], i) => (
+                <group key={title} position={[(i % 2) * 0.035 - 0.02, 0.2 + Math.floor(i / 2) * 0.56 + (i % 2) * 0.12, 0.015]} rotation={[0, i % 2 ? -0.025 : 0.02, 0]}>
+                  <Box size={[0.68, 0.11, 0.35]} position={[0, 0, 0]} color="#e4dcc7" surface="paper" radius={0.006} />
+                  <Box size={[0.69, 0.085, 0.36]} position={[0, 0.014, 0]} color={boxColor} surface="paper" radius={0.006} />
+                  <Sign lines={[title]} position={[0, 0.015, 0.183]} width={0.59} height={0.06} bg={boxColor} fg="#fff6da" />
+                </group>
+              ))}
+            </>
+          ) : equipment ? (
+            <>
+              {[0.12, 0.68, 1.24].map((y) => <Box key={y} size={[0.92, 0.04, 0.44]} position={[0, y, 0]} color="#926239" surface="wood" />)}
+              <BallProp position={[0, 1.41, 0.02]} radius={0.15} color="#f4f4f4" kind="soccer" />
+              <Cone position={[0, 0.7, 0.02]} />
+              <group position={[0, 0.14, 0.02]} scale={0.9}><SportsBag position={[0, 0, 0]} color="#c8433b" /></group>
+            </>
+          ) : (
+            <>
+              {[0.14, 1.42].map((y) => <Box key={y} size={[0.86, 0.045, 0.12]} position={[0, y, 0.07]} color="#926239" surface="wood" />)}
+              {['#714024', '#45251a', '#956132', '#5a3420'].map((c, i) => <PoolCue key={i} position={[-0.3 + i * 0.2, 0.17, 0.15]} color={c} />)}
+            </>
+          )}
+        </>
+      ) : (
+        <>
+          <Box size={[1.0, 1.9, 0.5]} position={[0, 0.95, 0]} color={color} surface="wood" radius={0.02} />
+          <Box size={[0.9, 1.75, 0.02]} position={[0, 0.95, 0.24]} color="#2a2420" />
+          <Box size={[0.86, 0.02, 0.02]} position={[0, 1.65, 0.12]} color="#c0c6cf" metal={0.6} />
+          {shirts.map((c, i) => <Box key={i} size={[0.05, 0.55, 0.32]} position={[-0.3 + i * 0.2, 1.35, 0.1]} color={c} surface="fabric" radius={0.02} />)}
+        </>
+      )}
       <Interactive id={id} position={[0, 0, 0.25]} onSelect={() => setOpen((v) => !v)} sound="wood">
         {[-1, 1].map((s) => (
-          <Openable key={s} open={open} kind="hinge" amount={s * -1.6} position={[s * 0.48, 0, 0]}>
+          <Openable key={s} open={open} kind="hinge" amount={s * (doorsOutward ? 1.6 : -1.6)} position={[s * 0.48, 0, 0]}>
             <Box size={[0.47, 1.84, 0.03]} position={[-s * 0.235, 0.95, 0.015]} color={color} surface="wood" radius={0.01} />
             <Box size={[0.03, 0.18, 0.03]} position={[-s * 0.42, 0.95, 0.05]} color="#c9a227" metal={0.6} />
           </Openable>
@@ -282,7 +338,7 @@ const STYLES: Record<AmbientTheme, Style> = {
 };
 
 /** What goes in each slot. `w` is the wall index (0..3), `side` -1 left / 1 right. */
-function fill(slot: Slot, w: number, st: Style, uid: string): ReactNode {
+function fill(slot: Slot, w: number, st: Style, uid: string, athleticEquipment: boolean, boardGames: boolean, cabinetDoorsOutward: boolean): ReactNode {
   const side = slot.endsWith('L') ? -1 : 1;
   const x = side;
   const [c1, c2] = st.team;
@@ -317,7 +373,7 @@ function fill(slot: Slot, w: number, st: Style, uid: string): ReactNode {
           </Sofa>
         </group>,
         <group key="wardrobe" position={[px, 0, 0.27]}>
-          <Wardrobe id={`${uid}-wardrobe`} position={[0, 0, 0]} color={st.wood} shirts={[c1, c2, '#f2f2f2', c1]} />
+          <Wardrobe id={`${uid}-wardrobe`} position={[0, 0, 0]} color={st.wood} shirts={[c1, c2, '#f2f2f2', c1]} poolCues={st === STYLES.casino} equipment={athleticEquipment} boardGames={boardGames} doorsOutward={cabinetDoorsOutward} />
         </group>,
         <group key="tv" position={[px, 0, 0.24]}>
           <TVCabinet id={`${uid}-tv`} position={[0, 0, 0]} screen={st.screen === 'login' ? 'static' : st.screen} accent={c1} color={st.wood} />
@@ -353,7 +409,7 @@ function fill(slot: Slot, w: number, st: Style, uid: string): ReactNode {
           <group key="balls" position={[px, 0, z]}><BallProp position={[0, 0.12, 0]} color="#d9692b" kind="basket" /><BallProp position={[0.28, 0.12, 0.1]} color="#f4f4f4" kind="soccer" /><Cone position={[-0.3, 0, 0.1]} /></group>,
           <group key="bag" position={[px, 0, z]}><SportsBag position={[0, 0, 0]} color={c1} rotation={[0, 0.6, 0]} /><WaterBottle position={[0.35, 0, 0.2]} /><Towel position={[-0.3, 0.01, 0.25]} color={c2} rotation={[0, 0.4, 0]} /><TrashCan position={[side * 0.55, 0, -0.35]} /></group>,
           <group key="gym" position={[px, 0, z]}><Dumbbell position={[0, 0.09, 0]} rotation={[0, 0.5, 0]} /><Dumbbell position={[0.1, 0.09, 0.25]} rotation={[0, 0.3, 0]} /><Kettlebell position={[-0.3, 0, 0.1]} color={c1} /></group>,
-          <group key="kit" position={[px, 0, z]}><Helmet position={[0, 0, 0]} color={c1} rotation={[0, 0.8, 0]} /><Sneaker position={[0.3, 0, 0.1]} color={c2} rotation={[0, 0.6, 0]} /><Sneaker position={[0.42, 0, 0.18]} color={c2} rotation={[0, 0.3, 0]} /></group>,
+          <group key="kit" position={[px, 0, z]}>{!athleticEquipment && <Helmet position={[0, 0, 0]} color={c1} rotation={[0, 0.8, 0]} />}<Sneaker position={[0.18, 0, 0.1]} color={athleticEquipment ? '#f4f4f4' : c2} accent={c1} rotation={[0, 0.2, 0]} /><Sneaker position={[0.42, 0, 0.14]} color={athleticEquipment ? '#f4f4f4' : c2} accent={c1} rotation={[0, -0.1, 0]} /></group>,
         ];
         return sets[k];
       }
@@ -374,14 +430,14 @@ function fill(slot: Slot, w: number, st: Style, uid: string): ReactNode {
  * TVs switch on, drawers and boxes open) but none of it is part of the puzzle.
  * Leave out any slot that would cover a puzzle object with `skip`, e.g. ['North.sideL', 'East.highR'].
  */
-export function Dressing({ theme, skip = [] }: { theme: AmbientTheme; skip?: string[] }) {
+export function Dressing({ theme, skip = [], athleticEquipment = false, boardGames = false, cabinetDoorsOutward = false }: { theme: AmbientTheme; skip?: string[]; athleticEquipment?: boolean; boardGames?: boolean; cabinetDoorsOutward?: boolean }) {
   const st = STYLES[theme];
   return (
     <>
       {DIRS.map((dir, w) => (
         <OnWall key={dir} dir={dir}>
           {ALL_SLOTS.filter((s) => !skip.includes(`${dir}.${s}`) && !skip.includes(dir) && !skip.includes(`*.${s}`)).map((slot) => (
-            <group key={slot} userData={{ dress: `${dir}.${slot}` }}>{fill(slot, w, st, `dress-${dir}-${slot}`)}</group>
+            <group key={slot} userData={{ dress: `${dir}.${slot}` }}>{fill(slot, w, st, `dress-${dir}-${slot}`, athleticEquipment, boardGames, cabinetDoorsOutward)}</group>
           ))}
         </OnWall>
       ))}

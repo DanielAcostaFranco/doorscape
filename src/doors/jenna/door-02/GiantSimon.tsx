@@ -63,7 +63,7 @@ function Scene({ solved, simon }: { solved: boolean; simon: SimonState }) {
     <>
       <RoomLights color="#f3e9ff" />
       <RoomShell palette={palette} />
-      <Dressing theme="arcade" skip={['South.sideR', 'North.sideR', 'East.sideL', 'East.sideR', 'West.sideL', 'West.sideR', 'North.highL', 'South.highR']} />
+      <Dressing theme="arcade" boardGames cabinetDoorsOutward skip={['South.sideR', 'North.sideR', 'East.sideL', 'East.sideR', 'West.sideL', 'West.sideR', 'North.highL', 'South.highR']} />
       <ExitDoor solved={solved} color="#4b4f6b" frame="#e04fd0" />
       <OnWall dir="North">
         <TeamPoster position={[-2.5, 2.2, 0.02]} team="Arcade Legends" number="4" color="#3a0b2a" accent="#ff6ad5" width={0.9} />
