@@ -25,7 +25,7 @@ const plan: Array<[name: string, kind: DoorKind, difficulty: DanielDoor['difficu
   ['Penalty Shootout', 'sports', 4],
   ['The Tilt Maze', 'games', 4],
   ['The Last Round', 'mystery', 4],
-  ['The Manor Checkmate', 'mystery', 4],
+  ['The Manor’s Last Witness', 'mystery', 4],
   ['Jersey Numbers', 'sports', 5],
   ['The Color Cube', 'games', 5],
   ['Moving Hoop', 'sports', 5],
