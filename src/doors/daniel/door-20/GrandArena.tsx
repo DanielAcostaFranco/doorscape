@@ -67,10 +67,13 @@ function Scene(p: SceneProps) {
         <Box size={[3.2, 2.8, 0.12]} position={[0, 1.95, 0.06]} color="#0b0d16" metal={0.4} radius={0.06} />
         <Interactive id="simon" position={[0, 1.95, 0.14]} onUse={p.applyToSimon} onSelect={() => undefined}>
           {pads.map((pad, i) => (
-            <group key={pad.shape} position={[i % 2 === 0 ? -0.7 : 0.7, i < 2 ? 0.65 : -0.65, p.lit === i ? 0.06 : 0]}>
-              <Interactive id={`pad-${i}`} onSelect={() => p.pressPad(i)} sound={null}>
+            <group key={pad.shape} position={[i % 2 === 0 ? -0.7 : 0.7, i < 2 ? 0.65 : -0.65, p.lit === i ? 0.1 : 0]} scale={p.lit === i ? 1.1 : 1}>
+              <Interactive id={`pad-${i}`} onSelect={() => p.pressPad(i)} onUse={p.applyToSimon} sound={null}>
+                {/* Lit pad: a white halo behind it and a bright wash on top. Others dim while one is lit. */}
+                {p.lit === i && <mesh position={[0, 0, -0.01]}><planeGeometry args={[1.45, 1.35]} /><meshBasicMaterial color="#fffbe0" toneMapped={false} /></mesh>}
                 <Picture draw={padDrawings[i]} position={[0, 0, 0]} width={1.25} height={1.15} basic />
-                {p.lit !== i && <mesh position={[0, 0, 0.001]}><planeGeometry args={[1.25, 1.15]} /><meshBasicMaterial color="#000" transparent opacity={0.45} /></mesh>}
+                {p.lit === i && <mesh position={[0, 0, 0.01]}><planeGeometry args={[1.25, 1.15]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.35} toneMapped={false} depthWrite={false} /></mesh>}
+                {p.lit !== null && p.lit !== i && <mesh position={[0, 0, 0.01]}><planeGeometry args={[1.25, 1.15]} /><meshBasicMaterial color="#000" transparent opacity={0.6} depthWrite={false} /></mesh>}
               </Interactive>
               {p.lit === i && <pointLight position={[0, 0, 0.6]} intensity={6} distance={3} color={pad.color} />}
             </group>
@@ -150,6 +153,7 @@ function GrandArenaRoom({ hasWhistle }: { hasWhistle: boolean }) {
   const applyToSimon = (item: string) => {
     if (item !== 'whistle' || done.includes('memory')) return false;
     sfx('whistle');
+    puzzle.hold(null); // Free the hand so the pads can be pressed.
     setSimonArmed(true);
     window.setTimeout(() => simon.start(), 700);
     return true;
