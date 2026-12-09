@@ -1,199 +1,46 @@
 'use client';
 
-import { useFrame } from '@react-three/fiber';
-import { Dressing } from '@/game/rooms/daniel-theme/dressing';
-import { useMemo, useRef, useState } from 'react';
-import type { Group } from 'three';
-import { hints, objective, objects, plateColor, plates, TARGET_KG, totalWeight, walls } from '@/doors/boston/door-05/room';
-import type { Draw } from '@/game/rooms/daniel-theme/canvasTexture';
-import { Mat } from '@/game/rooms/daniel-theme/engine/materials';
-import { Draggable, DropZone, Interactive, Label, useHold } from '@/game/rooms/daniel-theme/engine/interact';
-import { holdMeter } from '@/game/rooms/daniel-theme/engine/store';
-import { Box, ExitDoor, OnWall, Picture, RoomLights, RoomShell, Sign, type Palette } from '@/game/rooms/daniel-theme/kit';
-import { Dumbbell, Kettlebell, Pennant, TeamPoster, Towel, WaterBottle } from '@/game/rooms/daniel-theme/props';
+import { useState } from 'react';
+import { CASE_FILES, door, hints, objective, objects, walls, type CaseFile, type EvidenceId } from '@/doors/boston/door-05/room';
+import type { Item } from '@/game/rooms/daniel-theme/engine/game';
+import { Interactive, Openable } from '@/game/rooms/daniel-theme/engine/interact';
+import { Box, ExitDoor, Framed, OnWall, PanelMesh, RoomLights, RoomShell, Sign, Table, type Palette } from '@/game/rooms/daniel-theme/kit';
+import { Books, Clipboard, Crate, DeskLamp, Newspaper, Plant, Rug, Shelf, TrashCan, WallClock } from '@/game/rooms/daniel-theme/props';
 import { PuzzleRoom, usePuzzle } from '@/game/rooms/daniel-theme/PuzzleRoom';
-import ui from '@/game/rooms/daniel-theme/ui.module.css';
+import { OrderList } from '@/game/rooms/daniel-theme/widgets';
 
-const palette: Palette = { wall: '#7d8794', line: '#6d7783', band: '#2b3038', stripe: '#f2c230', floor: '#2b2b2b', ceiling: '#9aa3ad', pattern: 'blocks', floorSurface: 'rubber', bandSurface: 'concrete' };
-
-const TREE_X = 0.38;
-/** Heaviest plates at the bottom, spaced so the biggest ones never overlap. */
-const TREE_ROWS = [0.4, 1.1, 1.66];
-
-function Plate({ kg }: { kg: number }) {
-  const radius = 0.12 + kg * 0.009;
-  return (
-    <group rotation={[0, 0, Math.PI / 2]}>
-      <mesh><cylinderGeometry args={[radius, radius, 0.05, 40]} /><Mat surface="rubber" color={plateColor[kg]} /></mesh>
-      <mesh><cylinderGeometry args={[0.035, 0.035, 0.055, 16]} /><meshStandardMaterial color="#c0c6cf" metalness={0.9} roughness={0.2} /></mesh>
-      <Label text={`${kg}`} position={[0, 0.03, radius * 0.6]} rotation={[-Math.PI / 2, 0, -Math.PI / 2]} size={0.05} color={kg === 5 ? '#222' : '#fff'} />
-    </group>
-  );
-}
-
-const drawMirrorGlass: Draw = (ctx, w, h) => {
-  const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#d8eaf2'); g.addColorStop(1, '#a9c6d6');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineCap = 'round';
-  [[0.15, 0.25, 0.45, 0.05, 10], [0.2, 0.4, 0.6, 0.12, 5], [0.6, 0.9, 0.9, 0.7, 8]].forEach(([x1, y1, x2, y2, lw]) => { ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(w * x1, h * y1); ctx.lineTo(w * x2, h * y2); ctx.stroke(); });
+const palette: Palette = { wall: '#c7c4cf', line: '#aaa5b3', band: '#3c3546', stripe: '#8a7fb0', floor: '#62646d', ceiling: '#d9d8dd', pattern: 'panels', wallSurface: 'plaster', bandSurface: 'concrete', floorSurface: 'concrete' };
+const ITEMS: Record<string, Item> = {
+  'brass-key': { id: 'brass-key', label: 'Brass cabinet key', icon: '🗝️', description: 'A tarnished key stamped VOSS.' },
+  'magnifying-lens': { id: 'magnifying-lens', label: 'Magnifying lens', icon: '🔍', description: 'A coroner\'s lens for finding hidden ink.' },
 };
 
-const drawMirrorText: Draw = (ctx, w, h) => {
-  ctx.clearRect(0, 0, w, h);
-  ctx.save();
-  ctx.translate(w, 0);
-  ctx.scale(-1, 1);
-  ctx.fillStyle = '#c8433bdd';
-  ctx.font = `bold ${h * 0.5}px 'Marker Felt', 'Comic Sans MS', Arial`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('BAR = 20 KG', w / 2, h / 2, w * 0.92);
-  ctx.restore();
-};
-
-const drawChalk: Draw = (ctx, w, h) => {
-  ctx.fillStyle = '#24302a'; ctx.fillRect(0, 0, w, h);
-  ctx.globalAlpha = 0.12; ctx.fillStyle = '#fff';
-  for (let i = 0; i < 30; i += 1) ctx.fillRect(Math.random() * w, Math.random() * h, w * 0.15, 3);
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = '#f1f1e8'; ctx.textAlign = 'center';
-  ctx.font = `bold ${h * 0.12}px 'Chalkboard', 'Comic Sans MS', Arial`; ctx.fillText('GYM RECORD', w / 2, h * 0.22, w * 0.92);
-  ctx.font = `bold ${h * 0.28}px 'Chalkboard', 'Comic Sans MS', Arial`; ctx.fillText('CXL KG', w / 2, h * 0.58, w * 0.92);
-  ctx.font = `${h * 0.08}px 'Chalkboard', 'Comic Sans MS', Arial`; ctx.fillText('Match it and the door is yours', w / 2, h * 0.85, w * 0.92);
-  ctx.globalAlpha = 0.35; ctx.fillText('bench 95 · squat CLX · curls XL', w / 2, h * 0.95, w * 0.92);
-};
-
-function Barbell({ loaded, place }: { loaded: number[]; place: (kg: number, zone: string) => boolean }) {
-  const ref = useRef<Group>(null);
-  useFrame((_, delta) => {
-    if (!ref.current) return;
-    const m = holdMeter.get();
-    const target = 1.15 + (m ? m.value * 0.55 : 0);
-    ref.current.position.y += (target - ref.current.position.y) * Math.min(delta * 10, 1);
-  });
-  const sorted = [...loaded].sort((a, b) => b - a);
-  return (
-    <group ref={ref} position={[0.6, 1.15, 0.95]}>
-      <mesh rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.025, 0.025, 2.4, 16]} /><Mat surface="brushed" color="#c9ced6" /></mesh>
-      {[-0.68, 0.68].map((x) => <mesh key={x} position={[x, 0, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.04, 0.04, 0.04, 16]} /><meshStandardMaterial color="#888" metalness={0.9} /></mesh>)}
-      {sorted.map((kg, i) => (
-        <group key={kg}>
-          <Draggable id={`on-${kg}`} position={[-0.74 - i * 0.06, 0, 0]} onDrop={(zone) => place(kg, zone)} sound="metal"><Plate kg={kg} /></Draggable>
-          <group position={[0.74 + i * 0.06, 0, 0]}><Plate kg={kg} /></group>
-        </group>
-      ))}
-    </group>
-  );
+function EvidenceCard({ id, clue, position }: { id: EvidenceId; clue: string; position: [number, number, number] }) {
+  const labels: Record<EvidenceId, string> = { photograph: 'PHOTOGRAPH', boot: 'MUDDY BOOT', ledger: 'LEDGER' };
+  return <group position={position}><Clipboard position={[0, 0, 0]} title={labels[id]} lines={[clue, 'CASE 05']} /><mesh position={[0, 0.29, 0.01]}><boxGeometry args={[0.08, 0.02, 0.02]} /><meshStandardMaterial color="#8b2020" /></mesh></group>;
 }
 
-function Scene({ solved, loaded, place }: { solved: boolean; loaded: number[]; place: (kg: number, zone: string) => boolean }) {
-  return (
-    <>
-      <RoomLights intensity={30} />
-      <RoomShell palette={palette} />
-      <Dressing theme="gym" skip={['North.sideR', 'East.sideL', 'East.sideR', 'West.sideL', 'West.sideR', 'North.highL', 'North.highR', 'South.highR']} />
-      <ExitDoor solved={solved} color="#2a2f37" frame="#f2c230" />
-      <OnWall dir="North">
-        <Interactive id="mirror" position={[2.3, 1.6, 0.03]}>
-          <Box size={[1.3, 2.4, 0.04]} position={[0, 0, -0.02]} color="#222" metal={0.6} />
-          <Picture draw={drawMirrorGlass} position={[0, 0, 0.001]} width={1.2} height={2.3} basic resolution={120} />
-          <Picture draw={drawMirrorText} position={[0, 0.2, 0.005]} width={1.1} height={0.3} transparent />
-        </Interactive>
-        <Pennant position={[-2.5, 2.6, 0.02]} text="NO PAIN" color="#f2c230" fg="#1f2328" width={1.3} />
-      </OnWall>
-      <OnWall dir="West">
-        <Interactive id="barbell" position={[0, 0, 0]}>
-          <Box size={[0.5, 0.1, 1.4]} position={[0.6, 0.5, 1.3]} color="#1a1a1a" surface="leather" radius={0.03} />
-          <Box size={[0.08, 0.5, 0.08]} position={[0.6, 0.25, 1.3]} color="#444" metal={0.7} />
-          {[-0.1, 1.3].map((x) => <Box key={x} size={[0.06, 1.25, 0.06]} position={[x, 0.62, 0.95]} color="#111" metal={0.7} radius={0.01} />)}
-        </Interactive>
-        <Barbell loaded={loaded} place={place} />
-        <DropZone id="bar" position={[0.6, 1.15, 0.95]} radius={0.6} size={[2.2, 0.5]} accepts={(id) => id.startsWith('tree-')} />
-        <Interactive id="tree" position={[-2.1, 0, 0.5]}>
-          <Box size={[1.1, 0.05, 0.6]} position={[0, 0.03, 0]} color="#111" metal={0.6} radius={0.01} />
-          <Box size={[0.07, 2.0, 0.07]} position={[0, 1.0, 0]} color="#111" metal={0.6} radius={0.01} />
-          {TREE_ROWS.map((y) => (
-            <group key={y} position={[0, y, 0]}>
-              <Box size={[0.8, 0.05, 0.05]} position={[0, 0, 0]} color="#111" metal={0.6} radius={0.01} />
-              {[-TREE_X, TREE_X].map((x) => <mesh key={x} position={[x, 0, 0.13]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.028, 0.028, 0.26, 12]} /><meshStandardMaterial color="#9aa0a8" metalness={0.9} roughness={0.3} /></mesh>)}
-            </group>
-          ))}
-        </Interactive>
-        {plates.filter((kg) => !loaded.includes(kg)).map((kg) => {
-          const i = plates.indexOf(kg);
-          return (
-            <Draggable key={kg} id={`tree-${kg}`} position={[-2.1 + (i % 2 ? TREE_X : -TREE_X), TREE_ROWS[Math.floor(i / 2)], 0.72]} rotation={[0, Math.PI / 2, 0]} onDrop={(zone) => place(kg, zone)} sound="metal">
-              <Plate kg={kg} />
-            </Draggable>
-          );
-        })}
-        <DropZone id="rack" position={[-2.1, 1.0, 0.6]} radius={0.8} visible={false} accepts={(id) => id.startsWith('on-')} />
-        <Towel position={[2.5, 0, 0.5]} color="#f2c230" />
-        <WaterBottle position={[2.2, 0, 0.6]} />
-      </OnWall>
-      <OnWall dir="East">
-        <Box size={[3.2, 0.06, 0.5]} position={[0, 0.5, 0.3]} color="#111" metal={0.6} />
-        <Box size={[3.2, 0.06, 0.5]} position={[0, 0.9, 0.3]} color="#111" metal={0.6} />
-        {[2, 4, 6, 8, 10, 12, 14].map((kg, i) => <Dumbbell key={kg} position={[-1.35 + i * 0.45, i % 2 ? 0.98 : 0.58, 0.3]} rotation={[0, Math.PI / 2, 0]} kg={kg} />)}
-        {[-2.6, -2.2, 2.4].map((x, i) => <Kettlebell key={x} position={[x, 0, 0.4]} color={['#222', '#c8433b', '#2d63c8'][i]} />)}
-        <Interactive id="poster" position={[0, 2.4, 0.02]}><TeamPoster position={[0, 0, 0]} team="Strong is a skill" number="200" color="#1f2328" accent="#f2c230" width={1.1} /></Interactive>
-      </OnWall>
-      <OnWall dir="South">
-        <Interactive id="record" position={[0, 2.0, 0.04]}>
-          <Box size={[3.2, 1.8, 0.05]} position={[0, 0, -0.02]} color="#6b4a2f" surface="wood" radius={0.02} />
-          <Picture draw={drawChalk} position={[0, 0, 0.01]} width={3} height={1.6} />
-        </Interactive>
-        <Sign lines={['NO PAIN', 'NO GAIN']} position={[2.5, 2.6, 0.03]} width={1} height={0.6} bg="#1f2328" fg="#f2c230" />
-      </OnWall>
-    </>
-  );
+function Scene({ solved, caseFile, cabinetOpen, caseOpen, pageRevealed, onLens, onCabinet, onCase, onPage }: { solved: boolean; caseFile: CaseFile; cabinetOpen: boolean; caseOpen: boolean; pageRevealed: boolean; onLens: () => void; onCabinet: () => void; onCase: (item: string) => boolean; onPage: (item: string) => boolean }) {
+  return <>
+    <RoomLights color="#e8e5ff" intensity={8} /><RoomShell palette={palette} floorDecor={<Rug position={[0, 0, 0]} size={[3.2, 2.4]} color="#56505d" border="#8a7fb0" />} />
+    <ExitDoor solved={solved} color="#555963" frame="#3c3546" lock={<Interactive id="exit-lock" position={[0, 0.95, 0.05]} focus={[1.5, 1.1]}><group scale={1.5}><PanelMesh color="#29252d" screen="#8a7fb0" /></group></Interactive>} />
+    <OnWall dir="North"><Sign lines={['CASE 05', solved ? 'TIMELINE RESTORED' : 'SEALED UNTIL PROVEN']} position={[2.25, 3.05, 0.03]} width={1.35} height={0.38} bg="#3c3546" fg="#e6e0e8" font="Georgia" /><Plant position={[-2.7, 0, 0.35]} scale={0.8} /><Crate position={[2.7, 0, 0.4]} size={0.62} color="#6b5960" /><WallClock position={[-2.25, 2.85, 0.03]} hour={11} minute={40} /><Newspaper position={[2.15, 1.9, 0.04]} headline="HOSPITAL SEALED" body="No visitors after midnight." width={0.72} rotation={[0, 0, -0.08]} /><Sign lines={['VOSS', 'DO NOT TRUST THE DEAD']} position={[-1.25, 2.05, 0.04]} width={1.25} height={0.5} bg="#756e7c" fg="#493d4c" font="Courier New" /></OnWall>
+    <OnWall dir="East"><Box size={[2.9, 2.65, 0.1]} position={[0, 1.3, 0.03]} color="#747681" surface="concrete" radius={0.03} /><Shelf position={[0, 0.72, 0.12]} width={2.6}><Books position={[-0.8, 0, -0.05]} count={6} seed={12} /></Shelf><Interactive id="specimen-cabinet" position={[-0.55, 1.35, 0.22]} onSelect={onCabinet} focus={[1.2, 1.5]}><Openable open={cabinetOpen} kind="drawer"><Box size={[1.15, 0.65, 0.4]} position={[0, 0, 0]} color="#5c606b" surface="metal" /></Openable></Interactive><Interactive id="evidence-case" position={[0.9, 1.45, 0.25]} onUse={onCase} focus={[1.4, 1.1]}><Box size={[1.15, 0.62, 0.55]} position={[0, 0, 0]} color="#5b3940" surface="wood" radius={0.03} /><Sign lines={[caseOpen ? 'OPEN' : 'VOSS', caseOpen ? 'EVIDENCE' : 'LOCKED']} position={[0, 0.02, 0.29]} width={0.78} height={0.34} bg="#3c3546" fg="#eadfe7" font="Courier New" /></Interactive><Crate position={[-1.8, 0, 0.42]} size={0.65} color="#78624f" /><Crate position={[1.8, 0, 0.42]} size={0.5} color="#66565d" /><Sign lines={['SPECIMENS', 'KEEP SEALED']} position={[0, 2.65, 0.05]} width={1.45} height={0.45} bg="#3c3546" fg="#dcd5e2" font="Georgia" /></OnWall>
+    <OnWall dir="South"><Table position={[0, 0, 0.8]} size={[2.7, 1.1]} color="#51434a" surface="wood" /><Box size={[2.3, 0.12, 0.9]} position={[0, 1.03, 0.8]} color="#d3c9cf" surface="fabric" /><DeskLamp position={[1.25, 1.18, 0.55]} on={!solved} /><TrashCan position={[-2.55, 0, 0.45]} /><Interactive id="magnifying-lens" position={[-1.25, 1.16, 1.28]} onSelect={onLens} focus={[1.4, 1.1]}><Box size={[0.58, 0.06, 0.48]} position={[0, -0.05, 0]} color="#514047" surface="wood" radius={0.03} /><group scale={1.25}><mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.17, 0.035, 12, 24]} /><meshStandardMaterial color="#b08a52" /></mesh><mesh rotation={[Math.PI / 2, 0, 0]}><circleGeometry args={[0.14, 24]} /><meshStandardMaterial color="#b8d4dc" transparent opacity={0.55} /></mesh></group></Interactive><Interactive id="autopsy-page" position={[0.55, 1.45, 0.45]} disabled={!caseOpen} onUse={onPage} focus={[1.2, 0.9]}><Clipboard position={[0, 0, 0]} title={pageRevealed ? 'REVEALED PAGE' : 'MISSING PAGE'} lines={[pageRevealed ? 'HIDDEN INK FOUND' : 'USE THE LENS', 'CORONER VOSS']} /></Interactive><Sign lines={['THE SHEET IS COLD', 'BUT NOT EMPTY']} position={[0, 2.3, 0.05]} width={1.55} height={0.5} bg="#756e7c" fg="#3c3546" font="Georgia" /><Sign lines={['THE CLOCK', 'SAW EVERYTHING']} position={[-2.05, 2.75, 0.04]} width={1.1} height={0.5} bg="#756e7c" fg="#3c3546" font="Georgia" /><Plant position={[2.55, 0, 0.35]} scale={0.75} /></OnWall>
+    <OnWall dir="West"><Interactive id="evidence-board" position={[0, 1.85, 0.04]} focus={[3.3, 2.3]}><Framed position={[0, 0, 0]} width={3.35} height={2.05} color="#5c3f32"><Sign lines={['WHO DIED FIRST?', 'FOLLOW THE TIMES', 'RED THREAD REMEMBERS']} position={[0, 0.55, 0.01]} width={3.05} height={0.82} bg="#756e7c" fg="#3c3546" font="Georgia" />{(['photograph', 'boot', 'ledger'] as EvidenceId[]).map((id, i) => <Interactive key={id} id={id} position={[-1.05 + i * 1.05, -0.45, 0.1]} focus={[0.9, 1.15]}><EvidenceCard id={id} clue={caseFile.clues[id]} position={[0, 0, 0]} /></Interactive>)}</Framed></Interactive><Shelf position={[-2.65, 0.7, 0]} width={0.85}><Books position={[-0.25, 0, -0.05]} count={5} seed={5} /></Shelf><Plant position={[2.72, 0, 0.35]} scale={0.75} /><Newspaper position={[-2.2, 2.7, 0.04]} headline="MISSING PAGE" body="Voss left before dawn." width={0.65} rotation={[0, 0, 0.08]} /><Crate position={[2.15, 0, 0.4]} size={0.62} color="#78624f" /><Sign lines={['CASE FILE 05', 'THE ORDER MATTERS']} position={[1.8, 2.65, 0.04]} width={1.25} height={0.45} bg="#3c3546" fg="#e6e0e8" font="Courier New" /></OnWall>
+  </>;
 }
 
-export default function WeightRoom() {
-  const puzzle = usePuzzle(5, { par: [120, 300], coachIntro: 'Match the gym record and you can leave. And read everything: this gym is old-school.' });
-  const [loaded, setLoaded] = useState<number[]>([]);
-  const toggle = (kg: number) => setLoaded((list) => (list.includes(kg) ? list.filter((p) => p !== kg) : [...list, kg]));
-
-  const place = (kg: number, zone: string) => {
-    if (zone === 'bar' && !loaded.includes(kg)) { setLoaded([...loaded, kg]); return true; }
-    if (zone === 'rack' && loaded.includes(kg)) { setLoaded(loaded.filter((p) => p !== kg)); return true; }
-    return false;
-  };
-
-  const lift = useHold({
-    label: 'Lift!',
-    ms: 1600,
-    onRelease: (v) => {
-      if (v < 1) { puzzle.say('Keep holding until the bar is all the way up.', null); return; }
-      const total = totalWeight(loaded);
-      if (total === TARGET_KG) puzzle.solve();
-      else if (total > TARGET_KG) puzzle.fail("Too heavy! The bar crashes back onto the rack.");
-      else puzzle.fail('Too light. That is not the record.');
-    },
-  });
-
-  const liftButton = useMemo(() => lift, [lift]);
-
-  return (
-    <PuzzleRoom
-      puzzle={puzzle}
-      walls={walls}
-      objects={objects}
-      objective={objective}
-      hints={hints}
-      par={[120, 300]}
-      successText="CXL = 140 kg, clean lift. The gym record is matched and the door swings open."
-      scene={<Scene solved={puzzle.solved} loaded={loaded} place={place} />}
-      widgets={{
-        barbell: () => (
-          <>
-            <div className={ui.row}>
-              {plates.map((kg) => <button key={kg} type="button" className={ui.tile} aria-pressed={loaded.includes(kg)} onClick={() => toggle(kg)}>{kg} kg ×2</button>)}
-            </div>
-            <button type="button" className={ui.primary} {...liftButton} style={{ touchAction: 'none' }}>Hold to LIFT</button>
-          </>
-        ),
-      }}
-    />
-  );
+export default function MorgueTimeline() {
+  const puzzle = usePuzzle(door.number, { door, items: ITEMS, par: [120, 300] });
+  const [caseFile] = useState(() => CASE_FILES[Math.floor(Math.random() * CASE_FILES.length)]);
+  const [cabinetOpen, setCabinetOpen] = useState(false); const [caseOpen, setCaseOpen] = useState(false); const [pageRevealed, setPageRevealed] = useState(false);
+  const [order, setOrder] = useState<EvidenceId[]>(() => [...caseFile.order].reverse());
+  function collectLens() { puzzle.addItem('magnifying-lens'); puzzle.hold('magnifying-lens'); }
+  function openCabinet() { if (!cabinetOpen) { setCabinetOpen(true); puzzle.addItem('brass-key'); puzzle.hold('brass-key'); } }
+  function useKey(item: string) { if (item !== 'brass-key' || caseOpen) return false; setCaseOpen(true); puzzle.removeItem('brass-key'); return true; }
+  function revealPage(item: string) { if (item !== 'magnifying-lens' || pageRevealed) return false; setPageRevealed(true); puzzle.removeItem('magnifying-lens'); return true; }
+  function submit(ids: string[]) { setOrder(ids as EvidenceId[]); if (pageRevealed && ids.join('|') === caseFile.order.join('|')) puzzle.solve(); else puzzle.fail(''); }
+  const notes = { photograph: { kind: 'newspaper' as const, headline: 'Instant photograph', text: caseFile.clues.photograph }, boot: { kind: 'newspaper' as const, headline: 'Muddy boot record', text: caseFile.clues.boot }, ledger: { kind: 'newspaper' as const, headline: 'Torn ledger page', text: caseFile.clues.ledger }, ...(pageRevealed ? { 'autopsy-page': { kind: 'newspaper' as const, headline: 'The missing autopsy page', text: caseFile.autopsyPage } } : {}) };
+  return <PuzzleRoom puzzle={puzzle} walls={walls} objects={objects} objective={objective} hints={hints} par={[120, 300]} successText="The timeline locks into place. The morgue door opens, and something behind the sheet exhales." scene={<Scene solved={puzzle.solved} caseFile={caseFile} cabinetOpen={cabinetOpen} caseOpen={caseOpen} pageRevealed={pageRevealed} onLens={collectLens} onCabinet={openCabinet} onCase={useKey} onPage={revealPage} />} notes={notes} widgets={{ 'exit-lock': () => pageRevealed ? <OrderList items={order.map((id) => ({ id, label: id === 'photograph' ? 'Photograph' : id === 'boot' ? 'Muddy boot' : 'Ledger' }))} onSubmit={submit} button="Seal the timeline" /> : <p>The lock is waiting for the missing autopsy page.</p> }} />;
 }

@@ -35,7 +35,7 @@ export function DoorList({ doors }: { doors: DanielDoor[] }) {
       <>
         <span className="door-number">{String(door.number).padStart(2, '0')}</span>
         <strong>{door.name}</strong>
-        <span className="muted">{kindLabel ?? `${door.kind === 'sports' ? 'Sports' : 'Games'} · `}{'★'.repeat(door.difficulty)}</span>
+        <span className="muted">{kindLabel ?? `${door.kind === 'sports' ? 'Sports' : door.kind === 'mystery' ? 'Mystery' : 'Games'} · `}{'★'.repeat(door.difficulty)}</span>
         {result && <span className="door-result">{'⭐'.repeat(result.stars)}{'☆'.repeat(3 - result.stars)} {MEDAL[result.medal]} {time(result.bestSeconds)}</span>}
         <span className={`door-state door-${state}`}>{labels[state]}{state === 'locked' && !LOCKS_ENABLED ? ' (dev: open)' : ''}</span>
       </>

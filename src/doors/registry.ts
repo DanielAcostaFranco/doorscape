@@ -12,6 +12,7 @@ export const doorRooms: Record<string, ComponentType> = {
   'daniel-03': dynamic(() => import('./brynlee/door-03/TrophyRoom')), // Brynlee
   'daniel-04': dynamic(() => import('./andrew/door-04/Arcade')), // Andrew
   'daniel-05': dynamic(() => import('./boston/door-05/WeightRoom')), // Boston
+  'boston-05': dynamic(() => import('./boston/door-05/WeightRoom')), // Boston mystery theme
   'daniel-06': dynamic(() => import('./boston/door-06/RollTheDice')), // Boston
   'daniel-07': dynamic(() => import('./andrew/door-07/TacticsBoard')), // Andrew
   'daniel-08': dynamic(() => import('./brynlee/door-08/RetroConsole')), // Brynlee

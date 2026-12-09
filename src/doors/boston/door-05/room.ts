@@ -1,35 +1,49 @@
+import type { DanielDoor } from '@/content/themes/daniel-theme/doors';
 import type { RoomObject, RoomWall } from '@/game/rooms/daniel-theme/types';
 
-export const BAR_KG = 20;
-export const TARGET_KG = 140;
-/** One pair of each plate is available. */
-export const plates = [25, 20, 15, 10, 5, 2.5];
+export const door: DanielDoor = {
+  id: 'boston-05', themeId: 'boston', number: 5, name: 'The Morgue Timeline',
+  roomId: 'boston-room-05', puzzleId: 'boston-room-05-puzzle', kind: 'mystery', difficulty: 3, playable: true,
+};
 
-export const plateColor: Record<number, string> = { 25: '#c8433b', 20: '#2d63c8', 15: '#d39a1f', 10: '#2f8f57', 5: '#e8e8e8', 2.5: '#555' };
+export type EvidenceId = 'photograph' | 'boot' | 'ledger';
+export interface CaseFile { id: string; order: EvidenceId[]; clues: Record<EvidenceId, string>; autopsyPage: string }
 
-export function totalWeight(loaded: number[]) {
-  return BAR_KG + 2 * loaded.reduce((sum, kg) => sum + kg, 0);
-}
+export const CASE_FILES: CaseFile[] = [
+  { id: 'blackwood-11', order: ['photograph', 'boot', 'ledger'], clues: {
+    photograph: 'The victim is alive. A mantel clock reads 11:40.', boot: 'Fresh mud covers the sole. The storm began at midnight.', ledger: 'The final entry is written in drying ink: 12:20.',
+  }, autopsyPage: '11:40 — alive in the photograph. Midnight — storm and mud arrived. 12:20 — the final ledger ink was still drying.' },
+  { id: 'blackwood-12', order: ['ledger', 'photograph', 'boot'], clues: {
+    photograph: 'The clock behind the victim reads 11:55, before the storm.', boot: 'A wet print was logged at 12:18, after the storm crossed the grounds.', ledger: 'The coroner signed this page at 11:42. The ink is already dull.',
+  }, autopsyPage: '11:42 — coroner signed the ledger. 11:55 — the victim was photographed. 12:18 — wet mud was logged at the door.' },
+  { id: 'blackwood-13', order: ['boot', 'photograph', 'ledger'], clues: {
+    photograph: 'The photograph was taken at 12:06, before the last entry.', boot: 'The first muddy print was found at 11:58, just after the storm began.', ledger: 'The last page was signed at 12:31, after both the print and photograph.',
+  }, autopsyPage: '11:58 — storm mud entered the morgue. 12:06 — the photograph was taken. 12:31 — the last page was signed.' },
+];
 
 export const walls: RoomWall[] = [
-  { id: 'north', direction: 'North', name: 'The exit', description: 'A full-length mirror next to the door. Someone wrote on it.' },
-  { id: 'east', direction: 'East', name: 'Dumbbell rack', description: 'Dumbbells, kettlebells and motivational posters.' },
-  { id: 'south', direction: 'South', name: 'Record board', description: 'A chalkboard with the gym record, written old-school.' },
-  { id: 'west', direction: 'West', name: 'Bench press', description: 'A bench press, an empty barbell and a plate tree.' },
+  { id: 'north', direction: 'North', name: 'The sealed morgue exit', description: 'A steel door waits beneath a red thread tied around its handle.' },
+  { id: 'east', direction: 'East', name: 'The specimen cabinet', description: 'Numbered drawers and cloudy jars line the cold wall.' },
+  { id: 'south', direction: 'South', name: 'The examination table', description: 'A covered body rests beneath a flickering fluorescent lamp.' },
+  { id: 'west', direction: 'West', name: 'The evidence board', description: 'Three clues wait beneath Coroner Voss\'s frightened handwriting.' },
 ];
 
 export const objects: RoomObject[] = [
-  { id: 'barbell', wallId: 'west', label: 'Barbell', title: 'The barbell', text: 'Drag plates from the plate tree onto the bar (they go on in pairs). Drag a plate back to the tree to remove it. Then hold LIFT.' },
-  { id: 'tree', wallId: 'west', label: 'Plate tree', title: 'Plate tree', text: 'One pair each of 25, 20, 15, 10, 5 and 2.5 kg plates.' },
-  { id: 'mirror', wallId: 'north', label: 'Mirror', title: 'Mirror', text: 'Writing on the mirror, backwards: "GK 02 = RAB". Read it the other way round.' },
-  { id: 'record', wallId: 'south', label: 'Record board', title: 'Record board', text: '"GYM RECORD: CXL KG". Roman numerals: C = 100, L = 50, X = 10. An X before an L means 10 less.' },
-  { id: 'poster', wallId: 'east', label: 'Poster', title: 'Poster', text: '"STRONG IS A SKILL". A sticker in the corner says "200 KG CLUB". Not today.' },
+  { id: 'evidence-board', wallId: 'west', label: 'Evidence board', title: 'The evidence board', text: 'Red thread connects the case file to three pieces of evidence.' },
+  { id: 'photograph', wallId: 'west', label: 'Instant photograph', title: 'The instant photograph', text: 'A silver-edged photograph with a timestamp hidden in the glare.' },
+  { id: 'boot', wallId: 'west', label: 'Muddy boot record', title: 'The muddy boot record', text: 'A muddy print was logged beside a time written in red pencil.' },
+  { id: 'ledger', wallId: 'west', label: 'Torn ledger page', title: 'The torn ledger page', text: 'The ink on the final entry has not completely dried.' },
+  { id: 'magnifying-lens', wallId: 'south', label: 'Magnifying lens', title: 'The coroner\'s lens', text: 'The lens is warm, as if someone used it only moments ago.' },
+  { id: 'specimen-cabinet', wallId: 'east', label: 'Specimen cabinet', title: 'The specimen cabinet', text: 'One drawer is marked VOSS. Its brass lock is scratched from the inside.' },
+  { id: 'evidence-case', wallId: 'east', label: 'Evidence case', title: 'Voss\'s locked evidence case', text: 'A brass keyhole sits beneath a strip of dried red thread.' },
+  { id: 'autopsy-page', wallId: 'south', label: 'Missing autopsy page', title: 'The missing autopsy page', text: 'The page is covered in cramped timestamps and a final warning.' },
+  { id: 'clock', wallId: 'south', label: 'Wall clock', title: 'The wall clock', text: 'The second hand is stuck at forty seconds past the hour.' },
+  { id: 'exit-lock', wallId: 'north', label: 'Timeline lock', title: 'The timeline lock', text: 'Three empty slots wait for the evidence in the order it happened.' },
 ];
 
-export const objective = 'Load the barbell to exactly the gym record, then lift it.';
-
+export const objective = 'Recover Coroner Voss\'s missing autopsy page and reconstruct the final timeline.';
 export const hints = [
-  'The record on the chalkboard is in Roman numerals. The mirror tells you what the bar weighs (read it backwards).',
-  'CXL = 140. The bar is 20 kg. Plates go on in pairs, so each pair adds twice its weight.',
-  '140 − 20 = 120 kg of plates = 60 kg per side: e.g. 25 + 20 + 15.',
+  'The brass key is not in the evidence case. Search the specimen cabinet first.',
+  'The lens reveals the timestamps Voss tried to hide on the autopsy page.',
+  'Put the photograph, boot, and ledger in chronological order, then seal the timeline.',
 ];
