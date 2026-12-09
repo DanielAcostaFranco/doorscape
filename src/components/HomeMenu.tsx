@@ -8,6 +8,7 @@ import { sfx } from '@/game/rooms/daniel-theme/engine/audio';
 import { IntroSplash } from './IntroSplash';
 import { fadeToBlack, followLink } from './SceneFade';
 import { SettingsMenu } from './SettingsMenu';
+import { doorHref } from '@/content/themes/daniel-theme/doors';
 import { ThrowableBalls } from './ThrowableBalls';
 
 const DOOR_INSIDE = (
@@ -28,7 +29,7 @@ export function HomeMenu() {
   const next = getContinueDoor(progress, process.env.NODE_ENV === 'development');
   const hasProgress = progress.completedDoorIds.length > 0 || progress.lastDoorId !== null;
   const number = next && String(next.number).padStart(2, '0');
-  const href = next ? `/doors/${next.id}` : '/explore';
+  const href = next ? doorHref(next.id) : '/explore';
   const action = next ? (hasProgress ? 'Continue' : 'Play') : 'Review progress';
   const actionLabel = next ? `${action} Door ${number} · ${next.name}` : action;
 

@@ -38,6 +38,17 @@ export function danielDoorId(number: number) {
   return `daniel-${String(number).padStart(2, '0')}`;
 }
 
+/** Public URL of a door: /doors/7 for the numbered doors. Other routes (Boston's alternate versions) keep their ID. */
+export function doorHref(id: string) {
+  const match = /^daniel-(\d+)$/.exec(id);
+  return `/doors/${match ? Number(match[1]) : id}`;
+}
+
+/** The door ID behind a URL: "7" → "daniel-07". Old URLs like "daniel-07" still work. */
+export function doorIdFromSlug(slug: string) {
+  return /^\d+$/.test(slug) ? danielDoorId(Number(slug)) : slug;
+}
+
 export const danielDoors: DanielDoor[] = plan.map(([name, kind, difficulty], index) => {
   const number = index + 1;
   const room = `daniel-theme-room-${String(number).padStart(2, '0')}`;

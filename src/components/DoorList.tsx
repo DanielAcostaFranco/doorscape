@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
-import type { DanielDoor } from '@/content/themes/daniel-theme/doors';
+import { doorHref, type DanielDoor } from '@/content/themes/daniel-theme/doors';
 import { ACHIEVEMENTS } from '@/state/danielStats';
 import { progressDoorId } from '@/state/progressStore';
 import { useProgress } from '@/state/useProgress';
@@ -88,7 +88,7 @@ export function DoorList({ doors }: { doors: DanielDoor[] }) {
       </>
     );
     const canEnter = door.playable && (state !== 'locked' || !LOCKS_ENABLED);
-    return canEnter ? <Link className="door-card" href={`/doors/${door.id}`}>{content}</Link> : <div className="door-card" aria-disabled="true">{content}</div>;
+    return canEnter ? <Link className="door-card" href={doorHref(door.id)}>{content}</Link> : <div className="door-card" aria-disabled="true">{content}</div>;
   }
 
   return (
@@ -139,7 +139,7 @@ export function DoorList({ doors }: { doors: DanielDoor[] }) {
             return (
               <li key={door.id} className={className} style={style}>
                 {canEnter
-                  ? <Link ref={state === 'current' ? currentRef : undefined} href={`/doors/${door.id}`} aria-label={`Door ${number}: ${door.name}${state === 'completed' ? ', completed' : ''}`}>{node}</Link>
+                  ? <Link ref={state === 'current' ? currentRef : undefined} href={doorHref(door.id)} aria-label={`Door ${number}: ${door.name}${state === 'completed' ? ', completed' : ''}`}>{node}</Link>
                   : <div aria-disabled="true" aria-label={`Door ${number}: ${door.name}, locked`}>{node}</div>}
               </li>
             );

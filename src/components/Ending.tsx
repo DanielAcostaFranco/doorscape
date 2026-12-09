@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { danielDoors } from '@/content/themes/daniel-theme/doors';
+import { danielDoors, doorHref } from '@/content/themes/daniel-theme/doors';
 import { finalDoor } from '@/doors/team/door-21/fair-data';
 import { sfx } from '@/game/rooms/daniel-theme/engine/audio';
 import { ACHIEVEMENTS } from '@/state/danielStats';
@@ -169,7 +169,7 @@ export function Ending() {
         <h1 className={styles.lockedTitle}>{left} door{left === 1 ? '' : 's'} to go</h1>
         <p className={styles.note}>The finale opens when every door in the league is cleared.</p>
         <div className={styles.actions}>
-          {nextDoor && <Link className={styles.primary} href={`/doors/${nextDoor.id}`}>Play Door {String(nextDoor.number).padStart(2, '0')}</Link>}
+          {nextDoor && <Link className={styles.primary} href={doorHref(nextDoor.id)}>Play Door {String(nextDoor.number).padStart(2, '0')}</Link>}
           <Link className={styles.secondary} href="/">Back to the menu</Link>
         </div>
       </main>
