@@ -1,6 +1,6 @@
 import type { DoorDefinition } from '@/types/game';
 
-export type DoorKind = 'sports' | 'games';
+export type DoorKind = 'sports' | 'games' | 'mystery';
 
 export interface DanielDoor extends DoorDefinition {
   kind: DoorKind;
@@ -14,8 +14,8 @@ const plan: Array<[name: string, kind: DoorKind, difficulty: DanielDoor['difficu
   ['Giant Simon', 'games', 1],
   ['The Trophy Room', 'sports', 1],
   ['The Arcade', 'games', 2],
-  ['The Weight Room', 'sports', 2],
-  ['Roll the Dice', 'games', 2],
+  ['The Morgue Timeline', 'mystery', 3],
+  ['The Last Séance', 'mystery', 3],
   ['The Tactics Board', 'sports', 2],
   ['Retro Console', 'games', 3],
   ['The Referee', 'sports', 3],
@@ -24,8 +24,8 @@ const plan: Array<[name: string, kind: DoorKind, difficulty: DanielDoor['difficu
   ['Poker Face', 'games', 3],
   ['Penalty Shootout', 'sports', 4],
   ['The Tilt Maze', 'games', 4],
-  ['The Boxing Ring', 'sports', 4],
-  ['Checkmate', 'games', 4],
+  ['The Hidden Archive', 'mystery', 5],
+  ['The Manor’s Last Witness', 'mystery', 4],
   ['Jersey Numbers', 'sports', 5],
   ['The Color Cube', 'games', 5],
   ['Moving Hoop', 'sports', 5],

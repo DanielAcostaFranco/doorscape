@@ -2,7 +2,7 @@
 
 import { Line } from '@react-three/drei';
 import { Dressing } from '@/game/rooms/daniel-theme/dressing';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { pads } from '@/doors/jenna/door-02/room';
 import { CHEAT_SHEET } from '@/doors/jenna/door-19/room';
 import { banners, FINAL_DISTANCE, GLORY_CODE, hints, MIRRORS, objective, objects, SIMON_LENGTH, STAGE_NAME, STAGES, START_TILT, TARGET, trace, walls, type Stage } from '@/doors/daniel/door-20/room';
@@ -116,7 +116,7 @@ function Scene(p: SceneProps) {
         </FocusArea>
       </OnWall>
       <OnWall dir="South">
-        <Interactive id="hoop" position={[-0.6, 0, 0]}><Hoop distance={FINAL_DISTANCE[0]} /></Interactive>
+        <Interactive id="hoop" position={[-0.6, 0, 0]}><Hoop distance={FINAL_DISTANCE[0]} hoop={p.hoop} /></Interactive>
         <group position={[-0.6, 0, 0]}><ShooterBall hoop={p.hoop} disabled={p.done.includes('shot')} /><FlightBall hoop={p.hoop} /></group>
         <Interactive id="sheet" position={[2.5, 1.5, 0.04]}>
           <Sign lines={['AT 55°', ...CHEAT_SHEET.map(([d, pw]) => `${d} m → ${pw.toFixed(1)}`)]} position={[0, 0, 0]} width={1.2} height={1.1} bg="#ffffff" fg="#222" font="Courier New" />
@@ -126,9 +126,7 @@ function Scene(p: SceneProps) {
   );
 }
 
-export default function GrandArena() {
-  const completed = useCompletedDoorIds();
-  const hasWhistle = completed.includes('daniel-09');
+function GrandArenaRoom({ hasWhistle }: { hasWhistle: boolean }) {
   const puzzle = usePuzzle(20, { items: ITEMS, startItems: hasWhistle ? ['whistle'] : [], par: [420, 900], coachIntro: hasWhistle ? 'The final! You still have the referee whistle from Door 09: you will need it.' : 'The final! Four locks stand between you and glory.' });
   const [done, setDone] = useState<Stage[]>([]);
   const [whistleOnBench, setWhistleOnBench] = useState(!hasWhistle);
@@ -172,7 +170,7 @@ export default function GrandArena() {
       hints={hints}
       par={[420, 900]}
       dust="#ffe9a8"
-      successText="Memory, Glory, Light and the Final shot. The Grand Exit opens: only the final door is left: the House at the End."
+      successText="Memory, Glory, Light and the Final shot. The Grand Exit opens: only the final door is left: the Midnight Fair."
       hud={`🏆 Locks ${done.length} / ${STAGES.length}`}
       intercept={(id) => {
         if (id === 'whistle-bench') { setWhistleOnBench(false); puzzle.addItem('whistle'); return true; }
@@ -199,4 +197,12 @@ export default function GrandArena() {
       }}
     />
   );
+}
+
+const subscribeHydration = () => () => {};
+
+export default function GrandArena() {
+  const completed = useCompletedDoorIds();
+  const hydrated = useSyncExternalStore(subscribeHydration, () => true, () => false);
+  return hydrated ? <GrandArenaRoom hasWhistle={completed.includes('daniel-09')} /> : null;
 }

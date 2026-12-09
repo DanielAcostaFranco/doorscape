@@ -206,7 +206,7 @@ export default function LockerRoom() {
   const [roster] = useState(() => makeRoster());
   const solution = useMemo(() => solutionFor(roster), [roster]);
   const objects = useMemo(() => objectsFor(roster), [roster]);
-  const puzzle = usePuzzle(1, { par: [90, 240], coachIntro: "Nobody leaves until you crack the lock. Look around: everything in a locker room tells a story." });
+  const puzzle = usePuzzle(1, { ownLock: true, par: [90, 240], coachIntro: "Nobody leaves until you crack the lock. Look around: everything in a locker room tells a story." });
   const [digits, setDigits] = useState([0, 0, 0]);
   const [lockers, setLockers] = useState([false, false, false, false, false]);
   const [bagOpen, setBagOpen] = useState(false);

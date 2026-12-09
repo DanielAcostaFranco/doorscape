@@ -3,6 +3,9 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { VolumeControl } from '@/components/VolumeControl';
+import { HudStylePicker } from '@/components/HudStyle';
+import { Tutorial, hasPlayedBefore } from '@/components/Tutorial';
 import { isMuted, setMuted } from './engine/audio';
 import type { Game } from './engine/game';
 import { CoachBubble, HoldMeter, InventoryBar, Timer, TitleCard, ToolBar } from './engine/hud';
@@ -40,6 +43,7 @@ export function FourWallRoom({ game, walls, objects, scene, onSelectObject, insp
   useEffect(() => { viewStore.set(INITIAL_VIEW); return () => viewStore.set(INITIAL_VIEW); }, []);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   const [sound, setSound] = useState(() => typeof window === 'undefined' || !isMuted());
   const quality = useQuality();
   const focused = useStore(focusStore);
@@ -59,6 +63,13 @@ export function FourWallRoom({ game, walls, objects, scene, onSelectObject, insp
 
   useEffect(() => () => focusStore.set(null), []);
 
+  // First time anyone plays: walk them through the controls once the title card fades.
+  useEffect(() => {
+    if (hasPlayedBefore()) return;
+    const id = window.setTimeout(() => setTutorialOpen(true), 2300);
+    return () => window.clearTimeout(id);
+  }, []);
+
   useEffect(() => {
     if (menuOpen) resumeButton.current?.focus();
   }, [menuOpen]);
@@ -74,8 +85,8 @@ export function FourWallRoom({ game, walls, objects, scene, onSelectObject, insp
         else onCloseInspector?.();
         return;
       }
-      if (menuOpen || overlay) return;
-      const target = event.target as HTMLElement | null;
+      if (menuOpen || overlay || tutorialOpen) return;
+      const target = event.target instanceof Element ? event.target : null;
       if (target?.closest('input, textarea, select, [role="spinbutton"], [data-capture-keys]')) return;
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault();
@@ -90,7 +101,7 @@ export function FourWallRoom({ game, walls, objects, scene, onSelectObject, insp
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [menuOpen, overlay, onCloseInspector, game, setView]);
+  }, [menuOpen, overlay, tutorialOpen, onCloseInspector, game, setView]);
 
   const turnBy = (step: number) => { onCloseInspector?.(); focusStore.set(null); setView((v) => ({ ...v, turn: v.turn + step, pitch: 0 })); };
   const lookBy = (step: number) => setView((v) => ({ ...v, pitch: Math.max(-1, Math.min(1, v.pitch + step)) }));
@@ -105,15 +116,20 @@ export function FourWallRoom({ game, walls, objects, scene, onSelectObject, insp
         <Stage view={view} reducedMotion={reducedMotion} game={game} dust={dust}>{scene}</Stage>
       </div>
 
-      <button type="button" className={styles.menuButton} onClick={() => setMenuOpen(true)} aria-label="Open menu">☰</button>
-      <Timer par={par} stopped={game.solved} />
+      <button type="button" data-hud-el="menu" className={styles.menuButton} onClick={() => setMenuOpen(true)} aria-label="Open menu">☰</button>
+      <Timer par={par} stopped={game.opened || tutorialOpen} />
       {focused && <button type="button" className={styles.backButton} onClick={() => focusStore.set(null)}>← Back</button>}
       {view.zoom > 1.05 && <button type="button" className={styles.zoomReset} onClick={() => setView((v) => ({ ...v, zoom: 1 }))}>Zoom {view.zoom.toFixed(1)}× · reset</button>}
 
-      <button type="button" className={`${styles.turn} ${styles.turnLeft}`} onClick={() => turnBy(-1)} aria-label="Turn left">‹</button>
-      <button type="button" className={`${styles.turn} ${styles.turnRight}`} onClick={() => turnBy(1)} aria-label="Turn right">›</button>
-      <button type="button" className={`${styles.look} ${styles.lookUp}`} onClick={() => lookBy(1)} aria-label="Look up" disabled={view.pitch >= 1}>⌃</button>
-      <button type="button" className={`${styles.look} ${styles.lookDown}`} onClick={() => lookBy(-1)} aria-label="Look down" disabled={view.pitch <= -1}>⌄</button>
+      <button type="button" data-hud-el="turn" className={`${styles.turn} ${styles.turnLeft}`} onClick={() => turnBy(-1)} aria-label="Turn left">‹</button>
+      <button type="button" data-hud-el="turn" className={`${styles.turn} ${styles.turnRight}`} onClick={() => turnBy(1)} aria-label="Turn right">›</button>
+      {/* Looking up and down does nothing in a close-up, and the buttons would cover it. */}
+      {!focused && (
+        <>
+          <button type="button" data-hud-el="look" className={`${styles.look} ${styles.lookUp}`} onClick={() => lookBy(1)} aria-label="Look up" disabled={view.pitch >= 1}>⌃</button>
+          <button type="button" data-hud-el="look" className={`${styles.look} ${styles.lookDown}`} onClick={() => lookBy(-1)} aria-label="Look down" disabled={view.pitch <= -1}>⌄</button>
+        </>
+      )}
 
       <ToolBar game={game} />
       <InventoryBar game={game} />
@@ -129,9 +145,9 @@ export function FourWallRoom({ game, walls, objects, scene, onSelectObject, insp
       {inspector && <div className={styles.inspector}>{inspector}</div>}
 
       {menuOpen && (
-        <div className={styles.backdrop} onClick={() => setMenuOpen(false)}>
-          <div role="dialog" aria-modal="true" aria-labelledby="menu-title" className={styles.menu} onClick={(event) => event.stopPropagation()}>
-            <p className={styles.menuEyebrow}>
+        <div data-hud-menu="backdrop" className={styles.backdrop} onClick={() => setMenuOpen(false)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="menu-title" data-hud-menu="panel" className={styles.menu} onClick={(event) => event.stopPropagation()}>
+            <p data-hud-menu="eyebrow" className={styles.menuEyebrow}>
               Door {door} <span aria-label={`Difficulty ${game.door.difficulty} of 5`}>{'★'.repeat(game.door.difficulty)}<span className={styles.dim}>{'★'.repeat(5 - game.door.difficulty)}</span></span>
             </p>
             <h2 id="menu-title">{game.door.name}</h2>
@@ -145,16 +161,20 @@ export function FourWallRoom({ game, walls, objects, scene, onSelectObject, insp
             <div className={styles.settings}>
               <label><input type="checkbox" checked={sound} onChange={(e) => { setSound(e.target.checked); setMuted(!e.target.checked); }} /> Sound</label>
               <label><input type="checkbox" checked={quality === 'high'} onChange={(e) => setQuality(e.target.checked ? 'high' : 'low')} /> High-quality graphics</label>
+              <HudStylePicker className={styles.stylePicker} />
             </div>
+            <div className={styles.volume}><VolumeControl /></div>
             <div className={styles.menuActions}>
-              <button ref={resumeButton} type="button" className={styles.primary} onClick={() => setMenuOpen(false)}>Resume</button>
-              <Link href={exitHref} className={styles.secondary}>Leave room</Link>
+              <button ref={resumeButton} type="button" data-hud-menu="primary" className={styles.primary} onClick={() => setMenuOpen(false)}>Resume</button>
+              <button type="button" data-hud-menu="secondary" className={styles.secondary} onClick={() => { setMenuOpen(false); setTutorialOpen(true); }}>How to play</button>
+              <Link href={exitHref} data-hud-menu="secondary" className={styles.secondary}>Leave room</Link>
             </div>
           </div>
         </div>
       )}
 
       {overlay}
+      <Tutorial open={tutorialOpen} onClose={() => setTutorialOpen(false)} />
       <TitleCard number={game.door.number} name={game.door.name} />
       {game.exiting && <div className={styles.whiteout} />}
     </main>

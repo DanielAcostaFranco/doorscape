@@ -20,7 +20,7 @@ const ITEMS: Record<string, Item> = {
   controller: { id: 'controller', label: 'Controller', icon: '🎮', description: 'No batteries.' },
   batteries: { id: 'batteries', label: 'Batteries', icon: '🔋' },
   'controller-on': { id: 'controller-on', label: 'Powered controller', icon: '🕹️' },
-  ...Object.fromEntries(cartridges.map((c) => [`cart-${c.id}`, { id: `cart-${c.id}`, label: c.title, icon: '💾', description: `${SYMBOL[c.shape]} label` }])),
+  ...Object.fromEntries(cartridges.map((c) => [`cart-${c.id}`, { id: `cart-${c.id}`, label: c.title, icon: SYMBOL[c.shape], iconColor: c.color, description: `${SYMBOL[c.shape]} label` }])),
 };
 const RECIPES: Recipe[] = [{ a: 'controller', b: 'batteries', result: 'controller-on', message: 'Batteries in. The controller light blinks green!' }];
 
@@ -43,7 +43,7 @@ function cartridgeDrawing(c: Cartridge): Draw {
   return (ctx, w, h) => {
     ctx.fillStyle = c.color; ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#f7f3e8'; ctx.fillRect(w * 0.1, h * 0.08, w * 0.8, h * 0.62);
-    ctx.fillStyle = '#111'; drawShape(ctx, c.shape, w / 2, h * 0.3, w * 0.18); ctx.fill();
+    ctx.fillStyle = c.color; drawShape(ctx, c.shape, w / 2, h * 0.3, w * 0.18); ctx.fill();
     ctx.font = `bold ${w * 0.11}px Arial`; ctx.textAlign = 'center'; ctx.fillText(c.title.toUpperCase(), w / 2, h * 0.62, w * 0.92);
   };
 }
@@ -83,7 +83,7 @@ function Scene(p: SceneProps) {
     <>
       <RoomLights color="#ffeccc" />
       <RoomShell palette={palette} />
-      <Dressing theme="arcade" skip={['North.sideR', 'North.sideL', 'North.highR', 'West.sideR']} />
+      <Dressing theme="arcade" skip={['North.sideR', 'North.sideL', 'North.highR', 'South.sideL', 'South.sideR', 'West.sideR']} hideTrash={['dress-North-floorR', 'dress-East-floorL']} />
       <ExitDoor solved={p.solved} color="#4a3b6b" />
       <OnWall dir="North">
         <Interactive id="shelf" position={[2.3, 0, 0.25]}>
@@ -136,15 +136,15 @@ function Scene(p: SceneProps) {
           )}
       </OnWall>
       <OnWall dir="East">
-        <Interactive id="poster" position={[0, 2.0, 0.03]}>
+        <Interactive id="poster" position={[0, 2.4, 0.03]}>
           <Picture draw={drawPoster} position={[0, 0, 0.01]} width={3} height={1.8} />
         </Interactive>
-        <Openable open={p.posterPeeled} kind="lid" position={[1.5, 1.1, 0.045]} amount={-1.2}>
+        <Openable open={p.posterPeeled} kind="lid" position={[1.5, 1.5, 0.045]} amount={-1.2}>
           <Interactive id="corner" position={[-0.2, 0.2, 0]} onSelect={p.peel} sound="paper">
             <mesh position={[0, 0, 0]}><planeGeometry args={[0.4, 0.4]} /><meshStandardMaterial color="#1a1040" side={2} /></mesh>
           </Interactive>
         </Openable>
-        {p.posterPeeled && has('quest') && <CartPickup c={cart('quest')} position={[1.25, 1.25, 0.04]} take={p.take} />}
+        {p.posterPeeled && has('quest') && <CartPickup c={cart('quest')} position={[1.25, 1.65, 0.04]} take={p.take} />}
       </OnWall>
       <OnWall dir="West">
         <Framed position={[0, 2.4, 0.03]} width={1.6} height={0.7}><Picture draw={drawPoster} position={[0, 0, 0]} width={1.6} height={0.7} /></Framed>

@@ -12,20 +12,55 @@ const m = (color: string, rough = 0.6, metal = 0) => <meshStandardMaterial color
 
 /* ---------------- The house ---------------- */
 
-/** An open archway into the next room: no door, you see a glimpse of the room beyond. */
-export function Archway({ beyond, floor, trim = '#e8dcc0', icon }: { beyond: string; floor: string; trim?: string; icon: string }) {
+/** A booth door: a deep painted frame with two panelled doors swung open toward you,
+ *  a fan window on top, and a glimpse of the next booth through the gap. */
+export function Archway({ beyond, floor, trim = '#e8dcc0', door = '#7a2f3a', icon }: { beyond: string; floor: string; trim?: string; door?: string; icon: string }) {
+  const W = 1.38; const H = 2.4; const leaf = W / 2;
   return (
     <group>
-      {[-0.8, 0.8].map((x) => <Box key={x} size={[0.22, 2.4, 0.3]} position={[x, 1.2, 0.08]} color={trim} radius={0.03} />)}
-      <mesh position={[0, 2.4, 0.08]}><torusGeometry args={[0.8, 0.11, 12, 32, Math.PI]} />{m(trim)}</mesh>
-      {/* What you see through the arch */}
-      <mesh position={[0, 1.2, 0.01]}><planeGeometry args={[1.38, 2.4]} />{m(beyond, 0.9)}</mesh>
-      <mesh position={[0, 2.4, 0.01]}><circleGeometry args={[0.69, 32, 0, Math.PI]} />{m(beyond, 0.9)}</mesh>
-      <mesh position={[0, 0.006, 0.18]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[1.38, 0.36]} />{m(floor, 0.9)}</mesh>
-      {/* Soft shadow inside the arch so it reads as depth */}
-      <mesh position={[0, 1.2, 0.015]}><planeGeometry args={[1.38, 2.4]} /><meshBasicMaterial color="#000" transparent opacity={0.18} /></mesh>
-      <mesh position={[0, 3.32, 0.12]}><circleGeometry args={[0.2, 28]} />{m(trim)}</mesh>
-      <Label text={icon} position={[0, 3.32, 0.13]} size={0.24} />
+      {/* Frame with real depth: jambs, lintel and a step */}
+      {[-1, 1].map((sx) => (
+        <group key={sx}>
+          <Box size={[0.2, H + 0.1, 0.36]} position={[sx * (W / 2 + 0.1), (H + 0.1) / 2, 0.18]} color={trim} radius={0.02} />
+          {/* Inner reveal, darker, so the opening reads as a passage */}
+          <mesh position={[sx * (W / 2 - 0.002), H / 2, 0.17]} rotation={[0, -sx * Math.PI / 2, 0]}><planeGeometry args={[0.34, H]} />{m('#1b1424', 0.9)}</mesh>
+        </group>
+      ))}
+      <Box size={[W + 0.4, 0.16, 0.38]} position={[0, H + 0.08, 0.19]} color={trim} radius={0.02} />
+      <Box size={[W + 0.3, 0.06, 0.5]} position={[0, 0.03, 0.25]} color="#6b5a4a" radius={0.01} />
+      {/* What you see through the gap */}
+      {/* Sits in front of the wall's chair rail and lower band, so the gap shows one even colour */}
+      <mesh position={[0, H / 2, 0.09]}><planeGeometry args={[W, H]} /><meshBasicMaterial color={beyond} /></mesh>
+      <mesh position={[0, 0.065, 0.22]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[W, 0.26]} />{m(floor, 0.9)}</mesh>
+      <mesh position={[0, H / 2, 0.095]}><planeGeometry args={[W, H]} /><meshBasicMaterial color="#000" transparent opacity={0.22} /></mesh>
+      {/* Fan window above the doors */}
+      <mesh position={[0, H + 0.16, 0.16]}><torusGeometry args={[0.8, 0.09, 12, 32, Math.PI]} />{m(trim)}</mesh>
+      <mesh position={[0, H + 0.16, 0.12]}><circleGeometry args={[0.72, 32, 0, Math.PI]} /><meshStandardMaterial color="#2a3550" roughness={0.15} metalness={0.3} /></mesh>
+      {[0.2, 0.4, 0.6, 0.8].map((k) => (
+        <mesh key={k} position={[Math.cos(k * Math.PI) * 0.36, H + 0.16 + Math.sin(k * Math.PI) * 0.36, 0.13]} rotation={[0, 0, k * Math.PI - Math.PI / 2]}>
+          <boxGeometry args={[0.025, 0.72, 0.02]} />{m(trim)}
+        </mesh>
+      ))}
+      {/* Two doors, hinged at the jambs and swung open toward the room */}
+      {[-1, 1].map((sx) => (
+        <group key={sx} position={[sx * (W / 2), 0.06, 0.34]} rotation={[0, sx * 0.95, 0]}>
+          <group position={[-sx * leaf / 2, (H - 0.06) / 2, 0]}>
+            <Box size={[leaf - 0.02, H - 0.08, 0.06]} position={[0, 0, 0]} color={door} radius={0.015} />
+            {/* Raised panels */}
+            {[0.55, -0.45].map((y) => (
+              <Box key={y} size={[leaf - 0.2, y > 0 ? 0.8 : 1.0, 0.025]} position={[0, y, 0.035]} color={door} radius={0.02} />
+            ))}
+            {[0.55, -0.45].map((y) => (
+              <mesh key={`t${y}`} position={[0, y, 0.049]}><planeGeometry args={[leaf - 0.26, y > 0 ? 0.72 : 0.92]} /><meshStandardMaterial color="#000" transparent opacity={0.12} /></mesh>
+            ))}
+            {/* Brass handle near the free edge */}
+            <mesh position={[-sx * (leaf / 2 - 0.1), 0.02, 0.06]}><sphereGeometry args={[0.035, 12, 10]} />{m('#d9b45a', 0.3, 0.7)}</mesh>
+          </group>
+        </group>
+      ))}
+      {/* Sign medallion */}
+      <mesh position={[0, 3.32, 0.2]}><circleGeometry args={[0.2, 28]} />{m(trim)}</mesh>
+      <Label text={icon} position={[0, 3.32, 0.21]} size={0.24} />
     </group>
   );
 }

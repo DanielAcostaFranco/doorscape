@@ -3,10 +3,11 @@
 import { RoundedBox } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef, type ReactNode } from 'react';
-import { Color, DoubleSide, FrontSide, type AmbientLight, type DirectionalLight, type Group, type HemisphereLight, type PointLight } from 'three';
+import { Color, DoubleSide, FrontSide, type AmbientLight, type DirectionalLight, type Group, type HemisphereLight, type Mesh, type PointLight } from 'three';
 import { useCanvasTexture, type Draw } from './canvasTexture';
 import { SoccerBall } from './soccer-ball';
-import { useGameContext } from './engine/game';
+import { sfx } from './engine/audio';
+import { EXIT_KEY, useGameContext } from './engine/game';
 import { Mat, type Surface } from './engine/materials';
 import { artStyle, useStore } from './engine/store';
 import { ROOM_HEIGHT, ROOM_SIZE, wallPoses, type WallDirection } from './types';
@@ -257,28 +258,69 @@ const drawExit: Draw = (ctx, w, h) => {
  * Exit door centered on the North wall. It swings open when `solved`.
  * `lock` is drawn on the door near the handle (door-local origin at the handle) and disappears once solved.
  */
+/** The next room seen through an open exit: a warm hallway in one-point perspective with a lit door at the end. */
+const drawNextRoom: Draw = (ctx, w, h) => {
+  const cx = w / 2; const bw = w * 0.42; const bh = h * 0.5; const by = h * 0.3;
+  const back = { l: cx - bw / 2, r: cx + bw / 2, t: by, b: by + bh };
+  const quad = (pts: number[][], fill: string | CanvasGradient) => {
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); pts.slice(1).forEach(([x, y]) => ctx.lineTo(x, y)); ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+  };
+  quad([[0, 0], [w, 0], [back.r, back.t], [back.l, back.t]], '#e9dcc4');
+  const floor = ctx.createLinearGradient(0, h, 0, back.b);
+  floor.addColorStop(0, '#a8774a'); floor.addColorStop(1, '#d9b58a');
+  quad([[0, h], [w, h], [back.r, back.b], [back.l, back.b]], floor);
+  const side = (x0: number, x1: number) => { const g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, '#d8c7a6'); g.addColorStop(1, '#f2e6cf'); return g; };
+  quad([[0, 0], [back.l, back.t], [back.l, back.b], [0, h]], side(0, back.l));
+  quad([[w, 0], [back.r, back.t], [back.r, back.b], [w, h]], side(w, back.r));
+  ctx.fillStyle = '#fbf3e2'; ctx.fillRect(back.l, back.t, bw, bh);
+  // Floor boards
+  ctx.strokeStyle = '#8a5f3a55'; ctx.lineWidth = Math.max(1, w * 0.006);
+  for (let i = 1; i < 6; i += 1) { const fx = (i / 6) * w; const bx = back.l + (i / 6) * bw; ctx.beginPath(); ctx.moveTo(fx, h); ctx.lineTo(bx, back.b); ctx.stroke(); }
+  // Ceiling lights
+  ctx.fillStyle = '#fffbe8';
+  [0.12, 0.2].forEach((k) => { const y = k * h; const half = (w / 2) * (1 - k / 0.3 * 0.55) * 0.35; ctx.fillRect(cx - half, y, half * 2, h * 0.012); });
+  // The next door, lit and waiting
+  const dw = bw * 0.36; const dh = bh * 0.72;
+  ctx.fillStyle = '#5a3d2a'; ctx.fillRect(cx - dw / 2 - w * 0.012, back.b - dh - w * 0.012, dw + w * 0.024, dh + w * 0.012);
+  const glow = ctx.createLinearGradient(0, back.b - dh, 0, back.b);
+  glow.addColorStop(0, '#fff6d8'); glow.addColorStop(1, '#ffd98a');
+  ctx.fillStyle = glow; ctx.fillRect(cx - dw / 2, back.b - dh, dw, dh);
+  // Soft light falling into the room
+  const fall = ctx.createRadialGradient(cx, h, 0, cx, h, h * 0.7);
+  fall.addColorStop(0, '#fff3d044'); fall.addColorStop(1, '#fff3d000');
+  ctx.fillStyle = fall; ctx.fillRect(0, 0, w, h);
+};
+
 export function ExitDoor({ solved, color = '#5d7086', frame = '#39434f', lock, x = 0, bar = true }: { solved: boolean; color?: string; frame?: string; lock?: ReactNode; x?: number; bar?: boolean }) {
   const door = useRef<Group>(null);
   const game = useGameContext();
+  // Solving the puzzle is not enough: the door only swings once it is unlocked.
+  const open = solved && (game ? game.opened : true);
+  // Rooms whose puzzle lives on the door keep their own lock; every other exit has a padlock for the key.
+  const keyLock = !!game && !game.ownLock;
+  const lockNode = open ? null : keyLock && (solved || !lock) ? <KeyPadlock /> : lock;
   useFrame((_, delta) => {
     if (!door.current) return;
-    const target = solved ? -1.35 : 0;
+    const target = open ? -1.35 : 0;
     door.current.rotation.y += (target - door.current.rotation.y) * Math.min(delta * 2, 1);
   });
 
   return (
     <OnWall dir="North">
       <group position={[x, 0, 0]} userData={{ exitDoor: true }}>
-        {/* The doorway: once open, clicking it brings back the "next door / menu" choice. */}
+        {/* Through the doorway: a glimpse of the next room (a lit hallway). It sits in front of the wall's
+            lower band and chair rail, so the opening never shows this room's wall carrying on behind it. */}
+        <Picture draw={drawNextRoom} position={[0, 1.25, 0.06]} width={1.3} height={2.5} basic resolution={200} />
+        {/* Click target for the open doorway: brings back the "next door / menu" choice. */}
         <mesh
-          position={[0, 1.25, 0.004]}
+          position={[0, 1.25, 0.065]}
           userData={{ noShadow: true }}
-          onClick={(e) => { if (!solved) return; e.stopPropagation(); game?.setShowComplete(true); }}
-          onPointerOver={() => { if (solved) document.body.style.cursor = 'pointer'; }}
+          onClick={(e) => { if (!open) return; e.stopPropagation(); game?.setShowComplete(true); }}
+          onPointerOver={() => { if (open) document.body.style.cursor = 'pointer'; }}
           onPointerOut={() => { document.body.style.cursor = ''; }}
         >
           <planeGeometry args={[1.3, 2.5]} />
-          <meshStandardMaterial color="#fff1cf" emissive="#fff1cf" emissiveIntensity={solved ? 3 : 0.6} toneMapped={false} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
         {([[-0.72, 1.3, 0.14, 2.62], [0.72, 1.3, 0.14, 2.62], [0, 2.58, 1.58, 0.14]] as const).map(([fx, fy, w, h], i) => (
           <Box key={i} size={[w, h, 0.14]} position={[fx, fy, 0.05]} color={frame} metal={0.5} rough={0.4} radius={0.015} />
@@ -292,7 +334,7 @@ export function ExitDoor({ solved, color = '#5d7086', frame = '#39434f', lock, x
           </mesh>
           {bar && <Box size={[0.9, 0.07, 0.07]} position={[0.65, 1.1, 0.09]} color="#c9ced6" metal={0.9} rough={0.2} radius={0.03} />}
           {bar && [0.25, 1.05].map((bx) => <Box key={bx} size={[0.05, 0.05, 0.06]} position={[bx, 1.1, 0.06]} color="#9aa1aa" metal={0.9} rough={0.3} />)}
-          {!solved && lock && <group position={[1.12, 0.92, 0.12]}>{lock}</group>}
+          {lockNode && <group position={[1.12, 0.92, 0.12]}>{lockNode}</group>}
         </group>
         <group position={[0, 2.92, 0.06]}>
           <Box size={[0.86, 0.34, 0.08]} position={[0, 0, -0.03]} color="#222" radius={0.02} />
@@ -304,6 +346,41 @@ export function ExitDoor({ solved, color = '#5d7086', frame = '#39434f', lock, x
         </mesh>
       </group>
     </OnWall>
+  );
+}
+
+/** The padlock on every exit. It glows once the player has the key, and a tap with the key opens the door. */
+function KeyPadlock() {
+  const game = useGameContext();
+  const glow = useRef<Mesh>(null);
+  const hasKey = !!game?.inventory.includes(EXIT_KEY);
+  useFrame(({ clock }) => {
+    if (!glow.current) return;
+    glow.current.visible = hasKey;
+    glow.current.scale.setScalar(1 + Math.sin(clock.elapsedTime * 4) * 0.08);
+  });
+  return (
+    <group
+      onClick={(e) => {
+        e.stopPropagation();
+        if (!game) return;
+        if (game.inventory.includes(EXIT_KEY)) game.openDoor();
+        else sfx('buzz');
+      }}
+      onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
+      onPointerOut={() => { document.body.style.cursor = ''; }}
+    >
+      <PadlockMesh />
+      <mesh ref={glow} position={[0, 0.03, -0.01]} visible={false} userData={{ noShadow: true }}>
+        <circleGeometry args={[0.2, 32]} />
+        <meshBasicMaterial color="#ffd34d" transparent opacity={0.45} toneMapped={false} depthWrite={false} />
+      </mesh>
+      {/* A bigger invisible target so the padlock is easy to tap on a phone. */}
+      <mesh position={[0, 0.03, 0.05]} userData={{ noShadow: true }}>
+        <planeGeometry args={[0.45, 0.5]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+    </group>
   );
 }
 

@@ -3,12 +3,13 @@
 import { useFrame } from '@react-three/fiber';
 import { Dressing } from '@/game/rooms/daniel-theme/dressing';
 import { useEffect, useRef, useState } from 'react';
-import type { Group } from 'three';
+import { Matrix4, Plane, Vector3, type Group, type Mesh, type MeshBasicMaterial, type Object3D, type Ray } from 'three';
 import { CHEAT_SHEET, G, hints, HOOP_DISTANCES, landing, objective, objects, RELEASE_HEIGHT, RIM_HEIGHT, STREAK, TOLERANCE, walls } from '@/doors/jenna/door-19/room';
-import { Line, useCursor } from '@react-three/drei';
-import { Interactive, Label, useHold } from '@/game/rooms/daniel-theme/engine/interact';
+import { useCursor } from '@react-three/drei';
+import { focusOn, Interactive, Label } from '@/game/rooms/daniel-theme/engine/interact';
+import { focusStore, useStore } from '@/game/rooms/daniel-theme/engine/store';
 import { Bleachers, Medal, TeamPoster, Towel, WaterBottle } from '@/game/rooms/daniel-theme/props';
-import { Box, ExitDoor, OnWall, RoomLights, RoomShell, Sign, type Palette, type Vec3 } from '@/game/rooms/daniel-theme/kit';
+import { Box, ExitDoor, OnWall, PadlockMesh, RoomLights, RoomShell, Sign, type Palette, type Vec3 } from '@/game/rooms/daniel-theme/kit';
 import { useCanvasTexture, type Draw } from '@/game/rooms/daniel-theme/canvasTexture';
 import { PuzzleRoom, usePuzzle } from '@/game/rooms/daniel-theme/PuzzleRoom';
 import ui from '@/game/rooms/daniel-theme/ui.module.css';
@@ -18,6 +19,46 @@ import { sfx } from '@/game/rooms/daniel-theme/engine/audio';
 const palette: Palette = { wall: '#d6dde6', line: '#c4cdd8', band: '#c8433b', stripe: '#ffffff', floor: '#c9925a', ceiling: '#eef2f6', pattern: 'panels', floorSurface: 'court', bandSurface: 'tile' };
 
 /* ---------- Reusable shot widget (also used by the Grand Arena) ---------- */
+
+/** Seconds from release to the rim, and when the shot is scored. */
+const FLIGHT_TIME = 0.9;
+const RESOLVE_MS = 1350;
+const RIM_Y = 2.5;
+const RIM_Z = 0.45;
+const RIM_R = 0.23;
+/** Where the ball waits in the room, and where it sits (centered, in front of you) once you step up. */
+const BALL_SPOT: [number, number, number] = [0, 1.45, 2.6];
+// Keep the ball in front of the close-up camera, which sits about 5.2 m from the wall.
+const SHOOTER: [number, number, number] = [0, 2.05, 3.3];
+/** How far above or below the rim (in metres, on the wall) you can point and still drop it in. */
+const HEIGHT_TOLERANCE = 0.4;
+export const SHOT_ANGLE = 55;
+/** How far (sideways) from the hoop's center a shot can be and still drop. */
+const AIM_TOLERANCE = 0.5;
+const FOCUS_ID = 'hoop-shot';
+
+interface Flight { n: number; made: boolean; wide: boolean; aimX: number | null; land: number | null; distance: number; at: number }
+
+/** The power (at 55°) that lands a shot at this distance. */
+function powerFor(target: number) {
+  let best = 5;
+  for (let p = 5; p <= 12; p += 0.01) if (Math.abs((landing(SHOT_ANGLE, p) ?? -9) - target) < Math.abs((landing(SHOT_ANGLE, best) ?? -9) - target)) best = p;
+  return Number(best.toFixed(2));
+}
+
+/** Where a hoop distance sits on the rail. */
+export const railX = (distance: number) => (distance - 5.5) * 1.6;
+/** The hoop also sways side to side on its rail, all the time. */
+export const sway = (now: number) => Math.sin((now / 1000) * 1.2) * 0.5;
+/** Seconds since the last shot was released, or null if none is in the air. */
+function sinceShot(flight: Flight | null) {
+  return flight ? (performance.now() - flight.at) / 1000 : null;
+}
+/** The hoop's spot: it waits at the old distance until the ball is through. */
+function hoopSpot(hoop: HoopState | undefined, distance: number) {
+  const e = sinceShot(hoop?.flight ?? null);
+  return hoop?.flight && e !== null && e < RESOLVE_MS / 1000 ? hoop.flight.distance : distance;
+}
 
 interface HoopOptions {
   distances: number[];
@@ -29,20 +70,23 @@ interface HoopOptions {
 
 /** Shot state lives in the room, so closing the panel doesn't lose the streak. */
 export function useHoop({ distances, needed, onWin, onMiss, onMake }: HoopOptions) {
-  const [angle, setAngle] = useState(55);
   const [power, setPower] = useState(7);
   const [streak, setStreak] = useState(0);
   const [shot, setShot] = useState(0);
   const [path, setPath] = useState<[number, number][]>([]);
   const distance = distances[shot % distances.length];
 
-  const [flight, setFlight] = useState<{ n: number; made: boolean; land: number | null } | null>(null);
+  const [flight, setFlight] = useState<Flight | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  function shoot(override?: { angle?: number; power?: number }) {
-    const useAngle = override?.angle ?? angle;
-    const usePower = override?.power ?? power;
+  /** Shoot at the fixed angle. `aimX` is where along the rail you aimed (sideways), if you aimed. */
+  /** Shoot where you pointed: sideways along the rail (`aimX`) and up the wall (`aimY`). */
+  function shoot(override?: { power?: number; aimX?: number; aimY?: number }) {
+    if (busy) return;
+    const useAngle = SHOT_ANGLE;
+    // Pointing above the rim sends it long (off the board), below sends it short (off the front rim).
+    const usePower = override?.aimY !== undefined ? powerFor(distance + (override.aimY - RIM_Y) * 1.2) : override?.power ?? power;
     if (override?.power !== undefined) setPower(usePower);
-    if (override?.angle !== undefined) setAngle(useAngle);
     const a = (useAngle * Math.PI) / 180;
     const points: [number, number][] = [];
     for (let t = 0; t < 3; t += 0.02) {
@@ -53,32 +97,47 @@ export function useHoop({ distances, needed, onWin, onMiss, onMake }: HoopOption
     }
     setPath(points);
     const land = landing(useAngle, usePower);
-    const made = land !== null && Math.abs(land - distance) <= TOLERANCE;
-    setFlight((f) => ({ n: (f?.n ?? 0) + 1, made, land }));
-    sfx('swish');
-    if (made) {
-      beep(620, 200);
-      const next = streak + 1;
-      setStreak(next);
-      setShot((n) => n + 1);
-      if (next >= needed) onWin();
-      else onMake(next);
-    } else {
-      beep(150, 300);
-      setStreak(0);
-      setShot(0);
-      const off = land === null ? 'It never reached the rim.' : land < distance ? `Short by ${(distance - land).toFixed(1)} m.` : `Long by ${(land - distance).toFixed(1)} m.`;
-      onMiss(`Clank! ${off} The streak resets and the hoop goes back to the start.`);
-    }
+    const deep = override?.aimY !== undefined ? Math.abs(override.aimY - RIM_Y) <= HEIGHT_TOLERANCE : land !== null && Math.abs(land - distance) <= TOLERANCE;
+    // The hoop keeps sliding while the ball flies, so aim where it will be, not where it is.
+    const at = performance.now();
+    const aimX = override?.aimX ?? null;
+    // Forgiving: it counts if the hoop passes close to where you aimed at any point during the flight.
+    let closest = Infinity;
+    if (aimX !== null) for (let t = 0; t <= FLIGHT_TIME; t += 0.05) closest = Math.min(closest, Math.abs(aimX - (railX(distance) + sway(at + t * 1000))));
+    const wide = aimX !== null && closest > AIM_TOLERANCE;
+    const made = deep && !wide;
+    setFlight((f) => ({ n: (f?.n ?? 0) + 1, made, wide, aimX, land, distance, at }));
+    setBusy(true);
+    sfx('whoosh');
+    // The result lands with the ball: swish or clank at the rim, then the streak updates.
+    window.setTimeout(() => sfx(made ? 'swish' : land === null ? 'bounce' : wide ? 'wood' : 'metal'), FLIGHT_TIME * 1000);
+    window.setTimeout(() => {
+      setBusy(false);
+      if (made) {
+        beep(620, 200);
+        const next = streak + 1;
+        setStreak(next);
+        setShot((n) => n + 1);
+        if (next >= needed) onWin();
+        else onMake(next);
+      } else {
+        beep(150, 300);
+        setStreak(0);
+        setShot(0);
+        const off = land === null ? 'It never reached the rim.' : land < distance ? `Short by ${(distance - land).toFixed(1)} m.` : `Long by ${(land - distance).toFixed(1)} m.`;
+        const why = wide && deep ? 'Wide! The hoop slid away. Aim a little ahead of it.' : wide ? 'Wide, and off the board.' : land !== null && land > distance ? 'Off the backboard. Aim lower, right at the rim.' : `Clank! ${off} Aim a little higher.`;
+        onMiss(`${why} The streak resets and the hoop goes back to the start.`);
+      }
+    }, RESOLVE_MS);
   }
 
-  return { angle, setAngle, power, setPower, streak, needed, distance, path, shoot, flight };
+  return { power, streak, needed, distance, path, shoot, flight, busy };
 }
 
 export type HoopState = ReturnType<typeof useHoop>;
 
 export function HoopShot({ hoop }: { hoop: HoopState }) {
-  const { angle, setAngle, power, setPower, distance, path, shoot } = hoop;
+  const { distance, path } = hoop;
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -105,10 +164,7 @@ export function HoopShot({ hoop }: { hoop: HoopState }) {
 
   return (
     <>
-      <canvas ref={canvas} width={340} height={170} className={ui.miniCanvas} aria-hidden="true" />
-      <label className={ui.slider}>Angle: {angle}°<input type="range" min={35} max={70} step={1} value={angle} onChange={(e) => setAngle(Number(e.target.value))} /></label>
-      <label className={ui.slider}>Power: {power.toFixed(1)}<input type="range" min={5} max={12} step={0.1} value={power} onChange={(e) => setPower(Number(e.target.value))} /></label>
-      <button type="button" className={ui.primary} onClick={() => shoot()}>Shoot</button>
+      <canvas ref={canvas} width={340} height={170} className={ui.miniCanvas} aria-label={`Hoop at ${distance} m. Your last shot is the dashed line.`} />
     </>
   );
 }
@@ -143,112 +199,232 @@ function Basketball({ position = [0, 0, 0] }: { position?: Vec3 }) {
   );
 }
 
-function AimGuide({ angle, distance, active }: { angle: number; distance: number; active: boolean }) {
-  const radians = angle * Math.PI / 180;
-  const targetX = (distance - 5.5) * 1.6 - 0.6;
-  const yaw = Math.atan2(-targetX, 2.25);
-  const length = active ? 1.25 : 0.65;
-  const arc: Vec3[] = Array.from({ length: 25 }, (_, i) => {
-    const a = radians * i / 24;
-    return [0, Math.sin(a) * 0.48, -Math.cos(a) * 0.48];
-  });
-  return (
-    <group rotation={[0, yaw, 0]}>
-      {active && <>
-        <Line points={[[0, 0, -0.16], [0, 0, -0.72]]} color="#ffffff" lineWidth={1.5} dashed dashSize={0.05} gapSize={0.04} raycast={() => null} />
-        <Line points={arc} color="#ffffff" lineWidth={2} raycast={() => null} />
-      </>}
-      <group rotation={[radians, 0, 0]}>
-        <Line points={[[0, 0, -0.16], [0, 0, -length]]} color="#352511" lineWidth={active ? 8 : 6} raycast={() => null} />
-        <Line points={[[0, 0, -0.16], [0, 0, -length]]} color="#ffd34d" lineWidth={active ? 4 : 3} raycast={() => null} />
-        <mesh position={[0, 0, -length]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}><coneGeometry args={[0.045, 0.13, 16]} /><meshBasicMaterial color="#ffd34d" toneMapped={false} /></mesh>
-      </group>
-    </group>
-  );
-}
-
-export function Hoop({ distance }: { distance: number }) {
+export function Hoop({ distance, hoop }: { distance: number; hoop?: HoopState }) {
   const ref = useRef<Group>(null);
+  const net = useRef<Group>(null);
+  const rim = useRef<Mesh>(null);
+  const base = useRef(railX(distance));
   useFrame((_, delta) => {
     if (!ref.current) return;
-    const target = (distance - 5.5) * 1.6;
-    ref.current.position.x += (target - ref.current.position.x) * Math.min(delta * 3, 1);
+    base.current += (railX(hoopSpot(hoop, distance)) - base.current) * Math.min(delta * 3, 1);
+    ref.current.position.x = base.current + sway(performance.now());
+    // The net stretches as the ball drops through; the rim shivers on a clank.
+    const e = sinceShot(hoop?.flight ?? null);
+    const f = hoop?.flight;
+    const swish = f?.made && e !== null && e > FLIGHT_TIME - 0.05 && e < FLIGHT_TIME + 0.5 ? Math.sin(((e - FLIGHT_TIME + 0.05) / 0.55) * Math.PI) : 0;
+    if (net.current) { net.current.scale.set(1 - swish * 0.12, 1 + swish * 0.45, 1 - swish * 0.12); }
+    const clank = f && !f.made && f.land !== null && e !== null && e > FLIGHT_TIME && e < FLIGHT_TIME + 0.4 ? Math.sin((e - FLIGHT_TIME) * 60) * (1 - (e - FLIGHT_TIME) / 0.4) * 0.08 : 0;
+    if (rim.current) rim.current.rotation.z = clank;
   });
   return (
     <>
       <Box size={[6.5, 0.08, 0.08]} position={[0, 3.3, 0.06]} color="#555" />
-      <group ref={ref} position={[0, 0, 0]}>
+      <group ref={ref} position={[railX(distance), 0, 0]}>
         <Box size={[1.6, 1.0, 0.05]} position={[0, 2.9, 0.15]} color="#ffffff" />
         <Box size={[0.6, 0.45, 0.01]} position={[0, 2.75, 0.18]} color="#c8433b" />
-        <mesh position={[0, 2.5, 0.45]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.23, 0.02, 10, 32]} />
+        <Box size={[0.06, 0.05, 0.22]} position={[0, RIM_Y, 0.28]} color="#f08a3c" />
+        <mesh ref={rim} position={[0, RIM_Y, RIM_Z]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[RIM_R, 0.02, 10, 32]} />
           <meshStandardMaterial color="#f08a3c" />
         </mesh>
-        <mesh position={[0, 2.3, 0.45]}>
-          <cylinderGeometry args={[0.23, 0.15, 0.4, 16, 1, true]} />
-          <meshStandardMaterial color="#ffffff" wireframe />
-        </mesh>
+        <group ref={net} position={[0, RIM_Y, RIM_Z]}>
+          <mesh position={[0, -0.2, 0]}>
+            <cylinderGeometry args={[RIM_R, 0.15, 0.4, 16, 1, true]} />
+            <meshStandardMaterial color="#ffffff" wireframe />
+          </mesh>
+        </group>
       </group>
     </>
   );
 }
 
-/** Hold on the ball to charge power, move the mouse up/down to change the angle, let go to shoot. */
+/** Where a pointer ray crosses the hoop's plane (x along the rail, y up the wall). */
+function aimOnWall(ray: Ray, parent: Object3D | null) {
+  if (!parent) return null;
+  parent.updateWorldMatrix(true, false);
+  const local = ray.clone().applyMatrix4(new Matrix4().copy(parent.matrixWorld).invert());
+  const hit = local.intersectPlane(new Plane(new Vector3(0, 0, 1), -RIM_Z), new Vector3());
+  return hit ? { x: Math.max(-3, Math.min(3, hit.x)), y: Math.max(0.5, Math.min(3.8, hit.y)) } : null;
+}
+
+/**
+ * Click the ball to step up to the line (the camera moves behind it). Then drag from the ball
+ * to where you want it to go, the hoop, and let go. The hoop keeps sliding, so lead it a little.
+ */
 export function ShooterBall({ hoop, disabled }: { hoop: HoopState; disabled: boolean }) {
+  const view = useRef<Group>(null);
+  const ring = useRef<Mesh>(null);
+  const marker = useRef<Group>(null);
+  const drag = useRef<{ y: number; aim: { x: number; y: number } | null } | null>(null);
   const [hovered, setHovered] = useState(false);
-  useCursor(hovered && !disabled, 'grab');
-  const press = useRef<{ y: number; angle: number; startAngle: number } | null>(null);
-  const [aimAngle, setAimAngle] = useState<number | null>(null);
-  const hold = useHold({
-    label: 'Power',
-    ms: 1500,
-    pingPong: true,
-    onRelease: (v) => { if (!disabled) hoop.shoot({ power: Number((5 + v * 6).toFixed(1)), angle: press.current?.angle ?? hoop.angle }); press.current = null; setAimAngle(null); },
+  const ready = useStore(focusStore)?.id === FOCUS_ID;
+  useCursor(hovered && !disabled, ready ? 'grab' : 'pointer');
+  useFrame(({ clock }) => {
+    if (ring.current) {
+      const pulse = (Math.sin(clock.elapsedTime * 4) + 1) / 2;
+      ring.current.visible = !ready && !disabled;
+      ring.current.scale.setScalar(1 + pulse * 0.25);
+      (ring.current.material as MeshBasicMaterial).opacity = 0.3 + pulse * 0.5;
+    }
+    if (marker.current) {
+      const aim = drag.current?.aim;
+      marker.current.visible = !!aim;
+      if (aim) marker.current.position.set(aim.x, aim.y, RIM_Z + 0.03);
+    }
   });
+
+  function start() {
+    if (!view.current) return;
+    focusOn(FOCUS_ID, view.current, [5.2, 3.6], [0, 0.1, 1]);
+    sfx('bounce');
+  }
+
   return (
-    <group
-      position={[0.6, 1.35, 2.7]}
-      onPointerDown={(e) => { if (disabled) return; e.stopPropagation(); (e.target as unknown as { setPointerCapture: (id: number) => void }).setPointerCapture(e.pointerId); press.current = { y: e.nativeEvent.clientY, angle: hoop.angle, startAngle: hoop.angle }; setAimAngle(hoop.angle); hold.onPointerDown(e); }}
-      onPointerMove={(e) => { if (!press.current) return; e.stopPropagation(); press.current.angle = Math.max(35, Math.min(70, Math.round(press.current.startAngle - (e.nativeEvent.clientY - press.current.y) / 6))); setAimAngle(press.current.angle); }}
-      onPointerUp={(e) => hold.onPointerUp(e)}
-      onPointerOver={() => setHovered(true)}
-      onPointerOut={() => setHovered(false)}
-    >
-      <Basketball />
-      {!disabled && <AimGuide angle={aimAngle ?? hoop.angle} distance={hoop.distance} active={aimAngle !== null} />}
-      <Label text={`${aimAngle ?? hoop.angle}°`} position={[0, 0.4, 0.1]} size={0.1} color="#ffd34d" />
+    <>
+      <group ref={view} position={[0, 1.9, 0.3]} />
+      {/* A crosshair where you are pointing. */}
+      <group ref={marker} visible={false}>
+        <mesh><ringGeometry args={[0.13, 0.17, 32]} /><meshBasicMaterial color="#ffd34d" transparent opacity={0.9} toneMapped={false} depthWrite={false} /></mesh>
+        <mesh><circleGeometry args={[0.03, 12]} /><meshBasicMaterial color="#ffd34d" toneMapped={false} /></mesh>
+      </group>
+      {!hoop.busy && (
+        <group
+          position={ready ? SHOOTER : BALL_SPOT}
+          onClick={(e) => { if (ready || disabled) return; e.stopPropagation(); start(); }}
+          onPointerDown={(e) => {
+            if (!ready || disabled) return;
+            e.stopPropagation();
+            (e.target as unknown as { setPointerCapture: (id: number) => void }).setPointerCapture(e.pointerId);
+            drag.current = { y: e.nativeEvent.clientY, aim: null };
+          }}
+          onPointerMove={(e) => {
+            if (!drag.current) return;
+            const pulled = drag.current.y - e.nativeEvent.clientY;
+            drag.current.aim = pulled > 15 ? aimOnWall(e.ray, e.eventObject.parent) : null;
+          }}
+          onPointerUp={(e) => {
+            const d = drag.current;
+            drag.current = null;
+            if (!d) return;
+            e.stopPropagation();
+            const aim = d.aim ?? aimOnWall(e.ray, e.eventObject.parent);
+            if (!aim || d.y - e.nativeEvent.clientY < 15) return;
+            hoop.shoot({ aimX: aim.x, aimY: aim.y });
+          }}
+          onPointerOver={() => setHovered(true)}
+          onPointerOut={() => setHovered(false)}
+        >
+          <Basketball />
+          <mesh ref={ring}><torusGeometry args={[0.17, 0.012, 8, 40]} /><meshBasicMaterial color="#ffd34d" transparent opacity={0.6} toneMapped={false} depthWrite={false} /></mesh>
+        </group>
+      )}
+    </>
+  );
+}
+
+/** Flies the ball from the shooter to the hoop: through the net on a make, off the rim or board on a miss. */
+export function FlightBall({ hoop }: { hoop: HoopState }) {
+  const ref = useRef<Group>(null);
+  const impact = useRef<{ n: number; x: number; y: number; z: number } | null>(null);
+  useFrame((_, delta) => {
+    const f = hoop.flight;
+    const e = sinceShot(f);
+    if (!ref.current) return;
+    if (!f || e === null || e > 2.1) { ref.current.visible = false; return; }
+    ref.current.visible = true;
+    ref.current.rotation.x -= delta * 9;
+    const hx = railX(f.distance) + sway(performance.now());
+    const short = f.land === null || f.land < f.distance;
+    // Where the ball meets the hoop: dead center, the front rim, or the backboard.
+    const target = f.made
+      ? { x: hx, y: RIM_Y + 0.14, z: RIM_Z }
+      : f.wide && f.aimX !== null && f.land !== null
+        ? { x: f.aimX, y: RIM_Y + 0.35, z: Math.abs(f.aimX - hx) < 0.8 ? 0.3 : 0.15 }
+        : f.land === null
+        ? { x: hx * 0.7 + SHOOTER[0] * 0.3, y: 1.6, z: 1.3 }
+        : short
+          ? { x: hx, y: RIM_Y + 0.08, z: RIM_Z + RIM_R + 0.08 }
+          : { x: hx, y: RIM_Y + 0.42, z: 0.32 };
+    if (e <= FLIGHT_TIME) {
+      const u = e / FLIGHT_TIME;
+      const apex = f.land === null ? 0.8 : 1.5;
+      ref.current.position.set(
+        SHOOTER[0] + (target.x - SHOOTER[0]) * u,
+        SHOOTER[1] + (target.y - SHOOTER[1]) * u + apex * 4 * u * (1 - u),
+        SHOOTER[2] + (target.z - SHOOTER[2]) * u,
+      );
+      impact.current = { n: f.n, ...target };
+      return;
+    }
+    const hit = impact.current && impact.current.n === f.n ? impact.current : { n: f.n, ...target };
+    const after = e - FLIGHT_TIME;
+    if (f.made) {
+      // Through the hoop (riding along with it inside the net), then a drop to the floor.
+      if (after < 0.35) {
+        ref.current.position.set(hx, hit.y - (after / 0.35) * 0.55, RIM_Z);
+        impact.current = { ...hit, x: hx };
+      } else {
+        const fall = after - 0.35;
+        const y = Math.max(0.12, hit.y - 0.55 - 4.9 * fall * fall);
+        ref.current.position.set(hit.x, y, RIM_Z + fall * 0.5);
+      }
+      return;
+    }
+    // A miss bounces back out toward the shooter and drops.
+    const kick = hit.x >= 0 ? 0.35 : -0.35;
+    ref.current.position.set(hit.x + kick * after, Math.max(0.12, hit.y + (short ? 0.9 : 1.6) * after - 4.9 * after * after), hit.z + 1.3 * after);
+  });
+  return <group ref={ref} visible={false}><Basketball /></group>;
+}
+
+/** A brass key. */
+function KeyMesh() {
+  return (
+    <group rotation={[0, 0, Math.PI / 2]}>
+      <mesh position={[0, 0.12, 0]}><torusGeometry args={[0.06, 0.018, 10, 24]} /><meshStandardMaterial color="#e0b23a" metalness={0.85} roughness={0.25} emissive="#5a3d00" /></mesh>
+      <mesh position={[0, -0.04, 0]}><cylinderGeometry args={[0.014, 0.014, 0.22, 10]} /><meshStandardMaterial color="#e0b23a" metalness={0.85} roughness={0.25} emissive="#5a3d00" /></mesh>
+      {[-0.1, -0.06].map((y) => <Box key={y} size={[0.05, 0.022, 0.02]} position={[0.03, y, 0]} color="#e0b23a" metal={0.85} rough={0.25} />)}
     </group>
   );
 }
 
-/** Flies the ball from the shooter to the hoop (or past it) after each shot. */
-export function FlightBall({ hoop }: { hoop: HoopState }) {
+/** After the third basket a key drops out of the net and lands on the floor below. Click it to take it. */
+function KeyDrop({ x, droppedAt, onTake }: { x: number; droppedAt: number; onTake: () => void }) {
   const ref = useRef<Group>(null);
-  const t0 = useRef<{ n: number; time: number } | null>(null);
+  const glow = useRef<Mesh>(null);
   useFrame(({ clock }) => {
-    const f = hoop.flight;
     if (!ref.current) return;
-    if (!f) { ref.current.visible = false; return; }
-    if (!t0.current || t0.current.n !== f.n) t0.current = { n: f.n, time: clock.elapsedTime };
-    const t = Math.min((clock.elapsedTime - t0.current.time) / 1.1, 1);
-    const hx = (hoop.distance - 5.5) * 1.6;
-    const overshoot = f.made ? 0 : ((f.land ?? 0) - hoop.distance) * 0.4;
-    const x = 0.6 + (hx - 0.6) * t;
-    const z = 2.7 - (2.7 - 0.45 + overshoot) * t;
-    const y = 1.35 + (2.5 - 1.35) * t + Math.sin(t * Math.PI) * 1.2 - (f.made ? 0 : t * t * 0.4);
-    ref.current.visible = t < 1;
-    ref.current.position.set(x, f.made && t > 0.85 ? y - (t - 0.85) * 2 : y, z);
+    const e = (performance.now() - droppedAt) / 1000;
+    const fall = Math.max(0, e - 0.3);
+    const y = Math.max(0.06, 2.2 - 4.9 * fall * fall);
+    const landed = y <= 0.06;
+    const bounce = landed ? Math.abs(Math.sin((fall - 0.62) * 9)) * 0.12 * Math.exp(-(fall - 0.62) * 3) : 0;
+    ref.current.position.set(x, y + bounce, landed ? 0.75 : RIM_Z + Math.min(fall, 0.62) * 0.5);
+    ref.current.rotation.y = landed ? Math.sin(clock.elapsedTime * 1.5) * 0.3 : e * 8;
+    ref.current.rotation.x = landed ? -Math.PI / 2 + 0.25 : 0;
+    if (glow.current) {
+      glow.current.visible = landed;
+      glow.current.position.set(x, 0.015, 0.75);
+      glow.current.scale.setScalar(1 + (Math.sin(clock.elapsedTime * 4) + 1) * 0.15);
+    }
   });
-  return <group ref={ref}><Basketball /></group>;
+  return (
+    <>
+      <mesh ref={glow} rotation={[-Math.PI / 2, 0, 0]} visible={false}><ringGeometry args={[0.18, 0.24, 32]} /><meshBasicMaterial color="#ffd34d" transparent opacity={0.7} toneMapped={false} depthWrite={false} /></mesh>
+      <group ref={ref} position={[x, 2.2, RIM_Z]}>
+        <Interactive id="exit-key" position={[0, 0, 0]} onSelect={onTake} sound="metal"><KeyMesh /></Interactive>
+      </group>
+    </>
+  );
 }
 
-function Scene({ select, solved, distance, streak, hoop }: { select: (id: string) => void; solved: boolean; distance: number; streak: number; hoop: HoopState }) {
+function Scene({ select, solved, distance, streak, hoop, keyDrop, onTakeKey, onUseLock }: { select: (id: string) => void; solved: boolean; distance: number; streak: number; hoop: HoopState; keyDrop: { x: number; at: number } | null; onTakeKey: () => void; onUseLock: (item: string) => boolean }) {
   return (
     <>
       <RoomLights />
       <RoomShell palette={palette} />
       <Dressing theme="stadium" athleticEquipment cabinetDoorsOutward skip={['East', 'South.highL', 'South.sideL', 'North.highL', 'West.sideL', 'West.sideR']} />
-      <ExitDoor solved={solved} color="#c8433b" />
+      <ExitDoor solved={solved} color="#c8433b" lock={<Interactive id="exit-lock" position={[0, 0, 0]} onUse={onUseLock} sound="metal"><PadlockMesh /></Interactive>} />
       <OnWall dir="North">
         {Array.from({ length: STREAK }, (_, i) => (
           <mesh key={i} position={[-0.3 + i * 0.3, 3.25, 0.05]}><circleGeometry args={[0.1, 20]} /><meshBasicMaterial color={i < streak || solved ? '#3ad27a' : '#333'} toneMapped={false} /></mesh>
@@ -256,9 +432,10 @@ function Scene({ select, solved, distance, streak, hoop }: { select: (id: string
         <TeamPoster position={[-2.4, 2.2, 0.02]} team="Hoop Dreams" number="23" color="#c8433b" accent="#fff" />
       </OnWall>
       <OnWall dir="East">
-        <Interactive id="hoop" position={[0, 0, 0]} onSelect={select}><Hoop distance={distance} /></Interactive>
+        <Interactive id="hoop" position={[0, 0, 0]} onSelect={select}><Hoop distance={distance} hoop={hoop} /></Interactive>
         {Array.from({ length: 4 }, (_, i) => <Label key={i} text={`${4 + i} m`} position={[(4 + i - 5.5) * 1.6, 1.45, 0.05]} size={0.09} color="#c8433b" />)}
-        <ShooterBall hoop={hoop} disabled={solved} />
+        <ShooterBall hoop={hoop} disabled={solved || streak >= STREAK} />
+        {keyDrop && <KeyDrop x={keyDrop.x} droppedAt={keyDrop.at} onTake={onTakeKey} />}
         <FlightBall hoop={hoop} />
       </OnWall>
       <OnWall dir="South">
@@ -290,15 +467,33 @@ function Scene({ select, solved, distance, streak, hoop }: { select: (id: string
   );
 }
 
+const ITEMS = { 'exit-key': { id: 'exit-key', label: 'Door key', icon: '🗝️' } };
+
 export default function MovingHoop() {
-  const puzzle = usePuzzle(19, { par: [120, 300], coachIntro: 'Hold the ball to charge (watch the meter), move the mouse up or down to aim, and let go. Three in a row!' });
+  const puzzle = usePuzzle(19, { par: [120, 300], items: ITEMS, ownLock: true });
+  // Three in a row drops a key out of the net. Take it to the padlock on the exit door.
+  const [keyDrop, setKeyDrop] = useState<{ x: number; at: number } | null>(null);
+  const [won, setWon] = useState(false);
   const hoop = useHoop({
     distances: HOOP_DISTANCES,
     needed: STREAK,
     onMake: (n) => puzzle.say(`Swish! ${n} in a row. The hoop slides to a new spot.`),
     onMiss: (message) => puzzle.fail(message),
-    onWin: () => puzzle.solve(),
+    onWin: () => {
+      setWon(true);
+      puzzle.say('Three in a row!', 'success');
+      setKeyDrop({ x: railX(HOOP_DISTANCES[(STREAK - 1) % HOOP_DISTANCES.length]), at: performance.now() });
+      window.setTimeout(() => focusStore.set(null), 900);
+    },
   });
+  const takeKey = () => { setKeyDrop(null); puzzle.addItem('exit-key'); };
+  const openLock = (item: string) => {
+    if (item !== 'exit-key') return false;
+    puzzle.removeItem('exit-key');
+    puzzle.solve();
+    return true;
+  };
+  const streak = puzzle.solved || won ? STREAK : hoop.streak;
 
   return (
     <PuzzleRoom
@@ -308,8 +503,8 @@ export default function MovingHoop() {
       objective={objective}
       hints={hints}
       successText="Swish, swish, swish! Three in a row on a moving hoop."
-      scene={<Scene select={puzzle.select} solved={puzzle.solved} distance={hoop.distance} streak={puzzle.solved ? STREAK : hoop.streak} hoop={hoop} />}
-      hud={`Streak ${puzzle.solved ? STREAK : hoop.streak} / ${STREAK}`}
+      scene={<Scene select={puzzle.select} solved={puzzle.solved} distance={hoop.distance} streak={streak} hoop={hoop} keyDrop={keyDrop} onTakeKey={takeKey} onUseLock={openLock} />}
+      hud={`Streak ${streak} / ${STREAK}`}
       widgets={{ hoop: () => <HoopShot hoop={hoop} /> }}
     />
   );

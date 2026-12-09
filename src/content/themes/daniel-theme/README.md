@@ -68,7 +68,7 @@ Code layout:
     scratch cards, invisible ink, glow-in-the-dark paint, labels.
   - `game.tsx`: room state (inventory, combining, tools, lights, journal,
     coach, lockout, timer, stars, medals).
-  - `audio.ts`: synthesized sound effects and ambient music per room.
+  - `audio.ts`: synthesized sound effects and the shared soundtrack from `public/audio/main_theme_loop.mp3`.
   - `hud.tsx`, `examine.tsx`: inventory, tools, hold meter, coach bubble,
     timer, title card, 3D close-up viewer.
 - `props.tsx`: detailed props (lockers, bags, trophies, medals, calendars,
@@ -185,18 +185,20 @@ Code layout:
 | 99 | Corridor transition | ◐ title card + white fade |
 | 100 | Photo mode | ✅ completion dialog |
 
-## Door 21 · The House at the End (final door)
+## Door 21 · The Midnight Fair (final door)
 
-Route: `/doors/daniel-21`. It opens after door 20. One exit, six rooms. Code: `src/doors/team/door-21/` (`House.tsx` is the scene;
-`house-data.ts` holds all the answers).
+Route: `/doors/daniel-21`. It opens after door 20. A fair closed for the night: the midway plus three
+booths (balloons and milk bottles, duck pond, shooting gallery). Code: `src/doors/team/door-21/`
+(`Fair.tsx` is the scene and the puzzle logic, `fair-data.ts` holds every answer, `fair-props.tsx` the fair props).
 
-| Room | Theme | Puzzle | Needs | Gives |
-| --- | --- | --- | --- | --- |
-| Hall | — | Exit lock with five sockets; grandfather clock stuck at 8:25; dollhouse shows a ladder to the attic; ceiling hatch (look up) | Attic key, then all five pieces | The way out |
-| Nursery | Storybook | Put the four Humpty Dumpty cards in rhyme order: wall → fall → horses → broken | — | Sheet music, crown piece |
-| Music room | Music | Put the sheet on the stand and play its colours: Mi, Fa, Do, Sol, Sol, Si | Sheet music | UV torch, note piece |
-| Game room | Sports & games | UV ink: "Add the darts". Darts hit 19 + 7 + 11 = 37 → locker wheels 3, 7 | UV torch | Compass, ball piece |
-| Conservatory | Nature & adventure | Compass on the map shows map-north is to the **left**. From the monkey idol: 2 N, 3 E, 1 S → middle column, second row from the wall. Hold to dig | Compass | Attic key, leaf piece |
-| Attic | Mystery & spooky | Mirror (read backwards): "The trunk keeps the clock's time" → 8 2 5. UV numerals under the portraits give the exit order | Attic key (hatch), UV torch | Ghost piece, the final order |
+| Step | Where | What to do | You get |
+| --- | --- | --- | --- |
+| 1 | Midway (East wall) | Click the **popcorn cart 3 times** to shake it. A coin falls out | 🪙 Coin |
+| 2 | Balloon booth (East arch) | Put the coin in the **coin slot**; a cup of darts appears. The kid's drawing on the ticket booth (midway, North wall) shows three balloons: pop **red → yellow → blue**. **Aim with the mouse** (the sight sways), **hold to build power and let go**: about three-quarters power flies straight; too soft drops low, too hard flies high. A wrong colour brings the balloons back | 🔨 Mallet |
+| 3 | Midway (North wall) | Use the mallet on the **strongman** pad, then click the pad and **hammer the Space key as fast as you can** for 3 seconds (clicking the pad fast works too). Reach the top and the bell rings, and the light board shows **♥ ★ ☾** | 🎟️ Ticket 1, 🪝 hook |
+| 4 | Duck pond (South arch) | Click the pond to look from above. Use the hook on the pond to tie it to the **fishing rod**. Move the hook over the water and **click to drop it when a duck passes under it**; the symbol is on its belly. Catch **♥ → ★ → ☾** in that order (other ducks just go back; a right duck in the wrong order resets) | 🎟️ Ticket 2, 🍾 corks |
+| 5 | Shooting gallery (West arch) | Load the corks into the **cork gun**. **Aim with the sight and click to fire**: the cork takes a moment to arrive, so aim a little ahead of the moving target. Only the **gold stars** count; hitting a tin duck resets the streak. Three in a row | 🎟️ Ticket 3, ⚾ softball |
+| 6 | Balloon booth (East wall) | Put the softball on the **milk bottle stand**. **Aim at the pyramid, hold to build power and let go**. A firm throw low in the middle knocks them all down; a hit on one side only takes those bottles (and whatever stood on them), so throw again | 🎟️ Ticket 4 |
+| 7 | Midway (North wall) | Feed the **4 golden tickets** to the turnstile on the gate | The way out |
 
-Final order (portrait numerals I–V): ⚽ ball → 👑 crown → 👻 ghost → 🎵 note → 🍃 leaf. A wrong order returns all five pieces.
+**Decoys:** the prize, dart, duck and cork boxes, the side tables, the fortune machine and the lucky wheel all react, but they hold nothing.

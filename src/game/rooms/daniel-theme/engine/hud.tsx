@@ -31,7 +31,7 @@ export function InventoryBar({ game }: { game: Game }) {
               else game.hold(id);
             }}
           >
-            <span aria-hidden="true">{item?.icon ?? '❔'}</span>
+            <span aria-hidden="true" style={{ color: item?.iconColor }}>{item?.icon ?? '❔'}</span>
             <small>{item?.label ?? id}</small>
           </button>
         );
@@ -91,12 +91,12 @@ export function Timer({ par, stopped }: { par: [number, number]; stopped: boolea
     return () => window.clearInterval(id);
   }, [stopped]);
   const medal = seconds <= par[0] ? '🥇' : seconds <= par[1] ? '🥈' : '🥉';
-  return <div className={styles.timer} aria-label={`Time ${format(seconds)}`}><span aria-hidden="true">{medal}</span>{format(seconds)}</div>;
+  return <div data-hud-el="timer" className={styles.timer} aria-label={`Time ${format(seconds)}`}><span aria-hidden="true">{medal}</span>{format(seconds)}</div>;
 }
 
 export function TitleCard({ number, name }: { number: number; name: string }) {
   return (
-    <div className={styles.titleCard} aria-hidden="true">
+    <div data-hud-screen="title" className={styles.titleCard} aria-hidden="true">
       <small>DOOR {String(number).padStart(2, '0')}</small>
       <strong>{name}</strong>
     </div>

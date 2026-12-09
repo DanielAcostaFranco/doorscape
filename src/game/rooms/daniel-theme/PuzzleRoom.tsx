@@ -1,13 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { danielDoorId, danielDoors } from '@/content/themes/daniel-theme/doors';
-import { ACHIEVEMENTS, earnedAchievementIds, useDanielStats } from '@/state/danielStats';
-import { useCompletedDoorIds } from '@/state/useProgress';
-import { finalDoor } from '@/doors/team/door-21/house-data';
-import type { AmbientTheme } from './engine/audio';
+import { ACHIEVEMENTS, earnedAchievementIds } from '@/state/danielStats';
+import { progressDoorId, rememberDoor } from '@/state/progressStore';
+import { useProgress } from '@/state/useProgress';
+import { finalDoor } from '@/doors/team/door-21/fair-data';
 import { ExamineOverlay, type Examinable } from './engine/examine';
 import { NoteOverlay, type NotePaper } from './engine/note';
 import { artStyle, type ArtStyle } from './engine/store';
@@ -22,11 +22,9 @@ export const THEME_HREF = '/';
 /** Locks are skipped while developing so every door can be opened directly. */
 export const LOCKS_ENABLED = process.env.NODE_ENV !== 'development';
 
-const THEME_BY_DOOR: AmbientTheme[] = ['locker', 'arcade', 'library', 'arcade', 'gym', 'lounge', 'locker', 'arcade', 'stadium', 'lounge', 'stadium', 'casino', 'stadium', 'lounge', 'gym', 'library', 'locker', 'library', 'stadium', 'arena'];
-
 /** Compatibility wrapper: a room's runtime state with sensible defaults. */
 export function usePuzzle(doorNumber: number, options: Partial<GameOptions> = {}) {
-  return useGame({ doorNumber, theme: THEME_BY_DOOR[doorNumber - 1] ?? 'locker', ...options });
+  return useGame({ doorNumber, ...options });
 }
 
 export type Puzzle = Game;
@@ -63,13 +61,20 @@ export function PuzzleRoom({ puzzle: game, walls, objects, hints, successText, s
   const { door, selectedId, solved, hintsShown, hintSecondsRemaining, revealHint, showComplete, setShowComplete, select, close, result } = game;
   // After door 20 comes the final door, 21 (the house).
   const next = door.number === danielDoors.length ? finalDoor : danielDoors[door.number];
-  const completed = useCompletedDoorIds();
-  const stats = useDanielStats();
+  const { completedDoorIds: completed, results: stats } = useProgress();
   const hydrated = useSyncExternalStore(noop, () => true, () => false);
   const dialogAction = useRef<HTMLButtonElement>(null);
   const router = useRouter();
+  const { doorId: routeId } = useParams<{ doorId: string }>();
   const [before] = useState(earnedAchievementIds);
   const [noteId, setNoteId] = useState<string | null>(null);
+  const progressId = progressDoorId(door.id);
+  const savedResult = stats[progressId];
+  const locked = LOCKS_ENABLED && !!door.prerequisiteDoorId && !completed.includes(progressDoorId(door.prerequisiteDoorId));
+
+  useEffect(() => {
+    if (hydrated && !locked) rememberDoor(routeId ?? door.id);
+  }, [hydrated, locked, routeId, door.id]);
 
   useEffect(() => {
     artStyle.set(art);
@@ -93,7 +98,6 @@ export function PuzzleRoom({ puzzle: game, walls, objects, hints, successText, s
   if (!hydrated) return <main className={ui.blank} />;
 
   const number = String(door.number).padStart(2, '0');
-  const locked = LOCKS_ENABLED && door.prerequisiteDoorId && !completed.includes(door.prerequisiteDoorId);
   if (locked) {
     return (
       <main className={ui.lockedScreen}>
@@ -127,7 +131,7 @@ export function PuzzleRoom({ puzzle: game, walls, objects, hints, successText, s
 
   const menuContent = (
     <div className={ui.menuBody}>
-      {completed.includes(door.id) && <p className={ui.success}>You already cleared this door{stats[door.id] ? ` (${'★'.repeat(stats[door.id].stars)} · best ${formatTime(stats[door.id].bestSeconds)})` : ''}.</p>}
+      {completed.includes(progressId) && <p className={ui.success}>You already cleared this door{savedResult ? ` (${'★'.repeat(savedResult.stars)} · best ${formatTime(savedResult.bestSeconds)})` : ''}.</p>}
       <div className={ui.hints}>
         {hints.slice(0, hintsShown).map((hint, i) => <p key={hint}><b>Hint {i + 1}.</b> {hint}</p>)}
         {hintsShown < hints.length && !solved && (
@@ -159,9 +163,9 @@ export function PuzzleRoom({ puzzle: game, walls, objects, hints, successText, s
   }
 
   const overlay = showComplete && result ? (
-    <div className={ui.backdrop}>
-      <div role="dialog" aria-modal="true" aria-labelledby="complete-title" className={ui.dialog}>
-        <p className={ui.label}>Door {number} complete</p>
+    <div data-hud-menu="backdrop" className={ui.backdrop}>
+      <div role="dialog" aria-modal="true" aria-labelledby="complete-title" data-hud-menu="panel" className={ui.dialog}>
+        <p data-hud-menu="eyebrow" className={ui.label}>Door {number} complete</p>
         <h2 id="complete-title">{door.name}: cleared!</h2>
         <p className={ui.stars} aria-label={`${result.stars} of 3 stars`}>{'★'.repeat(result.stars)}<span>{'★'.repeat(3 - result.stars)}</span></p>
         <p>{successText}</p>
@@ -172,11 +176,11 @@ export function PuzzleRoom({ puzzle: game, walls, objects, hints, successText, s
         {next && <p className={ui.quiet}>Next up: Door {String(next.number).padStart(2, '0')} · {next.name}</p>}
         <div className={ui.actions}>
           {next
-            ? <button ref={dialogAction} type="button" className={ui.primary} onClick={goNext}>Next door →</button>
-            : <Link className={ui.primary} href={THEME_HREF}>Back to the doors</Link>}
-          {next && <Link className={ui.secondary} href={THEME_HREF}>Menu</Link>}
-          <button type="button" className={ui.secondary} onClick={savePhoto}>📷 Save photo</button>
-          <button type="button" className={ui.secondary} onClick={() => setShowComplete(false)}>Stay in the room</button>
+            ? <button ref={dialogAction} type="button" data-hud-menu="primary" className={ui.primary} onClick={goNext}>Next door →</button>
+            : <Link data-hud-menu="primary" className={ui.primary} href="/ending">🏆 The finale</Link>}
+          {next && <Link data-hud-menu="secondary" className={ui.secondary} href={THEME_HREF}>Menu</Link>}
+          <button type="button" data-hud-menu="secondary" className={ui.secondary} onClick={savePhoto}>📷 Save photo</button>
+          <button type="button" data-hud-menu="secondary" className={ui.secondary} onClick={() => setShowComplete(false)}>Stay in the room</button>
         </div>
       </div>
     </div>

@@ -16,6 +16,9 @@ export function diveFor(kick: number): Side {
   return mirror[PATTERN[(REPORT.length + kick) % PATTERN.length]];
 }
 
+/** The keeper's next five dives, already converted to the shooter's viewpoint. */
+export const KEEPER_NEXT: Side[] = Array.from({ length: KICKS }, (_, kick) => diveFor(kick));
+
 export const walls: RoomWall[] = [
   { id: 'north', direction: 'North', name: 'The exit', description: 'Five lights above the door, one for each goal.' },
   { id: 'east', direction: 'East', name: 'The goal', description: 'A full-size goal and a very confident goalkeeper.' },
@@ -25,14 +28,14 @@ export const walls: RoomWall[] = [
 
 export const objects: RoomObject[] = [
   { id: 'spot', wallId: 'east', label: 'Penalty spot', title: 'Penalty shootout', text: 'Score five in a row. The keeper resets if he saves one.' },
-  { id: 'report', wallId: 'west', label: 'Scouting report', title: 'Scouting report', text: 'Keeper dives, last match: L C R R L C R R L. Note: written from the keeper\'s point of view (his left, his right). "He never breaks his pattern."' },
+  { id: 'report', wallId: 'west', label: 'Scouting report', title: 'Scouting report', text: 'From your view, the keeper\'s next five moves are Center, Left, Left, Right, Center. Shoot the opposite side each time.' },
   { id: 'keeper', wallId: 'east', label: 'Goalkeeper', title: 'The goalkeeper', text: '"Nobody beats me five times in a row," he says, bouncing on his toes.' },
 ];
 
 export const objective = 'Score five penalties in a row to open the exit.';
 
 export const hints = [
-  'Read the scouting report on the west wall. The keeper repeats a pattern.',
-  'The pattern is L C R R, and the report stops after an L, so his next dives are C, R, R, L, C.',
-  'His left is your right, so from your side he dives Center, Left, Left, Right, Center. Shooting Right, Center, Center, Left, Left beats him.',
+  'Read the scouting report: it lists the keeper\'s next five moves from your view.',
+  'The keeper moves Center, Left, Left, Right, Center.',
+  'Shoot the opposite side each time.',
 ];

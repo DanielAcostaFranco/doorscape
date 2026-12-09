@@ -1,13 +1,17 @@
 .room {
   position: fixed;
   inset: 0;
+  width: 100vw;
+  height: 100vh;
+  min-height: 100vh;
   overflow: hidden;
   background: #0b1018;
   color: #f3ede3;
   font-family: Arial, Helvetica, sans-serif;
 }
 .room button:focus-visible, .room a:focus-visible { outline: 3px solid #ffc48f; outline-offset: 3px; }
-.canvas { position: absolute; inset: 0; }
+.canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.canvas :global(canvas) { display: block !important; width: 100% !important; height: 100% !important; }
 
 .menuButton { position: absolute; top: 14px; left: 14px; z-index: 3; width: 42px; height: 42px; border-radius: 8px; border: 1px solid #ffffff33; background: #0d1520b3; color: #f3ede3; font-size: 20px; line-height: 1; backdrop-filter: blur(4px); }
 .menuButton:hover { border-color: #f08a3c; color: #ffc48f; }
@@ -32,7 +36,7 @@
 .menuActions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
 .primary { padding: 10px 18px; border-radius: 6px; border: none; background: #f08a3c; color: #141c28; font-weight: 700; font-size: 14px; }
 .primary:hover { background: #ffa25c; }
-.secondary { padding: 10px 16px; border-radius: 6px; border: 1px solid #ffffff2a; color: #f3ede3; font-size: 14px; }
+.secondary { background: none; font-family: inherit; cursor: pointer; padding: 10px 16px; border-radius: 6px; border: 1px solid #ffffff2a; color: #f3ede3; font-size: 14px; }
 .secondary:hover { border-color: #f08a3c; }
 
 @media (max-width: 700px) {
@@ -56,9 +60,13 @@
 .journal b { color: #f3ede3; margin-right: 4px; }
 .settings { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; color: #c3ccd8; }
 .settings input { accent-color: #f08a3c; margin-right: 4px; }
+.volume { margin-top: 14px; }
+.stylePicker { display: flex; align-items: center; gap: 8px; }
+.stylePicker select { padding: 4px 8px; border-radius: 6px; border: 1px solid #ffffff33; background: #0d1520; color: #f3ede3; font: inherit; }
 .controls { margin: 12px 0 0; font-size: 11px; color: #8592a5; }
 .whiteout { position: fixed; inset: 0; z-index: 30; background: #fff8e6; animation: whiteIn 1.2s ease-in forwards; pointer-events: none; }
 @keyframes whiteIn { from { opacity: 0; } to { opacity: 1; } }
-@media (max-width: 700px) { .lookDown { bottom: 150px; } }
+/* Phones: tuck "look down" into the corner so it never covers the middle of a wall. */
+@media (max-width: 700px), (max-height: 500px) { .lookDown { bottom: 14px; left: auto; right: 14px; transform: none; } }
 .backButton { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 4; padding: 9px 18px; border-radius: 999px; border: 1px solid #ffffff44; background: #0d1520dd; color: #f3ede3; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 6px 20px #0008; }
 .backButton:hover { background: #1b2738; }

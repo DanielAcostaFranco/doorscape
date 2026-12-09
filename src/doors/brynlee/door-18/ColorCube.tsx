@@ -46,8 +46,9 @@ function Block({ value, index, onTurn }: { value: number; index: number; onTurn:
   const ref = useRef<Group>(null);
   const spins = useRef({ value, angle: (value * Math.PI) / 2 });
   const drag = useRef<number | null>(null);
+  const didDrag = useRef(false);
   const [hovered, setHovered] = useState(false);
-  useCursor(hovered, 'ew-resize');
+  useCursor(hovered, 'pointer');
   useFrame((_, delta) => {
     if (!ref.current) return;
     if (value !== spins.current.value) {
@@ -61,13 +62,14 @@ function Block({ value, index, onTurn }: { value: number; index: number; onTurn:
     <group
       ref={ref}
       position={[-1.2 + index * 0.8, 0, 0]}
-      onPointerDown={(e) => { e.stopPropagation(); (e.target as unknown as { setPointerCapture: (id: number) => void }).setPointerCapture(e.pointerId); drag.current = e.nativeEvent.clientX; }}
+      onPointerDown={(e) => { e.stopPropagation(); (e.target as unknown as { setPointerCapture: (id: number) => void }).setPointerCapture(e.pointerId); drag.current = e.nativeEvent.clientX; didDrag.current = false; }}
       onPointerMove={(e) => {
         if (drag.current === null) return;
         const dx = e.nativeEvent.clientX - drag.current;
-        if (Math.abs(dx) > 45) { onTurn(index, dx > 0 ? 1 : -1); drag.current = e.nativeEvent.clientX; }
+        if (Math.abs(dx) > 45) { onTurn(index, dx > 0 ? 1 : -1); drag.current = e.nativeEvent.clientX; didDrag.current = true; }
       }}
       onPointerUp={() => { drag.current = null; }}
+      onClick={() => { if (!didDrag.current) onTurn(index, 1); }}
       onPointerOver={() => setHovered(true)}
       onPointerOut={() => setHovered(false)}
     >
@@ -144,7 +146,7 @@ function Scene({ solved, state, onTurn, paintingMoved, movePainting }: { solved:
 }
 
 export default function ColorCube() {
-  const puzzle = usePuzzle(18, { par: [180, 420], coachIntro: 'Four linked blocks. Drag them left or right to turn them. The target picture is hidden somewhere above the door.' });
+  const puzzle = usePuzzle(18, { par: [180, 420], coachIntro: 'Four linked blocks. Click a block to turn it one step, or drag it left or right. The target picture is hidden somewhere above the door.' });
   const [state, setState] = useState(START);
   const [turns, setTurns] = useState(0);
   const [paintingMoved, setPaintingMoved] = useState(false);
@@ -158,7 +160,7 @@ export default function ColorCube() {
     if (next.every((v, k) => v === TARGET[k])) puzzle.solve();
   }
 
-  const objects = [...baseObjects.map((o) => (o.id === 'blocks' ? { ...o, text: 'Drag a block left or right to turn it. Turning one block forward turns its neighbours back.' } : o.id === 'mosaic' ? { ...o, text: paintingMoved ? o.text : 'A painting hangs over something next to the door. Drag the painting aside.' } : o))];
+  const objects = [...baseObjects.map((o) => (o.id === 'blocks' ? { ...o, text: 'Click a block to turn it one step, or drag it left or right. Turning one block forward turns its neighbours back.' } : o.id === 'mosaic' ? { ...o, text: paintingMoved ? o.text : 'A painting hangs over something next to the door. Drag the painting aside.' } : o))];
 
   return (
     <PuzzleRoom
