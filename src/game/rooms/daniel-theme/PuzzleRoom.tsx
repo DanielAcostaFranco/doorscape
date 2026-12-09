@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { danielDoorId, danielDoors } from '@/content/themes/daniel-theme/doors';
+import { danielDoorId, danielDoors, doorHref, doorIdFromSlug } from '@/content/themes/daniel-theme/doors';
 import { ACHIEVEMENTS, earnedAchievementIds } from '@/state/danielStats';
 import { progressDoorId, rememberDoor } from '@/state/progressStore';
 import { useProgress } from '@/state/useProgress';
@@ -73,7 +73,7 @@ export function PuzzleRoom({ puzzle: game, walls, objects, hints, successText, s
   const locked = LOCKS_ENABLED && !!door.prerequisiteDoorId && !completed.includes(progressDoorId(door.prerequisiteDoorId));
 
   useEffect(() => {
-    if (hydrated && !locked) rememberDoor(routeId ?? door.id);
+    if (hydrated && !locked) rememberDoor(routeId ? doorIdFromSlug(routeId) : door.id);
   }, [hydrated, locked, routeId, door.id]);
 
   useEffect(() => {
@@ -105,7 +105,7 @@ export function PuzzleRoom({ puzzle: game, walls, objects, hints, successText, s
           <p className={ui.label}>Door {number} is locked</p>
           <h2>Finish the previous door first.</h2>
           <div className={ui.actions}>
-            <Link className={ui.primary} href={`/doors/${door.prerequisiteDoorId}`}>Go to the previous door</Link>
+            <Link className={ui.primary} href={doorHref(door.prerequisiteDoorId ?? door.id)}>Go to the previous door</Link>
             <Link className={ui.secondary} href={THEME_HREF}>Back to the menu</Link>
           </div>
         </div>
@@ -150,7 +150,7 @@ export function PuzzleRoom({ puzzle: game, walls, objects, hints, successText, s
   function goNext() {
     if (!next) return;
     game.setExiting(true);
-    window.setTimeout(() => router.push(`/doors/${danielDoorId(next.number)}`), 1300);
+    window.setTimeout(() => router.push(doorHref(danielDoorId(next.number))), 1300);
   }
 
   function savePhoto() {

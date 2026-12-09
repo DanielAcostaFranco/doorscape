@@ -47,7 +47,7 @@ Global rules:
 
 ## Status
 
-All 20 rooms are playable at `/doors/daniel-01` … `/doors/daniel-20`.
+All 20 rooms are playable at `/doors/1` … `/doors/20`.
 While running `pnpm dev`, door locks are skipped so any door can be opened
 directly. Production builds enforce the order.
 
@@ -187,7 +187,7 @@ Code layout:
 
 ## Door 21 · The Midnight Fair (final door)
 
-Route: `/doors/daniel-21`. It opens after door 20. A fair closed for the night: the midway plus three
+Route: `/doors/21`. It opens after door 20. A fair closed for the night: the midway plus three
 booths (balloons and milk bottles, duck pond, shooting gallery). Code: `src/doors/team/door-21/`
 (`Fair.tsx` is the scene and the puzzle logic, `fair-data.ts` holds every answer, `fair-props.tsx` the fair props).
 
