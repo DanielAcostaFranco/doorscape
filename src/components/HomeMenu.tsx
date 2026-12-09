@@ -1,12 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState, type MouseEvent } from 'react';
 import { getContinueDoor } from '@/state/progressStore';
 import { useProgress } from '@/state/useProgress';
+import { useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
+import { danielDoors } from '@/content/themes/daniel-theme/doors';
+import { finalDoor } from '@/doors/team/door-21/fair-data';
+import { useCompletedDoorIds } from '@/state/useProgress';
 import { sfx } from '@/game/rooms/daniel-theme/engine/audio';
 import { IntroSplash } from './IntroSplash';
 import { fadeToBlack, followLink } from './SceneFade';
+import { hasPlayedBefore } from './Tutorial';
+
+const DOOR_ORDER = [...danielDoors, finalDoor];
+const noSubscribe = () => () => {};
 import { SettingsMenu } from './SettingsMenu';
 import { ThrowableBalls } from './ThrowableBalls';
 
@@ -22,8 +29,6 @@ const DOOR_INSIDE = (
 );
 
 export function HomeMenu() {
-  const scene = useRef<HTMLDivElement>(null);
-  const [entering, setEntering] = useState(false);
   const progress = useProgress();
   const next = getContinueDoor(progress, process.env.NODE_ENV === 'development');
   const hasProgress = progress.completedDoorIds.length > 0 || progress.lastDoorId !== null;
@@ -31,6 +36,16 @@ export function HomeMenu() {
   const href = next ? `/doors/${next.id}` : '/explore';
   const action = next ? (hasProgress ? 'Continue' : 'Play') : 'Review progress';
   const actionLabel = next ? `${action} Door ${number} · ${next.name}` : action;
+  const scene = useRef<HTMLDivElement>(null);
+  const [entering, setEntering] = useState(false);
+  const completed = useCompletedDoorIds();
+  const played = useSyncExternalStore(noSubscribe, hasPlayedBefore, () => false);
+  const nextDoor = DOOR_ORDER.find((door) => !completed.includes(door.id));
+  const play = !played
+    ? { label: 'NEW GAME', door: DOOR_ORDER[0] }
+    : nextDoor ? { label: 'CONTINUE', door: nextDoor } : { label: 'PLAY AGAIN', door: DOOR_ORDER[0] };
+  const playHref = `/doors/${play.door.id}`;
+  const playName = `Door ${String(play.door.number).padStart(2, '0')}: ${play.door.name}`;
 
   /** Swing the clicked door open, push the camera through it, fade to black, then go. */
   function enterDoor(event: MouseEvent<HTMLAnchorElement>) {
@@ -85,10 +100,17 @@ export function HomeMenu() {
             <span className="choice-label">EXPLORE</span>
           </div>
           <div className="door-choice door-choice-active">
-            <Link className="menu-door menu-door-play" href={href} aria-label={actionLabel} data-no-fade onClick={enterDoor}>
-              <span className="exit-sign">EXIT</span>{DOOR_INSIDE}
+<<<<<<< HEAD
+            <Link className="menu-door menu-door-play" href={href} aria-label={actionLabel}>
+              <span className="exit-sign">EXIT</span><span className="door-panel" aria-hidden="true" /><span className="door-handle" aria-hidden="true" />
             </Link>
             <span className="choice-label">{action.toUpperCase()}</span>
+=======
+            <Link className="menu-door menu-door-play" href={playHref} aria-label={`${play.label === 'CONTINUE' ? 'Continue' : play.label === 'NEW GAME' ? 'New game' : 'Play again'}: ${playName}`} data-no-fade onClick={enterDoor}>
+              <span className="exit-sign">EXIT</span>{DOOR_INSIDE}
+            </Link>
+            <span className="choice-label">{play.label}</span>
+>>>>>>> 4012ba26707981dc9e507042caa9c620db0e34d6
           </div>
           <div className="door-choice">
             <Link className="menu-door menu-door-side menu-door-about" href="/about" aria-label="About DoorScape" data-no-fade onClick={enterDoor}><span className="exit-sign">EXIT</span>{DOOR_INSIDE}</Link>
@@ -100,7 +122,11 @@ export function HomeMenu() {
 
       <div className="home-menu-footer" id="about">
         <div><p className="eyebrow">A team-built adventure</p><p className="footer-copy">Solve puzzles, collect stars, and unlock the next room.</p></div>
+<<<<<<< HEAD
         <Link className="menu-button" href={href}>{next ? `${hasProgress ? 'Continue with' : 'Start with'} Door ${number}` : action} <span aria-hidden="true">→</span></Link>
+=======
+        <Link className="menu-button" href={playHref}>{play.label === 'CONTINUE' ? `Continue: ${playName}` : 'Start with Door 01'} <span aria-hidden="true">→</span></Link>
+>>>>>>> 4012ba26707981dc9e507042caa9c620db0e34d6
       </div>
     </section>
   );
