@@ -288,6 +288,16 @@ export default function MorgueTimeline() {
   const [rejected, setRejected] = useState(false);
   const lensTaken = puzzle.inventory.includes('magnifying-lens');
   const report = { ...paper('Voss’s autopsy report', autopsyInk, 'Coroner Elias Voss'), kind: 'newspaper' as const };
+  const reviewedEvidence = evidenceIds.filter((id) => puzzle.journal.some(({ title }) => title === evidence[id].label));
+
+  function getNextStep() {
+    if (!drawerOpen) return 'Start at the east wall. Look for Voss’s note and the specimen drawer below the jars.';
+    if (!lockerOpen) return 'Use the brass key on the evidence locker beside the specimen drawer. Select the key in your inventory if you put it down.';
+    if (!lensTaken) return 'The locker is open. Take the coroner’s lens from the instrument tray beside the south examination table.';
+    if (!reportRevealed) return 'Hold the coroner’s lens and select the report inside the open east locker.';
+    if (reviewedEvidence.length < evidenceIds.length) return `Inspect the three clipboards on the west board for their times and tag numbers (${reviewedEvidence.length} of ${evidenceIds.length} read).`;
+    return 'Use Voss’s time correction to order the evidence. Enter the tag digits at the north keypad, earliest first.';
+  }
 
   function intercept(id: string) {
     if (id === 'specimen-cabinet' && !drawerOpen) {
@@ -353,6 +363,7 @@ export default function MorgueTimeline() {
         walls={walls}
         objects={objects.filter(({ id }) => (id !== 'autopsy-page' || lockerOpen) && (id !== 'magnifying-lens' || !lensTaken) && (id !== 'evidence-case' || !lockerOpen))}
         objective={objective}
+        nextStep={getNextStep()}
         hints={hints}
         successText="The final digit releases the bolt. In the exit window you see the gurney standing empty. Behind you, the sheet rises as if someone just drew breath."
         intercept={intercept}
@@ -385,7 +396,15 @@ export default function MorgueTimeline() {
           'autopsy-page': () => <p>Faint marks run across the report. Hold the coroner’s lens and select the page to read them.</p>,
           'exit-lock': () => reportRevealed ? (
             <div className={styles.keypad}>
-              <p>Enter the three evidence tags, earliest first.</p>
+              <p>Use Voss’s report to correct the Torn Ledger timestamp only. Enter the three tag digits in time order, earliest first.</p>
+              {reviewedEvidence.length > 0 && (
+                <details>
+                  <summary>Review recorded tags and stamped times ({reviewedEvidence.length} of {evidenceIds.length})</summary>
+                  <ul className={ui.orderList}>
+                    {reviewedEvidence.map((id) => <li key={id}><span>{evidence[id].label}</span> {stampTime(caseFile, id)} · Tag {evidence[id].tag}</li>)}
+                  </ul>
+                </details>
+              )}
               <output className={styles.display} aria-label="Entered code">{code.padEnd(3, '–').split('').join(' ')}</output>
               <div className={styles.keys} role="group" aria-label="Number keys">
                 {digits.slice(0, 9).map((digit) => <button key={digit} type="button" onClick={() => pressDigit(digit)} disabled={code.length === 3}>{digit}</button>)}
@@ -394,9 +413,9 @@ export default function MorgueTimeline() {
                 <button type="button" onClick={() => setCode((current) => current.slice(0, -1))} aria-label="Delete last digit">⌫</button>
               </div>
               <button className={ui.primary} type="button" onClick={submit} disabled={code.length !== 3}>Release seal</button>
-              {rejected && <p role="status">Sequence rejected. Check the ledger’s corrected time.</p>}
+              {rejected && <p role="status">Sequence rejected. Check where the corrected Torn Ledger time falls. Times before midnight come first.</p>}
             </div>
-          ) : <p>The sequence is sealed. Recover and read Voss’s autopsy report first.</p>,
+          ) : <p>The keypad needs Voss’s report. Open the brass locker on the east wall and read the report with the coroner’s lens.</p>,
         }}
       />
       {readingReport && <NoteOverlay note={report} onClose={() => setReadingReport(false)} />}

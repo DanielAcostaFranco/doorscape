@@ -17,7 +17,7 @@ import type { Draw } from '@/game/rooms/daniel-theme/canvasTexture';
 import ui from '@/game/rooms/daniel-theme/ui.module.css';
 import {
   door, drawerId, hints, keepsakeId, keepsakeIds, keepsakes, legacyDoor, makeSeance, matchesSeance,
-  objective, objects, photoId, spirits, stationId, stations, walls, type Keepsake,
+  objective, objects, photoId, spirits, stationId, stations, symbols, walls, type Keepsake, type Symbol as ZodiacSign,
 } from './room';
 
 const palette: Palette = {
@@ -30,6 +30,8 @@ const wood = '#4b2e3a';
 const linen = '#e8d8bd';
 const par: [number, number] = [150, 360];
 const noteIds = new Set(['lenora', 'desk-notes', 'phonograph', ...spirits.map(photoId)]);
+// Fast Refresh can preserve the randomized round. Remount it when the guests’ signs change.
+const guestSignsKey = spirits.map(({ name, symbol }) => `${name}:${symbol}`).join('|');
 
 type Inspect = (id: string) => void;
 
@@ -141,7 +143,33 @@ function KeepsakeModel({ item }: { item: Keepsake }) {
   }
 }
 
-function drawPortrait(back: string, coat: string, hair: string, style: number): Draw {
+const zodiacGlyphs: Record<ZodiacSign, string> = {
+  Leo: 'M10 15a4 4 0 1 0-8 0 4 4 0 0 0 8 0c0-4-3-5-3-8a5 5 0 0 1 10 0c0 4-4 7-4 11 0 3 3 5 6 3l2-2',
+  Cancer: 'M8 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6m0 0c5-3 10-2 13 1M16 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6m0 0c-5 3-10 2-13-1',
+  Gemini: 'M4 3q8 4 16 0M4 21q8-4 16 0M9 5v14m6-14v14',
+  Virgo: 'M3 5c2 0 3 2 3 4v9m0-9c0-4 5-4 5 0v9m0-9c0-4 5-4 5 0v7c0 3 2 5 5 5m-5-8c0-4 6-5 6 0 0 4-4 7-8 8',
+};
+
+function stampZodiacSeal(ctx: CanvasRenderingContext2D, sign: ZodiacSign) {
+  ctx.save();
+  ctx.translate(68, 95);
+  ctx.beginPath();
+  ctx.arc(12, 12, 14, 0, Math.PI * 2);
+  ctx.fillStyle = '#dfc69a';
+  ctx.fill();
+  ctx.strokeStyle = '#61423c';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.lineWidth = 1.8;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.stroke(new Path2D(zodiacGlyphs[sign]));
+  ctx.restore();
+}
+
+type PortraitStyle = 'swept' | 'cropped' | 'pinned' | 'silvered';
+
+function drawPortrait(back: string, coat: string, hair: string, style: PortraitStyle, sign?: ZodiacSign): Draw {
   return (ctx, width, height) => {
     ctx.save();
     ctx.scale(width / 100, height / 130);
@@ -154,14 +182,36 @@ function drawPortrait(back: string, coat: string, hair: string, style: number): 
       ctx.fill();
     };
     ellipse(50, 116, 40, 37, coat);
-    ellipse(50, 53, 22, 28, hair);
+    ellipse(50, 53, 22, style === 'cropped' ? 22 : 28, hair);
     ellipse(51, 61, 15, 22, '#c6a183');
-    ellipse(45, 53, 12, 11, hair);
-    if (style % 2) ellipse(57, 29, 11, 10, hair);
-    ellipse(47, 61, 1.8, 1.1, '#3b2928');
-    ellipse(57, 61, 1.8, 1.1, '#3b2928');
+    if (style === 'swept') {
+      ellipse(42, 49, 12, 10, hair);
+      ellipse(35, 65, 5, 17, hair);
+    } else if (style === 'cropped') {
+      ellipse(50, 44, 16, 6, hair);
+      ellipse(52, 70, 7, 2, hair);
+    } else if (style === 'pinned') {
+      ellipse(56, 29, 10, 10, hair);
+      ellipse(47, 47, 12, 7, hair);
+    } else {
+      ellipse(37, 55, 5, 12, '#afa49b');
+      ellipse(64, 55, 5, 12, '#afa49b');
+      ellipse(52, 77, 9, 6, '#afa49b');
+    }
+    const gazeX = style === 'swept' ? 2 : 0;
+    const gazeY = style === 'pinned' ? 63 : 61;
+    ellipse(47 + gazeX, gazeY, 1.8, 1.1, '#3b2928');
+    ellipse(57 + gazeX, gazeY, 1.8, 1.1, '#3b2928');
     ellipse(53, 73, 3.8, 1.1, '#8b544c');
     ellipse(51, 91, 4.4, 5.6, '#d7b97a');
+    if (sign) {
+      const tint = ctx.createRadialGradient(49, 57, 29, 49, 57, 81);
+      tint.addColorStop(0, '#c5a07018');
+      tint.addColorStop(1, '#281b20bc');
+      ctx.fillStyle = tint;
+      ctx.fillRect(0, 0, 100, 130);
+      stampZodiacSeal(ctx, sign);
+    }
     ctx.strokeStyle = '#d9bb8b88';
     ctx.lineWidth = 2;
     ctx.strokeRect(3, 3, 94, 124);
@@ -169,13 +219,17 @@ function drawPortrait(back: string, coat: string, hair: string, style: number): 
   };
 }
 
-const portraits = [
-  drawPortrait('#665451', '#644149', '#312633', 0),
-  drawPortrait('#65535e', '#403440', '#62463d', 1),
-  drawPortrait('#56616a', '#595268', '#372f3c', 1),
-  drawPortrait('#6d6255', '#463a36', '#594135', 0),
-];
-const lenoraPortrait = drawPortrait('#564250', '#593b53', '#332731', 1);
+const portraitPalettes = {
+  Ada: ['#665451', '#644149', '#312633', 'swept'],
+  Hugo: ['#65535e', '#403440', '#62463d', 'cropped'],
+  Iris: ['#56616a', '#595268', '#372f3c', 'pinned'],
+  Silas: ['#6d6255', '#463a36', '#594135', 'silvered'],
+} as const;
+const portraits = spirits.map(({ name, symbol }) => {
+  const [back, coat, hair, style] = portraitPalettes[name];
+  return drawPortrait(back, coat, hair, style, symbol);
+});
+const lenoraPortrait = drawPortrait('#564250', '#593b53', '#332731', 'pinned');
 
 function drawMirror(top: string, bottom: string, reflection: string): Draw {
   return (ctx, width, height) => {
@@ -282,6 +336,7 @@ function Drawers({ inspect, opened, collected }: {
 function SouthTable({ inspect, slots }: { inspect: Inspect; slots: readonly (Keepsake | null)[] }) {
   return (
     <OnWall dir="South">
+      <Sign lines={['LENORA VALE · THE FINAL SITTING']} position={[0, 2.93, 0.09]} width={2.64} height={0.24} bg={wood} fg={linen} font="Georgia" basic />
       {spirits.map((guest, index) => (
         <Target key={guest.name} id={photoId(guest)} position={[(index - 1.5) * 0.68, 2.28, 0.12]} inspect={inspect}>
           <Portrait draw={portraits[index]} caption={`${guest.name} · ${guest.symbol}`} />
@@ -349,7 +404,7 @@ function WritingDesk({ inspect }: { inspect: Inspect }) {
       </Framed>
       <Table position={[-0.45, 0, 0.71]} size={[1.71, 0.82]} height={0.84} color={wood} />
       <Target id="desk-notes" position={[-0.44, 0.93, 0.92]} inspect={inspect}>
-        <Sign lines={['FOLLOW MY JOURNAL', 'I NEVER WROTE ONE']} position={[0, 0, 0]} width={0.62} height={0.38} bg={linen} fg="#4a3043" rotation={[-1.36, 0, 0.08]} font="Georgia" basic />
+        <Sign lines={['FOLLOW MY JOURNAL', '— LENORA']} position={[0, 0, 0]} width={0.62} height={0.38} bg={linen} fg="#4a3043" rotation={[-1.36, 0, 0.08]} font="Georgia" basic />
       </Target>
       <Candlestick position={[-1.06, 0.875, 0.62]} height={0.32} />
       <group position={[0.83, 0, 1.03]}>
@@ -379,6 +434,19 @@ function SeanceRoom({ metadata }: { metadata: DanielDoor }) {
   const [slots, setSlots] = useState<(Keepsake | null)[]>(() => stations.map(() => null));
   const [failed, setFailed] = useState(false);
   const puzzle = usePuzzle(door.number, { door: metadata, items: keepsakes, par });
+  const callingOrder = seance.guestOrder.map((guest, index) => `${stations[index]} ${guest.name}`).join(' · ');
+  const reflectionsBySign = [...seance.reflections].sort((a, b) => symbols.indexOf(a.symbol) - symbols.indexOf(b.symbol));
+  const photosRead = spirits.filter((guest) => puzzle.journal.some(({ title }) => title === guest.name)).length;
+  const filled = slots.filter(Boolean).length;
+
+  function getNextStep() {
+    if (!puzzle.journal.some(({ title }) => title === 'Lenora’s calling order')) return 'Read Lenora’s séance journal on the east table for the order of the four guests.';
+    if (collected.length < keepsakeIds.length) return `Open the east cabinet drawers and select the keepsakes inside (${collected.length} of ${keepsakeIds.length} collected).`;
+    if (!mirrorSeen) return 'Inspect the black mirror above the east table. It lists a keepsake beside each zodiac sign.';
+    if (photosRead < spirits.length) return `Read the zodiac signs on the guest photographs by the south séance table (${photosRead} of ${spirits.length} read).`;
+    if (filled < stations.length) return `For each stand’s guest, find their zodiac sign in the mirror and place the listed keepsake (${filled} of ${stations.length} filled).`;
+    return 'Ring the witness bell in the middle of the south table to test the arrangement.';
+  }
 
   function place(index: number, item: Keepsake) {
     if (puzzle.solved || slots[index] || !puzzle.inventory.includes(item)) return;
@@ -425,7 +493,11 @@ function SeanceRoom({ metadata }: { metadata: DanielDoor }) {
       return true;
     }
 
-    if (id === 'mirror') setMirrorSeen(true);
+    if (id === 'journal') puzzle.note('Lenora’s calling order', callingOrder);
+    if (id === 'mirror') {
+      setMirrorSeen(true);
+      puzzle.note('Zodiac signs in the black mirror', reflectionsBySign.map(({ item, symbol }) => `${symbol} appears on the ${keepsakes[item].label.toLowerCase()}.`).join(' '));
+    }
     const stand = stations.findIndex((_, index) => stationId(index) === id);
     const held = keepsakeIds.find((item) => item === puzzle.inHand);
     if (stand !== -1 && !slots[stand] && held && !puzzle.solved) {
@@ -440,10 +512,15 @@ function SeanceRoom({ metadata }: { metadata: DanielDoor }) {
   ));
   const notes: Record<string, NotePaper> = Object.fromEntries(objects.filter(({ id }) => noteIds.has(id)).map(({ id, title, text }) => {
     const guest = spirits.find((spirit) => photoId(spirit) === id);
-    return [id, { headline: title, text: guest ? `Photograph mark: ${guest.symbol}.\n\n${text}` : text, color: linen }];
+    return [id, {
+      headline: title,
+      text: guest ? `Zodiac seal: ${guest.symbol}.\n\n${text}` : text,
+      signature: guest || id === 'desk-notes' ? 'Lenora Vale' : undefined,
+      color: linen,
+    }];
   }));
   const mirrorLines = mirrorSeen
-    ? seance.reflections.map(({ item, symbol }) => `${keepsakes[item].label} · ${symbol}`)
+    ? reflectionsBySign.map(({ item, symbol }) => `${symbol}: ${keepsakes[item].label}`)
     : ['THE BLACK MIRROR', 'Look closer'];
 
   const widgets = {
@@ -453,18 +530,24 @@ function SeanceRoom({ metadata }: { metadata: DanielDoor }) {
         <ol className={ui.orderList}>
           {seance.guestOrder.map((guest, index) => <li key={guest.name}><b>{stations[index]}</b><span>{guest.name}</span></li>)}
         </ol>
-        <p>Match the mark on each guest’s photograph to the mark on a keepsake in the mirror. Set the keepsakes on the numbered stands, then ring the witness bell.</p>
+        <p>Each number names the guest for that stand. Read their zodiac sign on the south-wall photograph, then find the keepsake listed beside that sign in the mirror.</p>
       </>
     ),
     mirror: () => (
-      <dl className={ui.orderList} aria-label="Mirror reflections">
-        {seance.reflections.map(({ item, symbol }) => <div className={ui.row} key={item}><dt>{keepsakes[item].label}</dt><dd>{symbol}</dd></div>)}
-      </dl>
+      <>
+        <p>Find the zodiac sign from a guest’s photograph. Use the keepsake listed beside that sign.</p>
+        <ul className={ui.orderList} aria-label="Zodiac signs and their keepsakes">
+          {reflectionsBySign.map(({ item, symbol }) => (
+            <li key={symbol}><span><strong>{symbol}</strong></span> {keepsakes[item].label}</li>
+          ))}
+        </ul>
+        <p>You can review the zodiac signs and calling order in the room menu’s Journal.</p>
+      </>
     ),
-    seal: () => <p>{slots.filter(Boolean).length} of 4 stands filled. The witness bell at the séance table tests the seal.</p>,
+    seal: () => <p>{filled} of {stations.length} stands filled. Ring the witness bell at the south séance table to test the seal.</p>,
     'witness-bell': () => (
       <>
-        <p role="status">{failed ? 'The seal held. Lift the keepsakes and try a different order.' : 'Ring once all four stands are filled.'}</p>
+        <p role="status">{failed ? 'The seal held. Recheck each stand’s guest in Lenora’s journal, then match their zodiac sign to a keepsake in the mirror. Select a stand to lift its keepsake.' : `Ring once all ${stations.length} stands are filled (${filled} placed).`}</p>
         <button type="button" className={ui.primary} disabled={slots.includes(null)} onClick={submit}>Ring witness bell</button>
       </>
     ),
@@ -492,6 +575,7 @@ function SeanceRoom({ metadata }: { metadata: DanielDoor }) {
       walls={walls}
       objects={availableObjects}
       objective={objective}
+      nextStep={getNextStep()}
       hints={hints}
       par={par}
       successText="The last echo leaves the glass. The brass seal falls quiet, and the door opens onto an empty hall."
@@ -534,7 +618,7 @@ function SeanceRoom({ metadata }: { metadata: DanielDoor }) {
             <Table position={[-0.85, 0, 0.5]} size={[1.2, 0.72]} height={0.84} color={wood} />
             <Target id="journal" position={[-0.87, 0.99, 0.68]} inspect={puzzle.select}>
               <Box size={[0.64, 0.39, 0.058]} position={[0, 0, 0]} color="#694353" rotation={[-0.78, 0, 0]} radius={0.016} />
-              <Sign lines={['FINAL SITTING', 'LENORA VALE']} position={[0, 0.028, 0.028]} width={0.55} height={0.31} bg={linen} fg="#4a3043" font="Georgia" rotation={[-0.78, 0, 0]} basic />
+              <Sign lines={['JOURNAL', 'LENORA VALE']} position={[0, 0.028, 0.028]} width={0.55} height={0.31} bg={linen} fg="#4a3043" font="Georgia" rotation={[-0.78, 0, 0]} basic />
             </Target>
             <Drawers inspect={puzzle.select} opened={opened} collected={collected} />
             <Crate position={[1.92, 0, 0.45]} size={0.58} color="#664855" />
@@ -548,9 +632,9 @@ function SeanceRoom({ metadata }: { metadata: DanielDoor }) {
 }
 
 export function LegacySeance() {
-  return <SeanceRoom metadata={legacyDoor} />;
+  return <SeanceRoom key={guestSignsKey} metadata={legacyDoor} />;
 }
 
 export default function LastSeance() {
-  return <SeanceRoom metadata={door} />;
+  return <SeanceRoom key={guestSignsKey} metadata={door} />;
 }

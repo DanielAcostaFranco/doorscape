@@ -20,6 +20,10 @@ const evidenceOrder = [
   { id: 'forgery', label: 'Forged statement' },
 ];
 const clockNumbers = ['I', 'II', 'III'];
+const evidenceByWall = [
+  { wall: 'east', location: 'east study', objects: 'coat and telephone' },
+  { wall: 'south', location: 'south wall', objects: 'window and diary' },
+] as const;
 
 function useManorPasses() {
   const [passes, setPasses] = useState<Partial<Record<EvidenceWall, 'first' | 'return'>>>({});
@@ -63,6 +67,20 @@ function ManorRoom({ metadata }: { metadata: typeof door }) {
   const passes = useManorPasses();
   const ready = logged.length === evidence.length && drawerOpen;
 
+  function getNextStep() {
+    for (const { wall, location, objects: labels } of evidenceByWall) {
+      if (evidence.filter((item) => item.wall === wall).every((item) => logged.includes(item.id))) continue;
+      if (!passes[wall]) return `Visit the ${location} and inspect the ${labels}.`;
+      if (passes[wall] === 'first') return `After checking the ${labels}, face a different wall, then return to the ${location}.`;
+      return `Inspect the changed ${labels} at the ${location} (${logged.length} of ${evidence.length} memories verified).`;
+    }
+    if (!keyTaken) return 'Return to the changed coat in the east study and select Take drawer key.';
+    if (!drawerOpen) return 'Open the evidence drawer in the east study with the brass key. Read the household call signs inside.';
+    if (!witnessAccepted) return 'Match the signed diary entry to the call-sign list, then confirm that person’s portrait on the west wall.';
+    if (!timelineAccepted) return 'At the north clock seal, arrange the four verified events by time. The west notebook has the evidence.';
+    return 'Set clocks I–III to the first three events’ times, then release the north seal.';
+  }
+
   function recordObservation(id: string) {
     const item = evidence.find((entry) => entry.id === id);
     if (item && passes[item.wall] === 'return') {
@@ -105,7 +123,7 @@ function ManorRoom({ metadata }: { metadata: typeof door }) {
       setSealFeedback('');
       sfx('unlock');
     } else {
-      setSealFeedback('The clocks stopped. Check the recovered dates and put the PM entries before the AM entries.');
+      setSealFeedback('The clocks stopped. Compare the verified event times. The 11 PM entries come before the 12 AM entries.');
       sfx('fail');
     }
   }
@@ -148,13 +166,13 @@ function ManorRoom({ metadata }: { metadata: typeof door }) {
             {item.id === 'coat' && keyTaken && <p>The brass key has been collected.</p>}
           </>
         ) : (
-          <><p>{item.before}</p><p>A first impression. Turn away and return to check it against the next pass.</p></>
+          <><p>{item.before}</p><p>First impression. Face a different wall, return, and select this object again to verify what changed.</p></>
         )}
       </>
     )])),
     drawer: () => drawerOpen ? drawerRecords : (
       <>
-        <p>The evidence drawer has a brass lock. Eleanor’s key receipt belongs with the detective’s coat.</p>
+        <p>The evidence drawer has a brass lock. The key is in the coat after the study changes. Inspect the changed coat and select Take drawer key.</p>
         {puzzle.inventory.includes(brassKey.id) && (
           <button type="button" className={ui.primary} onClick={() => openDrawer(brassKey.id)}>Use brass key</button>
         )}
@@ -166,10 +184,11 @@ function ManorRoom({ metadata }: { metadata: typeof door }) {
         <p>Eleanor Blackwood was killed here during the storm. Each time I turn away, the room changes. First impressions go in pencil. Keep the evidence verified on a second pass.</p>
         {evidence.map((item) => (
           <details key={item.id}>
-            <summary>{item.event}{logged.includes(item.id) ? ` · ${timeLabel(manorCase.times[item.id])}` : ''}</summary>
+            <summary>{item.event} · {logged.includes(item.id) ? timeLabel(manorCase.times[item.id]) : `Check the ${item.wall} wall`}</summary>
             {passes[item.wall]
               ? <p>First pass — {logged.includes(item.id) ? <s>{item.before}</s> : item.before}</p>
               : <p>Visit the {item.wall} wall to record the first pass.</p>}
+            {passes[item.wall] && !logged.includes(item.id) && <p>Leave that wall and return. Select {item.label.toLowerCase()} to verify it.</p>}
             {logged.includes(item.id) && (
               <p>Verified — {item.after}{item.id === 'diary' && ` Signed ${manorCase.witness.callSign}.`}</p>
             )}
@@ -177,7 +196,7 @@ function ManorRoom({ metadata }: { metadata: typeof door }) {
         ))}
         {drawerOpen && <details><summary>Evidence drawer records</summary>{drawerRecords}</details>}
         {witnessAccepted && <p role="status">{manorCase.witness.name} left the diary entry. The gallery passage is visible now. Reconstruct the four reliable events at the north seal.</p>}
-        {ready && !witnessAccepted && <p>Match the diary’s signature to the call-sign list. Then name the witness using their portrait.</p>}
+        {ready && !witnessAccepted && <p>Open Witness entry to read its signature, then check Evidence drawer records for that call sign. Confirm the matching portrait on this wall.</p>}
       </>
     ),
     passage: () => witnessAccepted ? (
@@ -190,7 +209,7 @@ function ManorRoom({ metadata }: { metadata: typeof door }) {
     ...Object.fromEntries(witnesses.map((witness) => [portraitId(witness.id), () => (
       <>
         <p><strong>{witness.name}</strong> · {witness.role}</p>
-        {!ready && <p>Log the four changed memories and open Eleanor’s evidence drawer to verify the diary’s signature.</p>}
+        {!ready && <p>{logged.length} of {evidence.length} changed memories verified. Check the notebook here for missing evidence, and open the east study drawer for the call-sign list.</p>}
         {ready && !witnessAccepted && (
           <button type="button" className={ui.primary} onClick={() => nameWitness(witness.id)}>Confirm as last witness</button>
         )}
@@ -204,6 +223,12 @@ function ManorRoom({ metadata }: { metadata: typeof door }) {
       if (!witnessAccepted) return <p>The seal will respond after you name the last witness in the portrait gallery.</p>;
       return (
         <>
+          <details>
+            <summary>Review the four verified event times</summary>
+            <ul className={ui.orderList}>
+              {evidence.map((item) => <li key={item.id}><span>{item.event}</span> {timeLabel(manorCase.times[item.id])}</li>)}
+            </ul>
+          </details>
           {timelineAccepted ? (
             <>
               <p>The witness entry stays on paper. Set clocks I–III to the times of the first three events.</p>
@@ -230,7 +255,7 @@ function ManorRoom({ metadata }: { metadata: typeof door }) {
             </>
           ) : (
             <>
-              <p>Arrange the four verified events from earliest to latest. Midnight starts the AM readings.</p>
+              <p>Use the arrows to put the four verified events in time order, earliest at the top. The 11 PM entries come before the 12 AM entries.</p>
               <OrderList items={initialOrder} button="Confirm timeline" onSubmit={submitTimeline} />
             </>
           )}
@@ -246,6 +271,7 @@ function ManorRoom({ metadata }: { metadata: typeof door }) {
       walls={walls}
       objects={objects}
       objective={objective}
+      nextStep={getNextStep()}
       hints={hints}
       par={par}
       successText={`${manorCase.witness.name}’s account is back on the record. The clocks tick past the final hour and the manor door opens.`}

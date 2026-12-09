@@ -7,9 +7,6 @@ import { danielDoorId, danielDoors } from '@/content/themes/daniel-theme/doors';
 import { ACHIEVEMENTS, earnedAchievementIds } from '@/state/danielStats';
 import { progressDoorId, rememberDoor } from '@/state/progressStore';
 import { useProgress } from '@/state/useProgress';
-import { finalDoor } from '@/doors/team/door-21/house-data';
-import { ACHIEVEMENTS, earnedAchievementIds, useDanielStats } from '@/state/danielStats';
-import { useCompletedDoorIds } from '@/state/useProgress';
 import { finalDoor } from '@/doors/team/door-21/fair-data';
 import { ExamineOverlay, type Examinable } from './engine/examine';
 import { NoteOverlay, type NotePaper } from './engine/note';
@@ -37,6 +34,8 @@ interface PuzzleRoomProps {
   walls: RoomWall[];
   objects: RoomObject[];
   objective: string;
+  /** Optional hint for the current step, shown only on request in the room menu. */
+  nextStep?: string;
   hints: string[];
   successText: string;
   scene: ReactNode;
@@ -60,7 +59,7 @@ function formatTime(s: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-export function PuzzleRoom({ puzzle: game, walls, objects, hints, successText, scene, widgets = {}, examine = {}, notes = {}, art = 'storybook', intercept, par = [120, 300], dust }: PuzzleRoomProps) {
+export function PuzzleRoom({ puzzle: game, walls, objects, objective, nextStep, hints, successText, scene, widgets = {}, examine = {}, notes = {}, art = 'storybook', intercept, par = [120, 300], dust }: PuzzleRoomProps) {
   const { door, selectedId, solved, hintsShown, setHintsShown, showComplete, setShowComplete, select, close, result } = game;
   // After door 20 comes the final door, 21 (the house).
   const next = door.number === danielDoors.length ? finalDoor : danielDoors[door.number];
@@ -71,6 +70,7 @@ export function PuzzleRoom({ puzzle: game, walls, objects, hints, successText, s
   const { doorId: routeId } = useParams<{ doorId: string }>();
   const [before] = useState(earnedAchievementIds);
   const [noteId, setNoteId] = useState<string | null>(null);
+  const [revealedStepHints, setRevealedStepHints] = useState<string[]>([]);
   const progressId = progressDoorId(door.id);
   const savedResult = stats[progressId];
   const locked = LOCKS_ENABLED && !!door.prerequisiteDoorId && !completed.includes(progressDoorId(door.prerequisiteDoorId));
@@ -134,13 +134,29 @@ export function PuzzleRoom({ puzzle: game, walls, objects, hints, successText, s
 
   const menuContent = (
     <div className={ui.menuBody}>
+      {nextStep && <p>{objective}</p>}
       {completed.includes(progressId) && <p className={ui.success}>You already cleared this door{savedResult ? ` (${'★'.repeat(savedResult.stars)} · best ${formatTime(savedResult.bestSeconds)})` : ''}.</p>}
       <div className={ui.hints}>
-        {hints.slice(0, hintsShown).map((hint, i) => <p key={hint}><b>Hint {i + 1}.</b> {hint}</p>)}
-        {hintsShown < hints.length && !solved && (
-          <button type="button" onClick={() => { setHintsShown((n) => n + 1); }}>
-            {hintsShown === 0 ? 'Need a hint?' : 'Another hint'} ({hints.length - hintsShown} left)
-          </button>
+        {nextStep ? (
+          !solved && (
+            revealedStepHints.includes(nextStep) ? (
+              <p role="status"><b>Hint.</b> {nextStep}</p>
+            ) : (
+              <button type="button" onClick={() => {
+                setRevealedStepHints((previous) => [...previous, nextStep]);
+                setHintsShown((n) => n + 1);
+              }}>Show next-step hint</button>
+            )
+          )
+        ) : (
+          <>
+            {hints.slice(0, hintsShown).map((hint, i) => <p key={hint}><b>Hint {i + 1}.</b> {hint}</p>)}
+            {hintsShown < hints.length && !solved && (
+              <button type="button" onClick={() => { setHintsShown((n) => n + 1); }}>
+                {hintsShown === 0 ? 'Need a hint?' : 'Another hint'} ({hints.length - hintsShown} left)
+              </button>
+            )}
+          </>
         )}
       </div>
     </div>
