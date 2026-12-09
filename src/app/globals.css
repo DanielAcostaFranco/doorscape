@@ -202,6 +202,25 @@ body:has(.room) { overflow: hidden; }
   .menu-door, .menu-door-side, .menu-door-play { min-height: min(19rem, 42svh); border-width: .45rem; }
   .menu-door-play { min-height: min(21rem, 46svh); }
   .choice-label { min-width: 100%; padding: .4rem .2rem; font-size: .78rem; }
+  /* Triangle: the main door on top, Explore and About side by side below it.
+     Doors keep a real door's shape (4:7); the main one is bigger and stands on a step. */
+  .door-selection { --hero-h: min(16.5rem, 30svh); --side-h: min(13rem, 23svh); grid-template-columns: auto auto; justify-content: center; grid-template-areas: "play play" "explore about"; column-gap: clamp(1.4rem, 9vw, 2.6rem); row-gap: 1rem; left: 50%; right: auto; width: calc(100% - 2rem); transform: translateX(-50%); }
+  .door-choice:first-child { grid-area: explore; }
+  .door-choice:last-child { grid-area: about; }
+  .door-choice-active { grid-area: play; position: relative; gap: 1.15rem; }
+  .menu-door, .menu-door-side, .menu-door-play { min-height: 0; width: auto; aspect-ratio: 4 / 7; }
+  .menu-door, .menu-door-side { height: var(--side-h); }
+  .menu-door-play { height: var(--hero-h); border-width: .55rem; }
+  .menu-door .door-handle { width: 40%; }
+  /* The step the main door stands on. */
+  .door-choice-active .menu-door { z-index: 1; }
+  .door-choice-active::before { content: ''; position: absolute; z-index: 0; top: calc(var(--hero-h) - .1rem); left: 50%; width: calc(var(--hero-h) * 4 / 7 + 2.4rem); height: .6rem; transform: translateX(-50%); border-radius: .2rem; background: linear-gradient(#c98a55, #a5683b); box-shadow: 0 .3rem 0 rgba(21, 29, 34, .35); }
+  .choice-label { min-width: 0; width: calc(var(--side-h) * 4 / 7 + .6rem); }
+  .door-choice-active .choice-label { width: calc(var(--hero-h) * 4 / 7 + .6rem); }
+  /* Short phones: smaller doors so the top one stays clear of the scoreboard. */
+  @media (max-height: 700px) {
+    .door-selection { --hero-h: 25svh; --side-h: 22svh; bottom: 11%; row-gap: .7rem; }
+  }
   .menu-arrows { bottom: 40%; }
 }
 
