@@ -48,7 +48,7 @@ Each member owns 4 doors: they test them, present them and report bugs on them. 
 | 17 | Jersey Numbers | Andrew | **Alex #11 forward · Blake #3 keeper · Casey #23 defender · Drew #8 midfielder**. |
 | 18 | The Color Cube | Brynlee | Drag the painting aside. Turn block 1 **×2**, block 3 **×3**, block 4 **×2** (forward) to match **★ ● ■ ▲** above the door. |
 | 19 | Moving Hoop | Jenna | At **55°**, use power **7.5, 8.7, 8.2** on the sliders, or hold the ball and release at the right point on the meter. Three baskets in a row. |
-| 20 | The Grand Arena | Daniel | Four steps:<br>1. **Memory:** use the whistle on Simon, then repeat 6 steps.<br>2. **Glory:** enter **4-7-1-9**.<br>3. **Light:** plug in the laser, then set the mirrors **/ / \\**.<br>4. **Final shot:** **55° / 8.5**. |
+| 20 | The Grand Arena | Daniel | Four locks, in any order:<br>1. **Memory:** hold the whistle (from Door 09 or the bench) and tap Simon, then repeat the 6 flashes.<br>2. **Glory:** enter **4-7-1-9**.<br>3. **Light:** drag the plug into the socket, then flip the first three mirrors the beam hits so they read **/ / \\**.<br>4. **Final shot:** drag from the ball to the rim, a little ahead of the sliding hoop. |
 
 ## Door 21 · The Midnight Fair (everyone)
 
