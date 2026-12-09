@@ -58,7 +58,7 @@ export const objects: RoomObject[] = [
   { id: 'panel', wallId: 'west', label: 'Glory panel', title: 'Glory', text: '"Enter our titles in the order of the very first lineup you ever saw in this arena. The shape that was not in it goes last."' },
   { id: 'banners', wallId: 'west', label: 'Banners', title: 'Championship banners', text: 'Left to right: ● 1 title, ■ 9 titles, ▲ 4 titles, ★ 7 titles.' },
   { id: 'laser', wallId: 'west', label: 'Laser rig', title: 'Light', text: 'Plug the laser in (drag the plug to the socket), then click mirrors to flip them until the beam hits the sensor.' },
-  { id: 'hoop', wallId: 'south', label: 'Hoop', title: 'Final shot', text: 'One basket from 6 metres. Hold the ball to charge, move up/down to aim, let go.' },
+  { id: 'hoop', wallId: 'south', label: 'Hoop', title: 'Final shot', text: 'One basket from 6 metres, on a swaying hoop.' },
   { id: 'sheet', wallId: 'south', label: 'Cheat sheet', title: "Coach's cheat sheet", text: 'At 55°: 4 m → 7.2, 5 m → 7.8, 6 m → 8.5, 7 m → 9.0.' },
 ];
 
@@ -67,5 +67,5 @@ export const objective = 'Open all four locks on the Grand Exit: Memory, Glory, 
 export const hints = [
   'Each wall is a lock. Memory needs the referee whistle (from Door 09, or on the bench) used on the Simon wall.',
   'Glory: the very first lineup was on the whiteboard in Door 01: triangle, star, circle. Square goes last → 4 7 1 9. Light: plug in the laser, then flip the mirrors.',
-  'Light: the beam must go right, up, right, then down to the sensor (first mirror "/", second "/", third "\\"). Final shot: 55° and power 8.5.',
+  'Light: the beam must go right, up, right, then down to the sensor (first mirror "/", second "/", third "\\"). Final shot: drag from the ball to the rim and lead the sliding hoop a little.',
 ];

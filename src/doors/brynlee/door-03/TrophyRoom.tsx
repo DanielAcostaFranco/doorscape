@@ -5,7 +5,7 @@ import { Dressing } from '@/game/rooms/daniel-theme/dressing';
 import { hints, objective, objects, shelf, SLOTS, solution, walls, type Trophy as TrophyData } from '@/doors/brynlee/door-03/room';
 import { Draggable, DropZone, Interactive, Label } from '@/game/rooms/daniel-theme/engine/interact';
 import { Box, ExitDoor, Framed, OnWall, RoomLights, RoomShell, Sign, type Palette } from '@/game/rooms/daniel-theme/kit';
-import { Medal, Newspaper, Pennant, Plant, Rug, Shelf, Trophy } from '@/game/rooms/daniel-theme/props';
+import { Medal, Newspaper, Pennant, Plant, Rug, Shelf, TrashCan, Trophy } from '@/game/rooms/daniel-theme/props';
 import { PuzzleRoom, usePuzzle } from '@/game/rooms/daniel-theme/PuzzleRoom';
 import ui from '@/game/rooms/daniel-theme/ui.module.css';
 
@@ -14,9 +14,10 @@ const palette: Palette = { wall: '#e8dcc4', line: '#d6c8ab', band: '#5a1f2b', st
 const SHELF_X = (i: number) => -2.55 + i * 0.85;
 const SLOT_X = (i: number) => -1.6 + i * 0.8;
 const STEP_H = (i: number) => 0.2 + i * 0.12;
+const PODIUM_Z = 0.35;
 
-function TrophyOf({ t }: { t: TrophyData }) {
-  return <Trophy position={[0, 0, 0]} style={t.id} metal={t.champion ? '#d4af37' : '#c0c6cf'} plaque={`${t.champion ? 'CHAMPIONS' : 'RUNNER-UP'} ${t.year}`} scale={1.15} />;
+function TrophyOf({ t, scale = 1.3 }: { t: TrophyData; scale?: number }) {
+  return <Trophy position={[0, 0, 0]} style={t.id} metal={t.champion ? '#d4af37' : '#c0c6cf'} plaque={`${t.champion ? 'CHAMPIONS' : 'RUNNER-UP'} ${t.year}`} scale={scale} />;
 }
 
 function Scene({ solved, slots, place }: { solved: boolean; slots: (string | null)[]; place: (trophy: string, zone: string) => boolean }) {
@@ -24,7 +25,7 @@ function Scene({ solved, slots, place }: { solved: boolean; slots: (string | nul
     <>
       <RoomLights color="#fff4dc" />
       <RoomShell palette={palette} floorDecor={<Rug position={[0, 0, 0]} size={[3, 2]} color="#5a1f2b" />} />
-      <Dressing theme="library" skip={['South.sideL', 'North.sideL', 'West.highL', 'West.highR', 'South.highR', 'East.highL', 'East.highR']} />
+      <Dressing theme="library" skip={['West', 'South.sideL', 'North.sideL', 'South.highR', 'East.highL', 'East.highR']} hideTrash={['dress-East-floorL', 'dress-North-floorR']} coatRackShirtColor="#2f8f57" />
       <ExitDoor solved={solved} color="#6b3a2a" frame="#3b2318" />
       <OnWall dir="North">
         <Framed position={[2.4, 1.9, 0.03]} width={1.6} height={0.55}><Sign lines={['Honor our history', 'and the door will open']} position={[0, 0, 0]} width={1.6} height={0.55} bg="#5a1f2b" fg="#f3e3b5" font="Georgia" /></Framed>
@@ -36,14 +37,14 @@ function Scene({ solved, slots, place }: { solved: boolean; slots: (string | nul
         {[-2.4, -1.2, 0, 1.2, 2.4].map((x, i) => <Medal key={x} position={[x, 3.0, 0.08]} color={['#d4af37', '#c0c6cf', '#cd7f32', '#d4af37', '#c0c6cf'][i]} ribbon={['#2d63c8', '#c8433b', '#2f8f57', '#5a1f2b', '#14365c'][i]} label={String(i + 1)} />)}
         {shelf.map((t, i) => {
           const slot = slots.indexOf(t.id);
-          const position: [number, number, number] = slot >= 0 ? [SLOT_X(slot), STEP_H(slot), 1.05] : [SHELF_X(i), 1.58, 0.17];
+          const position: [number, number, number] = slot >= 0 ? [SLOT_X(slot), STEP_H(slot), PODIUM_Z] : [SHELF_X(i), 1.58, 0.17];
           return (
             <Draggable key={t.id} id={t.id} position={position} onDrop={(zone) => place(t.id, zone)} sound="metal" disabled={solved}>
               <TrophyOf t={t} />
             </Draggable>
           );
         })}
-        <Interactive id="podium" position={[0, 0, 1.05]}>
+        <Interactive id="podium" position={[0, 0, PODIUM_Z]}>
           {Array.from({ length: SLOTS }, (_, i) => (
             <group key={i} position={[SLOT_X(i), 0, 0]}>
               <Box size={[0.72, STEP_H(i), 0.6]} position={[0, STEP_H(i) / 2, 0]} color="#5a1f2b" surface="fabric" radius={0.02} />
@@ -53,11 +54,12 @@ function Scene({ solved, slots, place }: { solved: boolean; slots: (string | nul
           ))}
         </Interactive>
         {Array.from({ length: SLOTS }, (_, i) => (
-          <DropZone key={i} id={`slot-${i}`} position={[SLOT_X(i), STEP_H(i) + 0.3, 1.05]} radius={0.45} size={[0.6, 0.6]} accepts={() => !slots[i]} />
+          <DropZone key={i} id={`slot-${i}`} position={[SLOT_X(i), STEP_H(i) + 0.3, PODIUM_Z]} radius={0.45} size={[0.6, 0.6]} accepts={() => !slots[i]} />
         ))}
         <DropZone id="shelf" position={[0, 1.9, 0.2]} radius={2.6} visible={false} />
       </OnWall>
       <OnWall dir="East">
+        <TrashCan position={[0, 0, 0.35]} />
         <Interactive id="banner" position={[0, 2.6, 0.03]}>
           <Sign lines={['ONLY CHAMPIONS ON THE PODIUM', 'OUR STORY STARTS WITH THE OLDEST WIN']} position={[0, 0, 0]} width={5} height={0.9} bg="#5a1f2b" fg="#d4af37" font="Georgia" />
         </Interactive>
@@ -115,7 +117,7 @@ export default function TrophyRoom() {
       par={[100, 240]}
       successText="1987, 1995, 1998, 2003, 2010: only champions, oldest first. The door swings open."
       scene={<Scene solved={puzzle.solved} slots={slots} place={place} />}
-      examine={Object.fromEntries(shelf.map((t) => [t.id, { model: <group position={[0, -0.35, 0]} scale={1.6}><TrophyOf t={t} /></group>, text: 'Look at the plaque on the base.' }]))}
+      examine={Object.fromEntries(shelf.map((t) => [t.id, { model: <group position={[0, -0.35, 0]} scale={1.6}><TrophyOf t={t} scale={1.15} /></group>, text: 'Look at the plaque on the base.' }]))}
       notes={{
         'news-1': { kind: 'newspaper', headline: 'So close!\nRunner-up again', text: '1992. The city held its breath, but the Silver Plate was all we took home. Fans lined the streets anyway, waving scarves at a bus that carried no cup.' },
         'news-2': { kind: 'newspaper', headline: 'First ever title!', text: '1987. The City Shield comes home and the party lasts all week. Nobody remembers the score; everybody remembers the night.' },

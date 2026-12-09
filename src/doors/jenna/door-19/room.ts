@@ -32,14 +32,15 @@ export const walls: RoomWall[] = [
 ];
 
 export const objects: RoomObject[] = [
-  { id: 'hoop', wallId: 'east', label: 'Hoop', title: 'Moving hoop', text: 'Set your angle and power, then shoot. Three baskets in a row, and the hoop moves every time.' },
+  { id: 'hoop', wallId: 'east', label: 'Hoop', title: 'Moving hoop', text: 'The hoop sways on its rail and jumps to a new spot after every basket. Three in a row.' },
   { id: 'sheet', wallId: 'south', label: 'Cheat sheet', title: "Coach's cheat sheet", text: 'At 55°: 4 m → power 7.2, 5 m → 7.8, 6 m → 8.5, 7 m → 9.0. "Between two distances? Go halfway between the powers."' },
 ];
 
-export const objective = 'Make three baskets in a row while the hoop keeps moving.';
+export const objective = 'Make three baskets in a row while the hoop keeps moving, then open the exit.';
 
 export const hints = [
-  "Use the coach's cheat sheet on the south wall and keep the angle at 55°.",
-  'The hoop distance is shown above the controls. For in-between distances, take the power halfway between the two rows.',
-  '4.5 m → 7.5, 6.5 m → 8.75 (8.7 or 8.8), 5.5 m → 8.15 (8.1 or 8.2).',
+  'Click the ball to step up, then drag from the ball to the hoop and let go. The ball goes where you point.',
+  'Point right at the rim. Too high bounces off the backboard, too low clanks off the front of the rim.',
+  'The hoop keeps sliding while the ball flies. Aim a little ahead of it, in the direction it is moving.',
+  'After the third basket a key drops under the hoop. Pick it up, select it, and click the padlock on the exit door.',
 ];

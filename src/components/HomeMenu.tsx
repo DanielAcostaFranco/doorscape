@@ -1,11 +1,29 @@
 'use client';
 
 import Link from 'next/link';
+import { useRef, useState, type MouseEvent } from 'react';
 import { getContinueDoor } from '@/state/progressStore';
 import { useProgress } from '@/state/useProgress';
+import { sfx } from '@/game/rooms/daniel-theme/engine/audio';
+import { IntroSplash } from './IntroSplash';
+import { fadeToBlack, followLink } from './SceneFade';
 import { SettingsMenu } from './SettingsMenu';
+import { ThrowableBalls } from './ThrowableBalls';
+
+const DOOR_INSIDE = (
+  <>
+    <span className="door-light" aria-hidden="true" />
+    <span className="door-leaf" aria-hidden="true">
+      <span className="door-panel" />
+      <span className="door-panel door-panel-low" />
+      <span className="door-handle" />
+    </span>
+  </>
+);
 
 export function HomeMenu() {
+  const scene = useRef<HTMLDivElement>(null);
+  const [entering, setEntering] = useState(false);
   const progress = useProgress();
   const next = getContinueDoor(progress, process.env.NODE_ENV === 'development');
   const hasProgress = progress.completedDoorIds.length > 0 || progress.lastDoorId !== null;
@@ -14,8 +32,34 @@ export function HomeMenu() {
   const action = next ? (hasProgress ? 'Continue' : 'Play') : 'Review progress';
   const actionLabel = next ? `${action} Door ${number} · ${next.name}` : action;
 
+  /** Swing the clicked door open, push the camera through it, fade to black, then go. */
+  function enterDoor(event: MouseEvent<HTMLAnchorElement>) {
+    const link = event.currentTarget;
+    if (link.dataset.fadePass) return;
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (entering || !scene.current) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { followLink(link); return; }
+    const box = scene.current.getBoundingClientRect();
+    const door = link.getBoundingClientRect();
+    scene.current.style.setProperty('--enter-x', `${door.left + door.width / 2 - box.left}px`);
+    scene.current.style.setProperty('--enter-y', `${door.top + door.height * 0.55 - box.top}px`);
+    link.classList.add('is-opening');
+    document.body.style.overflow = 'hidden';
+    setEntering(true);
+    sfx('unlock');
+    window.setTimeout(() => sfx('door'), 160);
+    window.setTimeout(() => {
+      void fadeToBlack().then(() => {
+        document.body.style.overflow = '';
+        followLink(link);
+      });
+    }, 900);
+  }
+
   return (
     <section className="home-menu" aria-labelledby="home-title">
+      <IntroSplash />
       <div className="home-menu-topbar">
         <div className="brand-lockup"><span className="brand-mark" aria-hidden="true">D</span><span>DoorScape</span></div>
         <span className="season-label">The sports escape-room adventure</span>
@@ -23,13 +67,11 @@ export function HomeMenu() {
       </div>
       <SettingsMenu />
 
-      <div className="home-menu-scene">
+      <div ref={scene} className={`home-menu-scene${entering ? ' home-entering' : ''}`}>
         <div className="scoreboard" aria-hidden="true"><span>DOORSCAPE LEAGUE</span><strong>00&nbsp;&nbsp;&nbsp;00</strong><small>PLAY • EXPLORE • SOLVE</small></div>
         <div className="pennant pennant-left" aria-hidden="true">PLAY HARD</div>
         <div className="pennant pennant-right" aria-hidden="true">GO TEAM</div>
-        <div className="sports-ball ball-one" aria-hidden="true">🏀</div>
-        <div className="sports-ball ball-two" aria-hidden="true">⚽</div>
-        <div className="trophy" aria-hidden="true">🏆</div>
+        <ThrowableBalls />
 
         <div className="home-menu-copy">
           <p className="eyebrow">Welcome to the lobby</p>
@@ -39,17 +81,17 @@ export function HomeMenu() {
 
         <div className="door-selection" id="doors">
           <div className="door-choice">
-            <Link className="menu-door menu-door-side menu-door-explore" href="/explore" aria-label="Explore all doors"><span className="exit-sign">EXIT</span><span className="door-panel" aria-hidden="true" /><span className="door-handle" aria-hidden="true" /></Link>
+            <Link className="menu-door menu-door-side menu-door-explore" href="/explore" aria-label="Explore all doors" data-no-fade onClick={enterDoor}><span className="exit-sign">EXIT</span>{DOOR_INSIDE}</Link>
             <span className="choice-label">EXPLORE</span>
           </div>
           <div className="door-choice door-choice-active">
-            <Link className="menu-door menu-door-play" href={href} aria-label={actionLabel}>
-              <span className="exit-sign">EXIT</span><span className="door-panel" aria-hidden="true" /><span className="door-handle" aria-hidden="true" />
+            <Link className="menu-door menu-door-play" href={href} aria-label={actionLabel} data-no-fade onClick={enterDoor}>
+              <span className="exit-sign">EXIT</span>{DOOR_INSIDE}
             </Link>
             <span className="choice-label">{action.toUpperCase()}</span>
           </div>
           <div className="door-choice">
-            <Link className="menu-door menu-door-side menu-door-about" href="/about" aria-label="About DoorScape"><span className="exit-sign">EXIT</span><span className="door-panel" aria-hidden="true" /><span className="door-handle" aria-hidden="true" /></Link>
+            <Link className="menu-door menu-door-side menu-door-about" href="/about" aria-label="About DoorScape" data-no-fade onClick={enterDoor}><span className="exit-sign">EXIT</span>{DOOR_INSIDE}</Link>
             <span className="choice-label">ABOUT</span>
           </div>
         </div>

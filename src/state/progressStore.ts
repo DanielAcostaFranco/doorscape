@@ -1,5 +1,5 @@
 import { danielDoors } from '@/content/themes/daniel-theme/doors';
-import { finalDoor } from '@/doors/team/door-21/house-data';
+import { finalDoor } from '@/doors/team/door-21/fair-data';
 
 export interface DoorResult {
   stars: number;

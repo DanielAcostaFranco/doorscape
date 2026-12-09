@@ -1,6 +1,6 @@
 # DoorScape cheat sheet: how to clear every door
 
-The game has **21 doors**: the 20 Sports & Games doors (`/doors/daniel-01` … `/doors/daniel-20`) plus the final door, **Door 21 · The House at the End** (`/doors/daniel-21`), which opens after door 20.
+The game has **21 doors**: the 20 Sports & Games doors (`/doors/daniel-01` … `/doors/daniel-20`) plus the final door, **Door 21 · The Midnight Fair** (`/doors/daniel-21`), which opens after door 20.
 
 > While running `pnpm dev`, door locks are off, so any door can be opened directly. A production build makes you clear them in order.
 
@@ -49,17 +49,18 @@ Each member owns 4 doors: they test them, present them and report bugs on them. 
 | 19 | Moving Hoop | Jenna | At **55°**, use power **7.5, 8.7, 8.2** on the sliders, or hold the ball and release at the right point on the meter. Three baskets in a row. |
 | 20 | The Grand Arena | Daniel | Four steps:<br>1. **Memory:** use the whistle on Simon, then repeat 6 steps.<br>2. **Glory:** enter **4-7-1-9**.<br>3. **Light:** plug in the laser, then set the mirrors **/ / \\**.<br>4. **Final shot:** **55° / 8.5**. |
 
-## Door 21 · The House at the End (everyone)
+## Door 21 · The Midnight Fair (everyone)
 
-Six rooms joined by open archways, with one exit in the Hall. Each room gives you something the next one needs.
+A fair closed for the night: a midway and three booths joined by open tent entrances. The gate takes four golden tickets, and every game gives you what the next one needs.
 
-| Step | Room | What to do | You get |
+| Step | Where | What to do | You get |
 | --- | --- | --- | --- |
-| 1 | Nursery (pink arch) | Put the 4 Humpty Dumpty cards in rhyme order: **wall → fall → horses → broken** | Sheet music, 👑 crown piece |
-| 2 | Music room (red arch) | Put the sheet on the piano stand and play the colours **Mi, Fa, Do, Sol, Sol, Si** | UV torch, 🎵 note piece |
-| 3 | Game room (green arch) | Shine the UV torch: "Add the darts". **19 + 7 + 11 = 37** → set the locker wheels to **3, 7** | Compass, ⚽ ball piece |
-| 4 | Conservatory (through the game room) | Put the compass on the map: map-north points **left**. From the monkey idol go 2 N, 3 E, 1 S → **middle column, second row from the wall**. Hold to dig | Attic key, 🍃 leaf piece |
-| 5 | Attic (hatch in the Hall ceiling: look up) | The mirror reads backwards: "The trunk keeps the clock's time". The Hall clock says **8:25** → trunk **8 2 5**. Shine the UV torch under the portraits for the numerals | 👻 ghost piece, final order |
-| 6 | Hall | Put the pieces in the exit lock in portrait order: **⚽ → 👑 → 👻 → 🎵 → 🍃** | The way out |
+| 1 | Midway (East wall) | Click the **popcorn cart 3 times** to shake it. A coin falls out | 🪙 Coin |
+| 2 | Balloon booth (East arch) | Put the coin in the **coin slot**; a cup of darts appears. The kid's drawing on the ticket booth (midway, North wall) shows three balloons: pop **red → yellow → blue**. **Aim with the mouse** (the sight sways), **hold to build power and let go**: about three-quarters power flies straight; too soft drops low, too hard flies high. A wrong colour brings the balloons back | 🔨 Mallet |
+| 3 | Midway (North wall) | Use the mallet on the **strongman** pad, then click the pad and **hammer the Space key as fast as you can** for 3 seconds (clicking the pad fast works too). Reach the top and the bell rings, and the light board shows **♥ ★ ☾** | 🎟️ Ticket 1, 🪝 hook |
+| 4 | Duck pond (South arch) | Click the pond to look from above. Use the hook on the pond to tie it to the **fishing rod**. Move the hook over the water and **click to drop it when a duck passes under it**; the symbol is on its belly. Catch **♥ → ★ → ☾** in that order (other ducks just go back; a right duck in the wrong order resets) | 🎟️ Ticket 2, 🍾 corks |
+| 5 | Shooting gallery (West arch) | Load the corks into the **cork gun**. **Aim with the sight and click to fire**: the cork takes a moment to arrive, so aim a little ahead of the moving target. Only the **gold stars** count; hitting a tin duck resets the streak. Three in a row | 🎟️ Ticket 3, ⚾ softball |
+| 6 | Balloon booth (East wall) | Put the softball on the **milk bottle stand**. **Aim at the pyramid, hold to build power and let go**. A firm throw low in the middle knocks them all down; a hit on one side only takes those bottles (and whatever stood on them), so throw again | 🎟️ Ticket 4 |
+| 7 | Midway (North wall) | Feed the **4 golden tickets** to the turnstile on the gate | The way out |
 
-A wrong order in the final lock gives all five pieces back.
+**Decoys:** the prize, dart, duck and cork boxes, the side tables, the fortune machine and the lucky wheel all react, but they hold nothing.

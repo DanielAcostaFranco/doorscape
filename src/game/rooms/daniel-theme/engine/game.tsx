@@ -7,7 +7,7 @@ import { medalFor, starsFor } from '@/state/danielStats';
 import { sfx, type Sfx } from './audio';
 import { confetti, shake } from './store';
 
-export interface Item { id: string; label: string; icon: string; description?: string }
+export interface Item { id: string; label: string; icon: string; iconColor?: string; description?: string }
 export interface Recipe { a: string; b: string; result: string; message: string }
 export type Tool = 'hand' | 'uv' | 'lens';
 
