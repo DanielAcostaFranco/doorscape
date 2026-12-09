@@ -30,6 +30,8 @@ export interface GameOptions {
 
 const LOCKOUT_AFTER = 3;
 const LOCKOUT_SECONDS = 8;
+const FIRST_HINT_WAIT_SECONDS = 120;
+const NEXT_HINT_WAIT_SECONDS = 60;
 
 /** Everything a room needs at runtime. Shared with the 3D scene through context. */
 export function useGame({ doorNumber, items = {}, recipes = [], theme, par = [120, 300], startTools = ['hand'], lightsOn: lightsStart = true, startItems = [], door: doorOverride }: GameOptions) {
@@ -41,6 +43,8 @@ export function useGame({ doorNumber, items = {}, recipes = [], theme, par = [12
   const [streak, setStreak] = useState(0);
   const [locked, setLocked] = useState(false);
   const [hintsShown, setHintsShown] = useState(0);
+  const [hintSecondsRemaining, setHintSecondsRemaining] = useState(FIRST_HINT_WAIT_SECONDS);
+  const nextHintAt = useRef<number | null>(null);
   const [message, setMessage] = useState<{ text: string; tone: 'error' | 'info' } | null>(null);
   const [showComplete, setShowComplete] = useState(false);
   const [inventory, setInventory] = useState<string[]>(startItems);
@@ -60,6 +64,27 @@ export function useGame({ doorNumber, items = {}, recipes = [], theme, par = [12
     window.addEventListener('pointerdown', first);
     return () => { window.removeEventListener('pointerdown', first); stopAmbient(); };
   }, [theme]);
+
+  useEffect(() => {
+    if (solved) return;
+    // Start on room entry; opening or closing the menu must not reset the wait.
+    if (nextHintAt.current === null) nextHintAt.current = performance.now() + FIRST_HINT_WAIT_SECONDS * 1000;
+    const timer = window.setInterval(() => {
+      const seconds = Math.max(0, Math.ceil(((nextHintAt.current ?? 0) - performance.now()) / 1000));
+      setHintSecondsRemaining(seconds);
+      if (seconds === 0) window.clearInterval(timer);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [hintsShown, solved]);
+
+  const revealHint = useCallback((hintCount: number) => {
+    const now = performance.now();
+    if (solved || hintsShown >= hintCount || nextHintAt.current === null || now < nextHintAt.current) return;
+    // Update the deadline immediately so rapid clicks cannot reveal multiple hints.
+    nextHintAt.current = now + NEXT_HINT_WAIT_SECONDS * 1000;
+    setHintSecondsRemaining(NEXT_HINT_WAIT_SECONDS);
+    setHintsShown((n) => n + 1);
+  }, [hintsShown, solved]);
 
   /** The coach stays quiet: no instructions in an escape room. Kept so rooms can call it safely. */
   const coachSay = useCallback((text: string, ms = 6000) => { void text; void ms; }, []);
@@ -148,11 +173,11 @@ export function useGame({ doorNumber, items = {}, recipes = [], theme, par = [12
   const toggleLights = useCallback(() => { setLightsOn((on) => !on); sfx('switch'); }, []);
 
   return useMemo(() => ({
-    door, doorNumber, items, selectedId, examineId, setExamineId, solved, attempts, hintsShown, setHintsShown, message,
+    door, doorNumber, items, selectedId, examineId, setExamineId, solved, attempts, hintsShown, hintSecondsRemaining, revealHint, message,
     showComplete, setShowComplete, inventory, inHand, tools, tool, setTool, lightsOn, setLightsOn, toggleLights, journal, note,
     coach, coachSay, result, exiting, setExiting, locked,
     select, setSelectRoute, close, solve, fail, say, addItem, removeItem, hold, combine, unlockTool,
-  }), [door, doorNumber, items, selectedId, examineId, solved, attempts, hintsShown, message, showComplete, inventory, inHand, tools, tool, lightsOn, toggleLights, journal, note, coach, coachSay, result, exiting, locked, select, setSelectRoute, close, solve, fail, say, addItem, removeItem, hold, combine, unlockTool]);
+  }), [door, doorNumber, items, selectedId, examineId, solved, attempts, hintsShown, hintSecondsRemaining, revealHint, message, showComplete, inventory, inHand, tools, tool, lightsOn, toggleLights, journal, note, coach, coachSay, result, exiting, locked, select, setSelectRoute, close, solve, fail, say, addItem, removeItem, hold, combine, unlockTool]);
 }
 
 export type Game = ReturnType<typeof useGame>;

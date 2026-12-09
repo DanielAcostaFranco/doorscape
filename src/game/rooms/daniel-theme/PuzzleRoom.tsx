@@ -60,7 +60,7 @@ function formatTime(s: number) {
 }
 
 export function PuzzleRoom({ puzzle: game, walls, objects, hints, successText, scene, widgets = {}, examine = {}, notes = {}, art = 'storybook', intercept, par = [120, 300], dust }: PuzzleRoomProps) {
-  const { door, selectedId, solved, hintsShown, setHintsShown, showComplete, setShowComplete, select, close, result } = game;
+  const { door, selectedId, solved, hintsShown, hintSecondsRemaining, revealHint, showComplete, setShowComplete, select, close, result } = game;
   // After door 20 comes the final door, 21 (the house).
   const next = door.number === danielDoors.length ? finalDoor : danielDoors[door.number];
   const completed = useCompletedDoorIds();
@@ -131,8 +131,10 @@ export function PuzzleRoom({ puzzle: game, walls, objects, hints, successText, s
       <div className={ui.hints}>
         {hints.slice(0, hintsShown).map((hint, i) => <p key={hint}><b>Hint {i + 1}.</b> {hint}</p>)}
         {hintsShown < hints.length && !solved && (
-          <button type="button" onClick={() => { setHintsShown((n) => n + 1); }}>
-            {hintsShown === 0 ? 'Need a hint?' : 'Another hint'} ({hints.length - hintsShown} left)
+          <button type="button" disabled={hintSecondsRemaining > 0} onClick={() => revealHint(hints.length)}>
+            {hintSecondsRemaining > 0
+              ? `${hintsShown === 0 ? 'First' : 'Next'} hint in ${formatTime(hintSecondsRemaining)}`
+              : `${hintsShown === 0 ? 'Need a hint?' : 'Another hint'} (${hints.length - hintsShown} left)`}
           </button>
         )}
       </div>

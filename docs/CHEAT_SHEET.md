@@ -29,7 +29,7 @@ Each member owns 4 doors: they test them, present them and report bugs on them. 
 | # | Door | Owner | How to clear it |
 | --- | --- | --- | --- |
 | 01 | The Locker Room | Daniel | Open the **COACH** locker → bag → note. Right-click the jerseys and turn them to see the patches on the front. The code = the numbers of the **▲, ★, ●** jerseys, in the order on the whiteboard (random each visit). |
-| 02 | Giant Simon | Jenna | Turn the lights on (glowing switch, West wall), press **START**, repeat the 4 flashes. |
+| 02 | Giant Simon | Jenna | Turn the lights on (glowing switch, West wall), press **START**, repeat the 4 flashes. Read exit code **7394** on the Simon panel or TV, then enter it in the lock beside the North door. |
 | 03 | The Trophy Room | Brynlee | Drag only the **champions** onto the podium, oldest first: **Shield 1987, Star 1995, Cup 1998, Boot 2003, Ball 2010**. |
 | 04 | The Arcade | Andrew | Find 6 tokens and insert them all:<br>• on top of the racing cabinet (look up);<br>• under the bench (look down);<br>• in the middle drawer;<br>• from the claw machine (release at 70–90%);<br>• from the scratch card → vending machine **B2**;<br>• by beating air hockey. |
 | 05 | The Weight Room | Boston | **CXL = 140 kg**, and the bar weighs 20 (written in the mirror). Load **60 kg per side** (e.g. 25 + 20 + 15), then hold **LIFT** to 100%. |
