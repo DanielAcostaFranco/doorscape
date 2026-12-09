@@ -15,10 +15,12 @@ export function SettingsMenu() {
   function restartGame() {
     if (!window.confirm('Restart the whole game and clear your saved progress?')) return;
     resetProgress();
+    try {
+      window.localStorage.removeItem('doorscape-tutorial-seen');
+    } catch {
+      // Progress can still reset in memory if the browser blocks storage.
+    }
     setOpen(false);
-    window.localStorage.removeItem('doorscape-progress');
-    window.localStorage.removeItem('doorscape-daniel-stats');
-    window.localStorage.removeItem('doorscape-tutorial-seen');
     router.push('/');
   }
 
