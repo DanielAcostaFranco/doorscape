@@ -25,14 +25,14 @@ export type WitnessId = Witness['id'];
 export const portraitId = (id: WitnessId) => `portrait-${id}`;
 
 export const evidence = [
-  { id: 'coat', wall: 'east', label: 'Detective’s coat', event: 'Key handoff', before: 'The inside pocket is stitched shut. The note pinned to the collar reads “No key was issued.”',
-    after: 'The stitches have come loose. A brass drawer key and Eleanor’s signed key receipt sit inside the pocket.' },
-  { id: 'phone', wall: 'east', label: 'Broken telephone', event: 'Telephone call', before: 'The receiver rests on its cradle. The operator slip says “No call connected.”',
-    after: 'The receiver hangs off its cradle. The carbon underneath the slip records a connected call. Eleanor asked the operator to keep the line open.' },
-  { id: 'window', wall: 'south', label: 'Rain-covered window', event: 'Storm blackout', before: 'The curtains are open. A chalk mark on the sill reads “Lamps never failed.”',
-    after: 'The curtain has shifted. A time-stamped watchman’s slip caught in the latch confirms the storm knocked out the lamps.' },
-  { id: 'diary', wall: 'south', label: 'Bloodstained diary', event: 'Witness entry', before: 'The diary is shut. Someone has tied a note around it: “No one saw the passage open.”',
-    after: 'The diary opens to a fresh entry. “I saw someone leave Eleanor’s study through the panel behind the portraits. I waited for their steps to fade before writing.”' },
+  { id: 'coat', wall: 'east', label: 'Detective’s coat', event: 'Key handoff', source: 'Eleanor’s key receipt', before: 'The pocket is stitched shut. A note reads “No key was issued.”',
+    after: 'Inside the torn seam: the brass drawer key and Eleanor’s signed handoff receipt.' },
+  { id: 'phone', wall: 'east', label: 'Broken telephone', event: 'Telephone call', source: 'Switchboard carbon copy', before: 'Under the dial, a slip reads “No call connected.”',
+    after: 'The switchboard connected Eleanor. “Keep the line open. I hear someone behind the gallery wall.”' },
+  { id: 'window', wall: 'south', label: 'Rain-covered window', event: 'Storm blackout', source: 'Watchman’s storm log', before: 'Chalk on the sill reads “The lamps burned all night.”',
+    after: 'A slip in the latch records when the lamps went out. The watchman saw no one cross the courtyard.' },
+  { id: 'diary', wall: 'south', label: 'Bloodstained diary', event: 'Witness entry', source: 'Signed diary entry', before: 'A note on the tied diary reads “No one saw the passage open.”',
+    after: '“I saw someone leave Eleanor’s study through the panel behind the portraits. I’m signing with my call sign.”' },
 ] as const;
 export type EvidenceId = (typeof evidence)[number]['id'];
 export type EvidenceWall = (typeof evidence)[number]['wall'];
@@ -105,7 +105,7 @@ export const objects: RoomObject[] = [
 
 export const objective = 'Name Eleanor Blackwood’s last witness and put the final hour back in order.';
 export const hints = [
-  'Visit the study and the storm window. The notebook records first impressions automatically. Turn away from each wall and return, then inspect its objects to log what changed.',
+  'The west-gallery notebook tracks the study and storm-window evidence. Turn away from each evidence wall and return, then inspect its objects to verify them.',
   'The changed coat contains a brass key. Open the study drawer and match the diary’s signature to the household call-sign list. The forged confession predates the diary.',
   'Sort all four events by their recovered times, with PM before AM. Set the three clocks to the times of the first three events in that order. Leave the witness entry on paper.',
 ];

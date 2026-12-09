@@ -21,23 +21,22 @@ export const legacyDoor: DanielDoor = {
 };
 
 export const files = [
-  { id: 'eye', name: 'Eye', control: 'Witness', settings: ['1', '2', '3', '4'], color: '#919a91' },
-  { id: 'thorn', name: 'Thorn', control: 'Intake', settings: ['Hold', 'Pass'], color: '#ad846d' },
-  { id: 'bell', name: 'Bell', control: 'Return', settings: ['Hold', 'Pass'], color: '#a69a74' },
-  { id: 'key', name: 'Key', control: 'Index', settings: ['1', '2', '3', '4'], color: '#9b889c' },
+  { id: 'eye', name: 'Eye', record: 'Watchroom log', control: 'Witness', settings: ['1', '2', '3', '4'], color: '#919a91' },
+  { id: 'thorn', name: 'Thorn', record: 'Intake register', control: 'Intake', settings: ['Hold', 'Pass'], color: '#ad846d' },
+  { id: 'bell', name: 'Bell', record: 'Returns ledger', control: 'Return', settings: ['Hold', 'Pass'], color: '#a69a74' },
+  { id: 'key', name: 'Key', record: 'Restricted index', control: 'Index', settings: ['1', '2', '3', '4'], color: '#9b889c' },
 ] as const;
 
 export type File = (typeof files)[number];
 export type FileId = File['id'];
 export type Side = 'Left' | 'Right';
 export const sides: Side[] = ['Left', 'Right'];
-export const stages = ['I', 'II', 'III', 'IV'];
 export const otherSide = (side: Side): Side => side === 'Left' ? 'Right' : 'Left';
 
-type Copy = { stage: number; setting: string; smudged: boolean };
+type Copy = { setting: string; smudged: boolean };
 type Entry = { destination: Side; copies: Record<Side, Copy> };
 export type Archive = Record<FileId, Entry>;
-export type Latch = { id: FileId; setting: string };
+export type SealSettings = Partial<Record<FileId, string>>;
 export type Cylinder = { id: FileId; side: Side };
 
 function shuffle<T>(source: readonly T[], random: () => number) {
@@ -50,16 +49,13 @@ function shuffle<T>(source: readonly T[], random: () => number) {
 }
 
 export function makeArchive(random = Math.random): Archive {
-  const order = shuffle(files, random);
   const initialPositions = shuffle(sides.flatMap((side) => [side, side]), random);
-  const erasure = order[Math.floor(random() * order.length)].id;
-  const decoyShift = 1 + Math.floor(random() * (files.length - 1));
+  const erasure = files[Math.floor(random() * files.length)].id;
   function makeEntry(file: File): Entry {
     const destination = otherSide(initialPositions[files.indexOf(file)]);
-    const stage = order.indexOf(file);
     const [actual, decoy] = shuffle<string>(file.settings, random);
-    const original = { stage, setting: actual, smudged: erasure === file.id };
-    const duplicate = { stage: (stage + decoyShift) % files.length, setting: decoy, smudged: false };
+    const original = { setting: actual, smudged: erasure === file.id };
+    const duplicate = { setting: decoy, smudged: false };
     return {
       destination,
       copies: destination === 'Left' ? { Left: original, Right: duplicate } : { Left: duplicate, Right: original },
@@ -68,18 +64,28 @@ export function makeArchive(random = Math.random): Archive {
   return { eye: makeEntry(files[0]), thorn: makeEntry(files[1]), bell: makeEntry(files[2]), key: makeEntry(files[3]) };
 }
 
-export function matchesArchive(archive: Archive, latched: Latch[]) {
-  return latched.length === files.length && latched.every(({ id, setting }, index) => {
-    const { stage, setting: recorded } = archive[id].copies[archive[id].destination];
-    return stage === index && recorded === setting;
-  });
+export function matchesArchive(archive: Archive, settings: SealSettings) {
+  return files.every(({ id }) => settings[id] === archive[id].copies[archive[id].destination].setting);
 }
 
 export const fileId = (file: File) => `folio-${file.id}`;
 
+export const deskRecords = {
+  memo: {
+    title: 'First-sighting directive',
+    author: 'Society Records Office',
+    text: 'Record the first shelf position. Ignore later movement. If another set of initials appears, leave it in the register.',
+  },
+  margin: {
+    title: 'The second entry',
+    author: 'Elias Wren, archivist',
+    text: 'My initials appeared while my pen was dry. Check the east shelves, turn away, then return. Match each box’s new shelf to its west-wall copy. Each copy has a recording.',
+  },
+} as const;
+
 export const walls: RoomWall[] = [
   { id: 'north', direction: 'North', name: 'The archive seal', description: 'A steel door stands beside a four-channel release.' },
-  { id: 'east', direction: 'East', name: 'The moving shelves', description: 'Four labeled boxes sit beside fixed Left and Right shelf stamps.' },
+  { id: 'east', direction: 'East', name: 'The moving shelves', description: 'Four boxes sit beneath fixed Left and Right shelf labels.' },
   { id: 'south', direction: 'South', name: 'Wren’s desk', description: 'An archivist left two notes and a cylinder phonograph.' },
   { id: 'west', direction: 'West', name: 'The duplicate records', description: 'Paired records and a wiring chart cover the basement wall.' },
 ];
@@ -87,9 +93,9 @@ export const walls: RoomWall[] = [
 export const objects: RoomObject[] = [
   { id: 'seal', wallId: 'north', label: 'Archive seal', title: 'Archive seal', text: '' },
   { id: 'shelves', wallId: 'east', label: 'Moving shelves', title: 'The shelf tally', text: '' },
-  { id: 'memo', wallId: 'south', label: 'First-sighting memo', title: 'Society filing memo', text: 'Copy the first position into the permanent register. Ignore any movement after inspection. If the notes disagree, burn the one in your own hand.' },
-  { id: 'margin', wallId: 'south', label: 'Wren’s penciled note', title: 'In Wren’s hand', text: 'They put that memo back every night. I wrote the release test precisely so the copy wearing my face could never pass it. The first shelf is the lie. Mark where each box sits, then turn away. Trust the shelf it moves TO. The west folios have a copy for each shelf, and a cylinder for each copy.' },
-  { id: 'phonograph', wallId: 'south', label: 'Cylinder phonograph', title: 'Cylinder phonograph', text: '' },
+  { id: 'memo', wallId: 'south', label: 'Society filing memo', title: deskRecords.memo.title, text: deskRecords.memo.text },
+  { id: 'margin', wallId: 'south', label: 'Wren’s penciled note', title: deskRecords.margin.title, text: deskRecords.margin.text },
+  { id: 'phonograph', wallId: 'south', label: 'Phonograph', title: 'Phonograph', text: '' },
   { id: 'wiring', wallId: 'west', label: 'Society wiring chart', title: 'Society wiring chart', text: '' },
   ...files.map((file): RoomObject => ({
     id: fileId(file), wallId: 'west', label: `${file.name} folios`, title: `${file.name} folios`, text: '',
@@ -98,7 +104,7 @@ export const objects: RoomObject[] = [
 
 export const objective = 'Pass Elias Wren’s test and release the basement seal.';
 export const hints = [
-  'Read both notes on Wren’s desk. Visit the east shelves, face a different wall, then return. The fixed Left and Right stamps have stayed where they were.',
-  'Match each box’s second shelf position to the copy of its west-wall folio. If a setting is smudged, queue the cylinder for that same copy and play it at Wren’s desk.',
-  'The wiring chart maps folio names to controls. Latch the four authentic settings in the order stamped I through IV, then test the archive seal.',
+  'Read both notes on Wren’s desk. Visit the east shelves, turn away, then return. The Left and Right labels stay in place.',
+  'Match each box’s new shelf to its west-wall copy. Queue the smudged copy’s recording and play it at Wren’s desk.',
+  'Use the wiring chart to match each folio to a control. Enter each authentic copy’s setting, then test the archive seal.',
 ];

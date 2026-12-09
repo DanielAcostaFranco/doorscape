@@ -1,0 +1,38 @@
+.record {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid #d2ab774d;
+  border-radius: 5px;
+  background: #28242b;
+  overflow-wrap: anywhere;
+}
+
+.record h3, .heading { margin: 0; color: #f4dfbc; font: 400 19px/1.2 Georgia, serif; }
+.record blockquote { margin: 0; padding-left: 9px; border-left: 2px solid #b18d63; color: #f4e9d9; font: 15px/1.45 Georgia, serif; }
+.record small, .record dt { color: #e7bd8b; font-size: 12px; }
+.record > button { justify-self: start; }
+.record[data-queued='true'] { border-color: #e7bd8b; }
+
+.fields { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; }
+.fields dd { margin: 2px 0 0; color: #f4e9d9; font-size: 14px; font-weight: 700; }
+
+.sealSetting { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
+.sealSetting span { color: #f4dfbc; font: 17px Georgia, serif; }
+.sealSetting select { width: 100%; min-width: 0; padding: 6px; font-size: 14px; }
+
+.entry {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid #ffffff26;
+  border-radius: 5px;
+}
+.entry > summary { color: #f4dfbc; font-size: 14px; line-height: 1.4; cursor: pointer; }
+.entry[open] > summary { margin-bottom: 6px; }
+.entry p + p { margin-top: 6px; }
+
+.caseGroup { display: grid; gap: 6px; width: 100%; }
+.caseGroup h4 { margin: 0; color: #e7bd8b; font: 700 13px/1.4 Arial, sans-serif; }
+.caseStatus { color: #e7bd8b; font-size: 12px; }

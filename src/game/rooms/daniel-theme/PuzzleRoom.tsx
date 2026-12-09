@@ -132,6 +132,18 @@ export function PuzzleRoom({ puzzle: game, walls, objects, objective, nextStep, 
     </article>
   ) : null;
 
+  const nextStepRevealed = nextStep !== undefined && revealedStepHints.includes(nextStep);
+  const hasHint = nextStep ? !nextStepRevealed : hintsShown < hints.length;
+  const hintLabel = nextStep ? 'Show next-step hint' : `${hintsShown === 0 ? 'Need a hint?' : 'Another hint'} (${hints.length - hintsShown} left)`;
+
+  function requestHint() {
+    if (!nextStep) {
+      revealHint(hints.length);
+    } else if (!nextStepRevealed && revealHint()) {
+      setRevealedStepHints((previous) => [...previous, nextStep]);
+    }
+  }
+
   const menuContent = (
     <div className={ui.menuBody}>
       {nextStep && <p>{objective}</p>}

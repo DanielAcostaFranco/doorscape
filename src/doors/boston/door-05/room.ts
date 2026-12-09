@@ -11,19 +11,19 @@ export const evidence = {
     tag: '4',
     label: 'Instant photograph',
     card: 'PHOTOGRAPH',
-    entry: 'The flash caught the gurney standing empty. In the steel door’s reflection, someone is still lying on it.',
+    entry: 'The gurney is empty. In the steel door’s reflection, someone is still on it.',
   },
   boot: {
     tag: '7',
     label: 'Muddy boot print',
     card: 'BOOT PRINT',
-    entry: 'Orderly Nora Pike traced one set of wet prints from the gurney to the north door. There were none coming in.',
+    entry: 'Nora Pike found wet prints leading from the gurney to the north door. None led in.',
   },
   ledger: {
     tag: '2',
     label: 'Torn ledger page',
     card: 'TORN LEDGER',
-    entry: 'A new line appeared in the admissions ledger: “Discharged by E. Voss.” Voss recognized his signature. He hadn’t written it.',
+    entry: 'The ledger reads “Discharged by E. Voss.” It’s his signature. He didn’t write it.',
   },
 } as const;
 
@@ -49,7 +49,7 @@ export function timelineCode(caseFile: CaseFile) {
   return [...evidenceIds].sort((a, b) => caseFile[a] - caseFile[b]).map((id) => evidence[id].tag).join('');
 }
 
-export const autopsyInk = 'The body arrived at 11:30 PM. Something under the sheet grabbed my wrist. I sealed the north door.\n\nOn the west board, subtract 20 minutes from the timestamp on the TORN LEDGER clipboard only, even if that takes it back before midnight. Use the PHOTOGRAPH and BOOT PRINT timestamps exactly as written.\n\nEnter the three tag digits at the north keypad in time order, earliest first.\n\nIf you hear my voice beyond the door, remember: I sealed it from in here.';
+export const autopsyInk = '11:30 PM. The body grabbed my wrist. I sealed the north door from inside.\n\nWest board: subtract 20 minutes from the TORN LEDGER timestamp only, even if it goes back before midnight. Use the PHOTOGRAPH and BOOT PRINT times as written.\n\nEnter the three tag digits at the north keypad, earliest event first.';
 
 export const walls: RoomWall[] = [
   { id: 'north', direction: 'North', name: 'The sealed morgue exit', description: 'A steel door and the panel that controls its seal.' },
@@ -60,12 +60,12 @@ export const walls: RoomWall[] = [
 
 export const objects: RoomObject[] = [
   { id: 'exit-lock', wallId: 'north', label: 'Timeline keypad', title: 'Timeline keypad', text: 'Enter the evidence tag numbers in chronological order.' },
-  { id: 'newspaper', wallId: 'north', label: 'Hospital newspaper clipping', title: 'Storm cuts power to Blackwood', text: 'An overnight storm flooded Blackwood Hospital’s service entrance. Staff carried an unidentified patient to the basement morgue. By dawn, the hospital was empty. The basement door was still locked from the inside.' },
-  { id: 'voss-note', wallId: 'east', label: 'Voss’s storage note', title: 'For whoever comes down here', text: 'I put my report in the brass locker. The key is in the specimen drawer below the jars. Hold the report under my lens: the ink looks like scratches until you bring it close. Follow the records on the west board. I can no longer trust what I remember.' },
+  { id: 'newspaper', wallId: 'north', label: 'Hospital newspaper clipping', title: 'Storm cuts power to Blackwood', text: 'Staff took an unknown patient to the morgue during the flood. By dawn, Blackwood Hospital was empty. The basement was locked from inside.' },
+  { id: 'voss-note', wallId: 'east', label: 'Voss’s storage note', title: 'For whoever comes down here', text: 'The specimen drawer below the jars holds the brass locker key. Use my lens on the report inside. Then check the west board.' },
   { id: 'specimen-cabinet', wallId: 'east', label: 'Specimen drawer', title: 'Specimen drawer', text: 'Voss left the brass locker key in this drawer.' },
   { id: 'evidence-case', wallId: 'east', label: 'Brass evidence locker', title: 'Brass evidence locker', text: 'Voss’s report is locked inside.' },
   { id: 'autopsy-page', wallId: 'east', label: 'Autopsy report', title: 'Voss’s autopsy report', text: 'Fine scratches run across the report. The coroner’s lens might bring them into focus.' },
-  { id: 'sheet', wallId: 'south', label: 'Examination sheet', title: 'The sheet is cold but not empty', text: 'You lift a corner. A wrist tag marked UNKNOWN — 05 is tied to a hand turned palm-up. The linen is cold, but the fingertips have left five warm circles in the condensation. Voss’s lens rests on the instrument tray beside the table.' },
+  { id: 'sheet', wallId: 'south', label: 'Examination sheet', title: 'The sheet is cold but not empty', text: 'The wrist tag reads UNKNOWN — 05. Five warm prints stain the cold sheet. Voss’s lens is on the instrument tray beside the table.' },
   { id: 'magnifying-lens', wallId: 'south', label: 'Coroner’s lens', title: 'Coroner’s lens', text: 'A small brass magnifier for reading the faint marks on Voss’s report.' },
   ...evidenceIds.map((id) => ({
     id, wallId: 'west', label: evidence[id].label, title: evidence[id].label, text: evidence[id].entry,
