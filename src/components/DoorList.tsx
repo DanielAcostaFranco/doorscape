@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import type { DanielDoor } from '@/content/themes/daniel-theme/doors';
-import { ACHIEVEMENTS, useDanielStats } from '@/state/danielStats';
-import { useCompletedDoorIds } from '@/state/useProgress';
+import { ACHIEVEMENTS } from '@/state/danielStats';
+import { progressDoorId } from '@/state/progressStore';
+import { useProgress } from '@/state/useProgress';
 import { LOCKS_ENABLED } from '@/game/rooms/daniel-theme/PuzzleRoom';
 import { finalDoor } from '@/doors/team/door-21/house-data';
 
@@ -16,12 +17,11 @@ function time(s: number) {
 }
 
 export function DoorList({ doors }: { doors: DanielDoor[] }) {
-  const completed = useCompletedDoorIds();
-  const stats = useDanielStats();
+  const { completedDoorIds: completed, results: stats } = useProgress();
 
   function stateOf(door: DanielDoor): DoorState {
-    if (completed.includes(door.id)) return 'completed';
-    if (door.prerequisiteDoorId && !completed.includes(door.prerequisiteDoorId)) return 'locked';
+    if (completed.includes(progressDoorId(door.id))) return 'completed';
+    if (door.prerequisiteDoorId && !completed.includes(progressDoorId(door.prerequisiteDoorId))) return 'locked';
     return door.playable ? 'unlocked' : 'soon';
   }
 
@@ -30,7 +30,7 @@ export function DoorList({ doors }: { doors: DanielDoor[] }) {
 
   function card(door: DanielDoor, kindLabel?: string) {
     const state = stateOf(door);
-    const result = stats[door.id];
+    const result = stats[progressDoorId(door.id)];
     const content = (
       <>
         <span className="door-number">{String(door.number).padStart(2, '0')}</span>

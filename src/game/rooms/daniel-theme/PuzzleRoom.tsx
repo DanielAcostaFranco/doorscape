@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { danielDoorId, danielDoors } from '@/content/themes/daniel-theme/doors';
-import { ACHIEVEMENTS, earnedAchievementIds, useDanielStats } from '@/state/danielStats';
-import { useCompletedDoorIds } from '@/state/useProgress';
+import { ACHIEVEMENTS, earnedAchievementIds } from '@/state/danielStats';
+import { progressDoorId, rememberDoor } from '@/state/progressStore';
+import { useProgress } from '@/state/useProgress';
 import { finalDoor } from '@/doors/team/door-21/house-data';
 import { ExamineOverlay, type Examinable } from './engine/examine';
 import { NoteOverlay, type NotePaper } from './engine/note';
@@ -60,13 +61,20 @@ export function PuzzleRoom({ puzzle: game, walls, objects, hints, successText, s
   const { door, selectedId, solved, hintsShown, setHintsShown, showComplete, setShowComplete, select, close, result } = game;
   // After door 20 comes the final door, 21 (the house).
   const next = door.number === danielDoors.length ? finalDoor : danielDoors[door.number];
-  const completed = useCompletedDoorIds();
-  const stats = useDanielStats();
+  const { completedDoorIds: completed, results: stats } = useProgress();
   const hydrated = useSyncExternalStore(noop, () => true, () => false);
   const dialogAction = useRef<HTMLButtonElement>(null);
   const router = useRouter();
+  const { doorId: routeId } = useParams<{ doorId: string }>();
   const [before] = useState(earnedAchievementIds);
   const [noteId, setNoteId] = useState<string | null>(null);
+  const progressId = progressDoorId(door.id);
+  const savedResult = stats[progressId];
+  const locked = LOCKS_ENABLED && !!door.prerequisiteDoorId && !completed.includes(progressDoorId(door.prerequisiteDoorId));
+
+  useEffect(() => {
+    if (hydrated && !locked) rememberDoor(routeId ?? door.id);
+  }, [hydrated, locked, routeId, door.id]);
 
   useEffect(() => {
     artStyle.set(art);
@@ -90,7 +98,6 @@ export function PuzzleRoom({ puzzle: game, walls, objects, hints, successText, s
   if (!hydrated) return <main className={ui.blank} />;
 
   const number = String(door.number).padStart(2, '0');
-  const locked = LOCKS_ENABLED && door.prerequisiteDoorId && !completed.includes(door.prerequisiteDoorId);
   if (locked) {
     return (
       <main className={ui.lockedScreen}>
@@ -124,7 +131,7 @@ export function PuzzleRoom({ puzzle: game, walls, objects, hints, successText, s
 
   const menuContent = (
     <div className={ui.menuBody}>
-      {completed.includes(door.id) && <p className={ui.success}>You already cleared this door{stats[door.id] ? ` (${'★'.repeat(stats[door.id].stars)} · best ${formatTime(stats[door.id].bestSeconds)})` : ''}.</p>}
+      {completed.includes(progressId) && <p className={ui.success}>You already cleared this door{savedResult ? ` (${'★'.repeat(savedResult.stars)} · best ${formatTime(savedResult.bestSeconds)})` : ''}.</p>}
       <div className={ui.hints}>
         {hints.slice(0, hintsShown).map((hint, i) => <p key={hint}><b>Hint {i + 1}.</b> {hint}</p>)}
         {hintsShown < hints.length && !solved && (

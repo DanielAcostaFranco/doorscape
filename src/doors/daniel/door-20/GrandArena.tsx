@@ -2,7 +2,7 @@
 
 import { Line } from '@react-three/drei';
 import { Dressing } from '@/game/rooms/daniel-theme/dressing';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { pads } from '@/doors/jenna/door-02/room';
 import { CHEAT_SHEET } from '@/doors/jenna/door-19/room';
 import { banners, FINAL_DISTANCE, GLORY_CODE, hints, MIRRORS, objective, objects, SIMON_LENGTH, STAGE_NAME, STAGES, START_TILT, TARGET, trace, walls, type Stage } from '@/doors/daniel/door-20/room';
@@ -126,9 +126,7 @@ function Scene(p: SceneProps) {
   );
 }
 
-export default function GrandArena() {
-  const completed = useCompletedDoorIds();
-  const hasWhistle = completed.includes('daniel-09');
+function GrandArenaRoom({ hasWhistle }: { hasWhistle: boolean }) {
   const puzzle = usePuzzle(20, { items: ITEMS, startItems: hasWhistle ? ['whistle'] : [], par: [420, 900], coachIntro: hasWhistle ? 'The final! You still have the referee whistle from Door 09: you will need it.' : 'The final! Four locks stand between you and glory.' });
   const [done, setDone] = useState<Stage[]>([]);
   const [whistleOnBench, setWhistleOnBench] = useState(!hasWhistle);
@@ -199,4 +197,12 @@ export default function GrandArena() {
       }}
     />
   );
+}
+
+const subscribeHydration = () => () => {};
+
+export default function GrandArena() {
+  const completed = useCompletedDoorIds();
+  const hydrated = useSyncExternalStore(subscribeHydration, () => true, () => false);
+  return hydrated ? <GrandArenaRoom hasWhistle={completed.includes('daniel-09')} /> : null;
 }

@@ -2,8 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { danielDoors, type DanielDoor } from '@/content/themes/daniel-theme/doors';
-import { markDoorCompleted } from '@/state/progressStore';
-import { medalFor, recordResult, starsFor, type DoorResult } from '@/state/danielStats';
+import { completeDoor, type DoorResult } from '@/state/progressStore';
+import { medalFor, starsFor } from '@/state/danielStats';
 import { sfx, type Sfx } from './audio';
 import { confetti, shake } from './store';
 
@@ -87,8 +87,7 @@ export function useGame({ doorNumber, items = {}, recipes = [], par = [120, 300]
     setResult(r);
     setMessage(null);
     setInHand(null);
-    markDoorCompleted(door.id);
-    recordResult(door.id, r);
+    completeDoor(door.id, r);
     sfx('unlock');
     window.setTimeout(() => { sfx('success'); sfx('door'); confetti.set((n) => n + 1); }, 300);
     window.setTimeout(() => { setSelectedId(null); setExamineId(null); setShowComplete(true); sfx('cheer'); }, 1700);

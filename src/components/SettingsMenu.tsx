@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { resetProgress } from '@/state/progressStore';
 import { VolumeControl } from './VolumeControl';
 
 export function SettingsMenu() {
@@ -10,8 +11,8 @@ export function SettingsMenu() {
 
   function restartGame() {
     if (!window.confirm('Restart the whole game and clear your saved progress?')) return;
-    window.localStorage.removeItem('doorscape-progress');
-    window.localStorage.removeItem('doorscape-daniel-stats');
+    resetProgress();
+    setOpen(false);
     router.push('/');
   }
 

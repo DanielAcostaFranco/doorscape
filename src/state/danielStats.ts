@@ -1,62 +1,6 @@
 'use client';
 
-import { useMemo, useSyncExternalStore } from 'react';
-
-/** Per-door results for the Sports & Games theme: stars, best time, hints, and achievements. */
-export interface DoorResult { stars: number; bestSeconds: number; hints: number; attempts: number; medal: 'gold' | 'silver' | 'bronze' }
-
-const KEY = 'doorscape-daniel-stats';
-const EVENT = 'doorscape-daniel-stats-change';
-
-type Stats = Record<string, DoorResult>;
-
-function read(): string | null {
-  try { return window.localStorage.getItem(KEY); } catch { return null; }
-}
-
-function parse(raw: string | null): Stats {
-  if (!raw) return {};
-  try {
-    const data = JSON.parse(raw) as Record<string, Partial<DoorResult>>;
-    const clean: Stats = {};
-    Object.entries(data).forEach(([id, r]) => {
-      if (typeof r?.stars === 'number' && typeof r.bestSeconds === 'number') {
-        clean[id] = {
-          stars: Math.max(0, Math.min(3, Math.round(r.stars))),
-          bestSeconds: r.bestSeconds,
-          hints: typeof r.hints === 'number' ? r.hints : 0,
-          attempts: typeof r.attempts === 'number' ? r.attempts : 1,
-          medal: r.medal === 'gold' || r.medal === 'silver' ? r.medal : 'bronze',
-        };
-      }
-    });
-    return clean;
-  } catch {
-    return {};
-  }
-}
-
-export function recordResult(doorId: string, result: DoorResult) {
-  const stats = parse(read());
-  const prev = stats[doorId];
-  stats[doorId] = prev
-    ? {
-        stars: Math.max(prev.stars, result.stars),
-        bestSeconds: Math.min(prev.bestSeconds, result.bestSeconds),
-        hints: Math.min(prev.hints, result.hints),
-        attempts: Math.min(prev.attempts, result.attempts),
-        medal: rank(result.medal) > rank(prev.medal) ? result.medal : prev.medal,
-      }
-    : result;
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(stats));
-    window.dispatchEvent(new Event(EVENT));
-  } catch { /* storage unavailable */ }
-}
-
-function rank(medal: DoorResult['medal']) {
-  return medal === 'gold' ? 3 : medal === 'silver' ? 2 : 1;
-}
+import { loadProgress, type DoorResult, type DoorResults } from './progressStore';
 
 export function starsFor(hints: number, attempts: number) {
   if (hints === 0 && attempts <= 1) return 3;
@@ -70,18 +14,7 @@ export function medalFor(seconds: number, par: [gold: number, silver: number]): 
   return 'bronze';
 }
 
-const subscribe = (fn: () => void) => {
-  window.addEventListener(EVENT, fn);
-  window.addEventListener('storage', fn);
-  return () => { window.removeEventListener(EVENT, fn); window.removeEventListener('storage', fn); };
-};
-
-export function useDanielStats() {
-  const raw = useSyncExternalStore(subscribe, read, () => null);
-  return useMemo(() => parse(raw), [raw]);
-}
-
-export interface Achievement { id: string; title: string; description: string; earned: (stats: Stats) => boolean }
+export interface Achievement { id: string; title: string; description: string; earned: (stats: DoorResults) => boolean }
 
 export const ACHIEVEMENTS: Achievement[] = [
   { id: 'first', title: 'Kick-off', description: 'Clear your first door.', earned: (s) => Object.keys(s).length >= 1 },
@@ -98,6 +31,6 @@ export const ACHIEVEMENTS: Achievement[] = [
 /** IDs of achievements already earned, read straight from storage. */
 export function earnedAchievementIds() {
   if (typeof window === 'undefined') return [];
-  const stats = parse(read());
+  const { results: stats } = loadProgress();
   return ACHIEVEMENTS.filter((a) => a.earned(stats)).map((a) => a.id);
 }
