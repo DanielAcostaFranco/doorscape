@@ -5,6 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef, type ReactNode } from 'react';
 import { Color, DoubleSide, FrontSide, type AmbientLight, type DirectionalLight, type Group, type HemisphereLight, type Mesh, type PointLight } from 'three';
 import { useCanvasTexture, type Draw } from './canvasTexture';
+import { SoccerBall } from './soccer-ball';
 import { sfx } from './engine/audio';
 import { EXIT_KEY, useGameContext } from './engine/game';
 import { Mat, type Surface } from './engine/materials';
@@ -411,82 +412,14 @@ export function PanelMesh({ color = '#20262e', screen = '#3ad27a' }: { color?: s
   );
 }
 
-/* A classic black-and-white ball: 12 pentagons centered on an icosahedron's corners, painted flat. */
-const PHI = (1 + Math.sqrt(5)) / 2;
-const ICOSA = [[0, 1, PHI], [0, 1, -PHI], [0, -1, PHI], [0, -1, -PHI], [1, PHI, 0], [1, -PHI, 0], [-1, PHI, 0], [-1, -PHI, 0], [PHI, 0, 1], [PHI, 0, -1], [-PHI, 0, 1], [-PHI, 0, -1]]
-  .map((v) => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; });
-const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const NEIGHBORS = ICOSA.map((c) => ICOSA.filter((n) => n !== c && dot(c, n) > 0.4));
-const PENTAGON = 0.34; // circumradius, as the sine of the angle from the pentagon's center
-const SEAM = 0.018;
-
-function soccerShade(v: number[]) {
-  let best = 0;
-  for (let i = 1; i < ICOSA.length; i += 1) if (dot(v, ICOSA[i]) > dot(v, ICOSA[best])) best = i;
-  const c = ICOSA[best];
-  const cv = dot(c, v);
-  const p = [v[0] - c[0] * cv, v[1] - c[1] * cv, v[2] - c[2] * cv];
-  const pl = Math.hypot(p[0], p[1], p[2]);
-  // Angle to the nearest pentagon corner; the corners point at the neighboring pentagons.
-  let nearest = -1;
-  for (const n of NEIGHBORS[best]) {
-    const nc = dot(c, n);
-    const q = [n[0] - c[0] * nc, n[1] - c[1] * nc, n[2] - c[2] * nc];
-    nearest = Math.max(nearest, pl ? dot(p, q) / (pl * Math.hypot(q[0], q[1], q[2])) : 1);
-  }
-  const off = Math.acos(Math.min(1, nearest));
-  const edge = pl * Math.cos(Math.PI / 5 - off) - PENTAGON * Math.cos(Math.PI / 5);
-  if (edge < -SEAM / 2) return 0; // pentagon
-  if (edge < SEAM / 2) return 1; // seam around it
-  // Seams between two hexagons run along the line joining neighboring pentagons.
-  for (const n of NEIGHBORS[best]) {
-    const axis = [c[1] * n[2] - c[2] * n[1], c[2] * n[0] - c[0] * n[2], c[0] * n[1] - c[1] * n[0]];
-    const al = Math.hypot(axis[0], axis[1], axis[2]);
-    if (Math.abs(dot(v, axis) / al) < SEAM / 2 && dot(v, n) > 0.5 && cv > 0.5) return 1;
-  }
-  return 2;
-}
-
-let soccerImage: ImageData | null = null;
-const drawSoccer: Draw = (ctx, w, h) => {
-  // Rooms have many soccer balls: paint the pattern once and reuse it.
-  if (soccerImage && soccerImage.width === w && soccerImage.height === h) { ctx.putImageData(soccerImage, 0, 0); return; }
-  const image = ctx.createImageData(w, h);
-  const colors = [[24, 24, 26], [120, 124, 130], [246, 247, 245]];
-  for (let row = 0; row < h; row += 1) {
-    const theta = (Math.PI * (row + 0.5)) / h;
-    for (let col = 0; col < w; col += 1) {
-      const phi = (2 * Math.PI * (col + 0.5)) / w;
-      // Same mapping as three's SphereGeometry, so the pattern wraps without stretching.
-      const v = [-Math.cos(phi) * Math.sin(theta), Math.cos(theta), Math.sin(phi) * Math.sin(theta)];
-      const [r, g, b] = colors[soccerShade(v)];
-      const k = (row * w + col) * 4;
-      image.data[k] = r; image.data[k + 1] = g; image.data[k + 2] = b; image.data[k + 3] = 255;
-    }
-  }
-  soccerImage = image;
-  ctx.putImageData(image, 0, 0);
-};
-
-function SoccerSkin({ radius }: { radius: number }) {
-  const texture = useCanvasTexture(drawSoccer, 512, 256);
-  return (
-    <mesh>
-      <sphereGeometry args={[radius, 40, 28]} />
-      <meshStandardMaterial map={texture} roughness={0.45} />
-    </mesh>
-  );
-}
-
 export function Ball({ position, color = '#d9692b', radius = 0.12, kind = 'plain' }: { position: Vec3; color?: string; radius?: number; kind?: 'plain' | 'basket' | 'soccer' | 'tennis' }) {
+  if (kind === 'soccer') return <SoccerBall position={position} color={color} radius={radius} />;
   return (
     <group position={position}>
-      {kind === 'soccer' ? <SoccerSkin radius={radius} /> : (
-        <mesh>
-          <sphereGeometry args={[radius, 32, 24]} />
-          {kind === 'basket' ? <Mat surface="leather" color={color} /> : <meshStandardMaterial color={color} roughness={kind === 'tennis' ? 0.95 : 0.45} />}
-        </mesh>
-      )}
+      <mesh>
+        <sphereGeometry args={[radius, 32, 24]} />
+        {kind === 'basket' ? <Mat surface="leather" color={color} /> : <meshStandardMaterial color={color} roughness={kind === 'tennis' ? 0.95 : 0.45} />}
+      </mesh>
       {kind === 'basket' && [0, Math.PI / 2].map((r) => (
         <mesh key={r} rotation={[0, r, 0]}><torusGeometry args={[radius * 1.003, radius * 0.025, 6, 48]} /><meshStandardMaterial color="#1b1b1b" /></mesh>
       ))}

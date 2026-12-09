@@ -30,7 +30,7 @@ Each member owns 4 doors: they test them, present them and report bugs on them. 
 | # | Door | Owner | How to clear it |
 | --- | --- | --- | --- |
 | 01 | The Locker Room | Daniel | Open the **COACH** locker → bag → note. Right-click the jerseys and turn them to see the patches on the front. The code = the numbers of the **▲, ★, ●** jerseys, in the order on the whiteboard (random each visit). |
-| 02 | Giant Simon | Jenna | Turn the lights on (glowing switch, West wall), press **START**, repeat the 4 flashes. |
+| 02 | Giant Simon | Jenna | Turn the lights on (glowing switch, West wall), press **START**, repeat the 4 flashes. Read exit code **7394** on the Simon panel or TV, then enter it in the lock beside the North door. |
 | 03 | The Trophy Room | Brynlee | Drag only the **champions** onto the podium, oldest first: **Shield 1987, Star 1995, Cup 1998, Boot 2003, Ball 2010**. |
 | 04 | The Arcade | Andrew | Find 6 tokens and insert them all:<br>• on top of the racing cabinet (look up);<br>• under the bench (look down);<br>• in the middle drawer;<br>• from the claw machine (release at 70–90%);<br>• from the scratch card → vending machine **B2**;<br>• by beating air hockey. |
 | 05 | The Morgue Timeline | Boston | Open the specimen drawer for the brass key → use it on the brass evidence locker → take the coroner’s lens from the examination table → use it on the autopsy page. Read the three west-wall evidence cards and order them by their corrected times. The ledger runs **20 minutes fast**, so subtract 20 minutes from its timestamp. The three possible codes are **427**, **742**, or **274**. |
@@ -47,7 +47,7 @@ Each member owns 4 doors: they test them, present them and report bugs on them. 
 | 16 | The Manor’s Last Witness | Boston | Inspect the East-wall coat and telephone, then the South-wall window and diary. Leave each wall and return to reveal the changed evidence. Take the brass key from the changed coat and use it on the evidence drawer. Match the diary’s signed call sign to the household register, then confirm that person’s portrait as the last witness. Arrange **Key handoff, Telephone call, Storm blackout, Witness entry** by their displayed times, earliest to latest. Set clocks I–III to the first three event times, then release the manor seal. |
 | 17 | Jersey Numbers | Andrew | **Alex #11 forward · Blake #3 keeper · Casey #23 defender · Drew #8 midfielder**. |
 | 18 | The Color Cube | Brynlee | Drag the painting aside. Turn block 1 **×2**, block 3 **×3**, block 4 **×2** (forward) to match **★ ● ■ ▲** above the door. |
-| 19 | Moving Hoop | Jenna | At **55°**, use power **7.5, 8.7, 8.2** on the sliders, or hold the ball and release at the right point on the meter. Three baskets in a row. |
+| 19 | Moving Hoop | Jenna | Inspect the **coach’s notes** on the south wall. Set the angle to **55°**, then average the powers for the two distances around each target: **4.5 m → 7.50**, **6.5 m → 8.75**, **5.5 m → 8.15**. Click the ball or inspect the hoop to adjust the sliders and shoot. Three in a row drops a key; collect it and use it on the exit padlock. |
 | 20 | The Grand Arena | Daniel | Four locks, in any order:<br>1. **Memory:** hold the whistle (from Door 09 or the bench) and tap Simon, then repeat the 6 flashes.<br>2. **Glory:** enter **4-7-1-9**.<br>3. **Light:** drag the plug into the socket, then flip the first three mirrors the beam hits so they read **/ / \\**.<br>4. **Final shot:** drag from the ball to the rim, a little ahead of the sliding hoop. |
 
 ## Door 21 · The Midnight Fair (everyone)

@@ -25,7 +25,7 @@ Global rules:
 | # | Type | Room | Puzzle | ★ | What makes it harder |
 | --- | --- | --- | --- | --- | --- |
 | 01 | Sports | Locked locker room | combination | 1 | 3-digit code; the jersey numbers are in plain sight |
-| 02 | Games | Giant Simon | sequence | 1 | Repeat 4 light and sound steps |
+| 02 | Games | Giant Simon | sequence + code | 1 | Repeat 4 light and sound steps, then enter the earned code at the exit |
 | 03 | Sports | Trophy room | object-placement | 1 | Sort 5 trophies by the year on their plaques |
 | 04 | Games | Arcade | hidden-object | 2 | Find 6 tokens, some hidden behind or under objects |
 | 05 | Sports | Weight gym | combination | 2 | Load the bar to an exact weight with limited plates (several wrong combinations) |

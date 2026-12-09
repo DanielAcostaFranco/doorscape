@@ -64,7 +64,7 @@ function Scene({ solved, marks, mark, bagOpen, openBag, lensTaken, takeLens }: {
     <>
       <RoomLights />
       <RoomShell palette={palette} />
-      <Dressing theme="stadium" skip={['South.sideL', 'South.sideR', 'West.sideL', 'West.sideR', 'West.floorL', 'West.floorR', 'South.floorR']} />
+      <Dressing theme="stadium" cabinetDoorsOutward skip={['South.sideL', 'South.sideR', 'South.highL', 'South.highR', 'West.sideL', 'West.sideR', 'West.floorL', 'West.floorR', 'South.floorR']} />
       <ExitDoor solved={solved} color="#2a313b" frame="#f2e030" lock={<Box size={[0.18, 0.26, 0.02]} position={[0, 0, 0]} color="#e03030" emissive="#4a0000" radius={0.01} />} />
       <OnWall dir="South">
         <Box size={[SCREEN_W * 2 + 0.6, SCREEN_H + 0.3, 0.1]} position={[0, 2.1, 0.05]} color="#0b0d10" metal={0.5} radius={0.04} />

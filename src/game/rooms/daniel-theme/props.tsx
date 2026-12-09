@@ -6,6 +6,7 @@ import { fitFont, type Draw } from './canvasTexture';
 import { Mat } from './engine/materials';
 import { Openable } from './engine/interact';
 import { Box, Picture, type Vec3 } from './kit';
+import { SoccerBall } from './soccer-ball';
 
 /* All props sit on the floor at y = 0 (or hang from their origin) and face +z. */
 
@@ -109,10 +110,16 @@ export function Towel({ position, color = '#f2f2f2', rotation }: { position: Vec
 export function Sneaker({ position, color = '#ffffff', accent = '#c8433b', rotation }: { position: Vec3; color?: string; accent?: string; rotation?: Vec3 }) {
   return (
     <group position={position} rotation={rotation}>
-      <Box size={[0.12, 0.04, 0.3]} position={[0, 0.02, 0]} color="#eee" radius={0.015} surface="rubber" />
-      <Box size={[0.11, 0.08, 0.22]} position={[0, 0.08, -0.03]} color={color} radius={0.03} surface="leather" />
-      <Box size={[0.11, 0.05, 0.1]} position={[0, 0.06, 0.1]} color={color} radius={0.025} surface="leather" />
-      <Box size={[0.115, 0.02, 0.15]} position={[0, 0.07, -0.02]} color={accent} />
+      <Box size={[0.14, 0.025, 0.32]} position={[0, 0.013, 0]} color="#333531" radius={0.012} surface="rubber" />
+      <Box size={[0.138, 0.03, 0.315]} position={[0, 0.035, 0]} color="#e9e7df" radius={0.014} surface="rubber" />
+      <mesh position={[0, 0.074, 0.055]} scale={[0.066, 0.04, 0.101]}><sphereGeometry args={[1, 28, 18]} /><Mat surface="fabric" color={color} /></mesh>
+      <Box size={[0.12, 0.09, 0.15]} position={[0, 0.09, -0.07]} color={color} radius={0.025} surface="leather" />
+      <Box size={[0.07, 0.012, 0.11]} position={[0, 0.124, -0.015]} rotation={[-0.25, 0, 0]} color={color} surface="fabric" radius={0.005} />
+      <mesh position={[0, 0.139, -0.09]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1.25, 1]}><torusGeometry args={[0.037, 0.012, 10, 24]} /><Mat surface="fabric" color={accent} /></mesh>
+      <mesh position={[0, 0.135, -0.09]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.032, 24]} /><meshStandardMaterial color="#252525" /></mesh>
+      {[-1, 1].map((s) => <Box key={s} size={[0.005, 0.023, 0.1]} position={[s * 0.06, 0.08, -0.01]} rotation={[s * 0.1, 0, 0.3 * s]} color={accent} radius={0.002} />)}
+      {[0, 1, 2, 3].map((i) => <Box key={i} size={[0.07, 0.004, 0.006]} position={[0, 0.134 - i * 0.004, -0.04 + i * 0.021]} rotation={[0, i % 2 ? 0.2 : -0.2, 0]} color="#f9f8ef" radius={0.002} />)}
+      {[-0.11, -0.05, 0.01, 0.07, 0.13].map((z) => <Box key={z} size={[0.142, 0.006, 0.012]} position={[0, 0.006, z]} color="#20221f" radius={0.002} />)}
     </group>
   );
 }
@@ -120,9 +127,14 @@ export function Sneaker({ position, color = '#ffffff', accent = '#c8433b', rotat
 export function Cone({ position, color = '#f08a3c' }: { position: Vec3; color?: string }) {
   return (
     <group position={position}>
-      <Box size={[0.36, 0.03, 0.36]} position={[0, 0.015, 0]} color={color} surface="plastic" radius={0.01} />
-      <mesh position={[0, 0.26, 0]}><coneGeometry args={[0.13, 0.48, 32, 1, true]} /><Mat surface="plastic" color={color} /></mesh>
-      <mesh position={[0, 0.3, 0]}><cylinderGeometry args={[0.065, 0.085, 0.07, 32, 1, true]} /><meshStandardMaterial color="#f7f7f7" side={DoubleSide} /></mesh>
+      <Box size={[0.36, 0.025, 0.36]} position={[0, 0.0125, 0]} color="#252725" surface="rubber" radius={0.018} />
+      <Box size={[0.32, 0.02, 0.32]} position={[0, 0.035, 0]} color={color} surface="plastic" radius={0.02} />
+      <mesh><latheGeometry args={[lathe([[0.13, 0.045], [0.032, 0.49], [0.024, 0.49], [0.024, 0.46], [0.119, 0.045]]), 48]} /><Mat surface="plastic" color={color} /></mesh>
+      {[0.19, 0.33].map((y) => {
+        const radiusAt = (height: number) => 0.13 - (height - 0.045) * (0.098 / 0.445) + 0.0007;
+        return <mesh key={y} position={[0, y + 0.025, 0]}><cylinderGeometry args={[radiusAt(y + 0.05), radiusAt(y), 0.05, 48, 1, true]} /><meshStandardMaterial color="#f6f4e8" roughness={0.35} /></mesh>;
+      })}
+      <mesh position={[0, 0.49, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.028, 0.004, 8, 32]} /><Mat surface="plastic" color={color} /></mesh>
     </group>
   );
 }
@@ -486,8 +498,12 @@ export function Kettlebell({ position, color = '#222' }: { position: Vec3; color
 export function TrashCan({ position }: { position: Vec3 }) {
   return (
     <group position={position}>
-      <mesh position={[0, 0.3, 0]}><cylinderGeometry args={[0.2, 0.17, 0.6, 24, 1, true]} /><Mat surface="brushed" color="#8a9099" /></mesh>
-      <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.17, 24]} /><meshStandardMaterial color="#333" /></mesh>
+      {/* Closed profile gives the open bin an outer wall, inner wall and solid base. */}
+      <mesh>
+        <latheGeometry args={[lathe([[0, 0], [0.17, 0], [0.2, 0.6], [0.18, 0.6], [0.15, 0.04], [0, 0.04]]), 32]} />
+        <Mat surface="brushed" color="#8a9099" />
+      </mesh>
+      <mesh position={[0, 0.6, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.19, 0.012, 8, 32]} /><Mat surface="brushed" color="#aeb4bc" /></mesh>
       <mesh position={[0.05, 0.62, 0.02]} rotation={[0.3, 0.4, 0.2]}><sphereGeometry args={[0.06, 8, 6]} /><Mat surface="paper" color="#f2f2f2" /></mesh>
     </group>
   );
@@ -623,15 +639,12 @@ export function BallCart({ position, rotation }: { position: Vec3; rotation?: Ve
 
 /** A ball with seams; basketball lines or soccer patches. */
 export function BallProp({ position, color, kind = 'plain', radius = 0.12 }: { position: Vec3; color: string; kind?: 'basket' | 'soccer' | 'plain'; radius?: number }) {
+  if (kind === 'soccer') return <SoccerBall position={position} color={color} radius={radius} />;
   return (
     <group position={position}>
       <mesh><sphereGeometry args={[radius, 28, 20]} />{plain(color, 0.6)}</mesh>
       {kind === 'basket' && [0, Math.PI / 2].map((r) => <mesh key={r} rotation={[0, r, 0]}><torusGeometry args={[radius * 1.002, radius * 0.04, 6, 40]} />{plain('#1a1a1a')}</mesh>)}
       {kind === 'basket' && <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[radius * 1.002, radius * 0.04, 6, 40]} />{plain('#1a1a1a')}</mesh>}
-      {kind === 'soccer' && [[0, 1, 0], [0.9, 0.3, 0.3], [-0.9, 0.3, 0.3], [0.5, -0.6, 0.6], [-0.5, -0.6, 0.6], [0, 0.2, 1], [0, -0.3, -0.95], [0.7, 0.5, -0.5], [-0.7, 0.5, -0.5]].map(([x, y, z], i) => {
-        const len = Math.hypot(x, y, z);
-        return <mesh key={i} position={[(x / len) * radius * 0.97, (y / len) * radius * 0.97, (z / len) * radius * 0.97]}><sphereGeometry args={[radius * 0.28, 10, 8]} />{plain('#1a1a1a')}</mesh>;
-      })}
     </group>
   );
 }
