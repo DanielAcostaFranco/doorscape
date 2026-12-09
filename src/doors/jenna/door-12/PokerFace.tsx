@@ -89,6 +89,9 @@ function Scene({ solved, faceUp, picked, clickCard, flipBack, wheel, setWheel, d
         <Plant position={[-2.6, 0, 0.4]} />
       </OnWall>
       <OnWall dir="West">
+        <Framed position={[0, 2.45, 0.03]} width={3.35} height={0.7} color="#d4af37">
+          <Sign lines={['A FLUSH IS', 'ALL CARDS OF THE SAME SUIT']} position={[0, 0, 0]} width={3.35} height={0.7} bg="#1c0a10" fg="#f3e3b5" font="Courier New" />
+        </Framed>
         <group>
           <Table position={[0.2, 0, 1.0]} size={[5.6, 1.4]} color="#1d6b45" surface="felt" />
           <Interactive id="table" position={[2.65, 0.84, 1.3]}>

@@ -12,6 +12,13 @@ export const STREAK = 3;
 
 /** The coach's cheat sheet: power needed at 55° for each distance. */
 export const CHEAT_SHEET: [number, number][] = [[4, 7.2], [5, 7.8], [6, 8.5], [7, 9.0]];
+export const COACH_NOTES = [
+  'SHOT ANGLE: 55°',
+  ...[0, 2].map((i) => CHEAT_SHEET.slice(i, i + 2).map(([distance, power]) => `${distance} m: ${power.toFixed(1)}`).join('     ')),
+  'Between distances? Average',
+  'the two powers exactly.',
+  'Check each new distance.',
+].join('\n');
 
 /** Horizontal distance where the ball comes down through rim height, or null if it never gets that high. */
 export function landing(angleDeg: number, power: number) {
@@ -27,20 +34,20 @@ export function landing(angleDeg: number, power: number) {
 export const walls: RoomWall[] = [
   { id: 'north', direction: 'North', name: 'The exit', description: 'Three lights over the door: one per basket in a row.' },
   { id: 'east', direction: 'East', name: 'Moving hoop', description: 'A hoop on a rail. It slides to a new spot after every shot.' },
-  { id: 'south', direction: 'South', name: "Coach's cheat sheet", description: 'A clipboard with shooting numbers.' },
+  { id: 'south', direction: 'South', name: "Coach's notes", description: 'A clipboard with the shot angle and power for each distance.' },
   { id: 'west', direction: 'West', name: 'Ball rack', description: 'A rack of basketballs.' },
 ];
 
 export const objects: RoomObject[] = [
-  { id: 'hoop', wallId: 'east', label: 'Hoop', title: 'Moving hoop', text: 'The hoop sways on its rail and jumps to a new spot after every basket. Three in a row.' },
-  { id: 'sheet', wallId: 'south', label: 'Cheat sheet', title: "Coach's cheat sheet", text: 'At 55°: 4 m → power 7.2, 5 m → 7.8, 6 m → 8.5, 7 m → 9.0. "Between two distances? Go halfway between the powers."' },
+  { id: 'hoop', wallId: 'east', label: 'Hoop', title: 'Moving hoop', text: 'Read the distance, then set the angle and power using the coach’s notes. Three baskets in a row.' },
+  { id: 'sheet', wallId: 'south', label: "Coach's notes", title: "Coach's notes", text: COACH_NOTES },
 ];
 
-export const objective = 'Make three baskets in a row while the hoop keeps moving, then open the exit.';
+export const objective = 'Use the coach’s notes to set your shots, make three baskets in a row, then unlock the exit.';
 
 export const hints = [
-  'Click the ball to step up, then drag from the ball to the hoop and let go. The ball goes where you point.',
-  'Point right at the rim. Too high bounces off the backboard, too low clanks off the front of the rim.',
-  'The hoop keeps sliding while the ball flies. Aim a little ahead of it, in the direction it is moving.',
+  'Inspect the coach’s notes on the south wall. They are saved in your journal. Click the ball or inspect the hoop to set up a shot.',
+  'Use the angle written in the notes and read the distance displayed above the hoop. Set angle and power yourself; dragging to the rim will not choose them.',
+  'Each target distance is halfway between two rows in the notes. Average those two powers, keeping both decimal places. Recalculate after each basket.',
   'After the third basket a key drops under the hoop. Pick it up, select it, and click the padlock on the exit door.',
 ];
