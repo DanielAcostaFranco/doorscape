@@ -1,0 +1,51 @@
+.keypad {
+  display: grid;
+  gap: 0.65rem;
+  color: #eee5d4;
+}
+
+.keypad p {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.display {
+  padding: 0.35rem;
+  border: 1px solid #617971;
+  border-radius: 0.4rem;
+  background: #152524;
+  color: #d6ecc5;
+  text-align: center;
+  font: 600 1.45rem ui-monospace, monospace;
+  letter-spacing: 0.13em;
+}
+
+.keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.keys button {
+  min-height: 2.75rem;
+  border: 1px solid #b5a47f;
+  border-radius: 0.35rem;
+  background: #ddd3b8;
+  color: #212c2d;
+  font: 700 1rem ui-monospace, monospace;
+  cursor: pointer;
+}
+
+.keys button:hover:enabled {
+  background: #f7ecd0;
+}
+
+.keys button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.keypad button:focus-visible {
+  outline: 2px solid #f0ca8c;
+  outline-offset: 2px;
+}

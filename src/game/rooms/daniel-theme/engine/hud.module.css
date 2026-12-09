@@ -35,4 +35,7 @@
   .inventory { max-width: calc(100% - 20px); bottom: 8px; }
   .coach { bottom: 92px; }
 }
-@media (prefers-reduced-motion: reduce) { .coach, .titleCard { animation-duration: .01s; } }
+@media (prefers-reduced-motion: reduce) {
+  .coach { animation-duration: .01s; }
+  .titleCard { display: none; }
+}
